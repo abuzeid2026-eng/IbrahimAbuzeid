@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محاكاة المحرك الكهربي (الموتور) 3D — فيزياء الثانوية العامة</title>
+
+  <!-- Google Fonts: Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { cairo: ['Cairo', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Cairo', sans-serif;
+      user-select: none;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    canvas { display: block; }
+    .panel-scroll::-webkit-scrollbar { width: 5px; }
+    .panel-scroll::-webkit-scrollbar-track { background: transparent; }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 7px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+    .ltr-num {
+      direction: ltr;
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Theme-adaptive UI classes */
+    .theme-dark .ui-panel {
+      background: rgba(15, 23, 42, 0.91);
+      color: #f8fafc;
+      border-color: rgba(148, 163, 184, 0.22);
+    }
+    .theme-dark .ui-card {
+      background: rgba(30, 41, 59, 0.72);
+      border-color: rgba(148, 163, 184, 0.18);
+    }
+    .theme-dark .ui-btn {
+      background: rgba(51, 65, 85, 0.85);
+      color: #f1f5f9;
+    }
+    .theme-dark .ui-btn:hover { background: rgba(71, 85, 105, 0.95); }
+    .theme-dark .ui-float {
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc;
+      border-color: rgba(148, 163, 184, 0.28);
+    }
+
+    .theme-light .ui-panel {
+      background: rgba(255, 255, 255, 0.94);
+      color: #0f172a;
+      border-color: rgba(15, 23, 42, 0.14);
+    }
+    .theme-light .ui-card {
+      background: rgba(241, 245, 249, 0.92);
+      border-color: rgba(15, 23, 42, 0.1);
+    }
+    .theme-light .ui-btn {
+      background: rgba(226, 232, 240, 0.92);
+      color: #0f172a;
+    }
+    .theme-light .ui-btn:hover { background: #cbd5e1; }
+    .theme-light .ui-float {
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      border-color: rgba(15, 23, 42, 0.16);
+    }
+  </style>
+</head>
+<body class="theme-dark bg-slate-950 text-slate-100">
+
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full text-sm font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-300 bg-emerald-600 text-white">
+    تم حفظ اللقطة بنجاح!
+  </div>
+
+  <!-- Inertia / Dead-Spot Flash Banner -->
+  <div id="inertia-banner" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 hidden px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold shadow-2xl backdrop-blur-md bg-amber-500/95 text-slate-950 border-2 border-amber-200 text-center">
+    ⚡ الوضع العمودي (عزم = 0) — القصور الذاتي يكمل الدوران!
+  </div>
+
+  <!-- Top-Left Floating Toolbar -->
+  <div class="fixed top-3 left-3 z-30 flex flex-wrap items-center gap-2 max-w-[calc(100vw-24px)]">
+    <button id="btn-toggle-panel" class="ui-float px-3 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md border transition flex items-center gap-1.5">
+      <span>☰</span>
+      <span id="toggle-panel-text">إخفاء اللوحة</span>
+    </button>
+
+    <button id="btn-theme" class="ui-float px-3 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md border transition">
+      ☀️ وضع المذكرة (أبيض)
+    </button>
+
+    <button id="btn-screenshot" class="px-3 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md bg-emerald-600 text-white hover:bg-emerald-500 transition flex items-center gap-1">
+      <span>📸</span>
+      <span class="hidden sm:inline">حفظ لقطة PNG</span>
+    </button>
+
+    <button id="btn-toggle-graph" class="ui-float px-3 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md border transition">
+      📈 منحنى العزم τ
+    </button>
+  </div>
+
+  <!-- Synchronized 2D Torque Graph Overlay (Bottom-Left) -->
+  <div id="graph-panel" class="ui-panel fixed bottom-3 left-3 z-20 w-[340px] sm:w-[450px] max-w-[calc(100vw-24px)] rounded-2xl border shadow-2xl backdrop-blur-xl p-3 transition-all duration-300">
+    <div class="flex items-center justify-between mb-1.5">
+      <div class="flex items-center gap-2">
+        <span class="text-xs sm:text-sm font-extrabold">منحنى عزم الازدواج (<span class="ltr-num text-emerald-400">τ</span>) مع الزاوية</span>
+        <span class="text-[10px] opacity-70 hidden sm:inline">(اسحب على المنحنى لتغيير الزاوية)</span>
+      </div>
+      <span id="graph-mode-tag" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600/20 text-emerald-400">عزم موحد</span>
+    </div>
+    <canvas id="graph-canvas" width="430" height="155" class="w-full h-[140px] sm:h-[155px] rounded-xl cursor-ew-resize bg-slate-950/60 border border-slate-500/20"></canvas>
+  </div>
+
+  <!-- Collapsible Side Control Panel (Right side for RTL) -->
+  <aside id="control-panel"
+    class="ui-panel fixed top-0 right-0 h-full w-80 sm:w-96 max-w-[92vw] z-20 transition-transform duration-300 ease-in-out flex flex-col backdrop-blur-xl border-l shadow-2xl">
+
+    <!-- Panel Header & 3 Operating Modes -->
+    <div class="p-3.5 border-b border-slate-500/20">
+      <div class="flex items-center justify-between mb-2.5">
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold leading-tight">المحرك الكهربي (الموتور) 3D</h1>
+          <p class="text-[11px] opacity-70">محاكاة تفاعلية — فيزياء الثانوية العامة</p>
+        </div>
+        <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-blue-600/20 text-blue-400 border border-blue-500/30">الفصل 3</span>
+      </div>
+
+      <!-- 3 Interchangeable Modes -->
+      <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-950/30 border border-slate-500/20">
+        <button data-mode="comm" class="mode-tab py-1.5 px-1 rounded-lg text-[11px] font-extrabold transition bg-blue-600 text-white shadow">
+          بسيط (مقوم)
+        </button>
+        <button data-mode="slip" class="mode-tab py-1.5 px-1 rounded-lg text-[11px] font-extrabold transition opacity-75 hover:opacity-100">
+          بدون مقوم
+        </button>
+        <button data-mode="multi" class="mode-tab py-1.5 px-1 rounded-lg text-[11px] font-extrabold transition opacity-75 hover:opacity-100">
+          عدة ملفات
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable Body -->
+    <div class="flex-1 overflow-y-auto panel-scroll p-3.5 space-y-3">
+
+      <!-- 1. Live Physics Telemetry & Back-EMF -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold opacity-85">وضع الملف والعزم اللحظي</span>
+          <span id="rd-orient-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600/25 text-emerald-300 border border-emerald-500/40">موازي (عزم أقصى)</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-center">
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[10px] opacity-75">زاوية الدوران (<span class="ltr-num">α</span>)</div>
+            <div id="rd-angle" class="text-sm font-extrabold text-purple-400 ltr-num">0.0°</div>
+          </div>
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[10px] opacity-75">عزم الازدواج (<span class="ltr-num">τ</span>)</div>
+            <div id="rd-torque" class="text-sm font-extrabold text-emerald-400 ltr-num">100% (1.20 N·m)</div>
+          </div>
+        </div>
+
+        <!-- Current Direction Comparison (AB vs External) -->
+        <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold text-center">
+          <div class="p-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30">
+            <div class="text-[10px] opacity-80">التيار في الضلع AB</div>
+            <div id="rd-ab-dir" class="ltr-num text-amber-400">B → A</div>
+          </div>
+          <div class="p-1.5 rounded-lg bg-sky-500/15 border border-sky-500/30">
+            <div class="text-[10px] opacity-80">الدائرة الخارجية</div>
+            <div id="rd-ext-dir" class="ltr-num text-sky-400">ثابت (+ ← -)</div>
+          </div>
+        </div>
+
+        <!-- Back-EMF & Effective Current Live Meter -->
+        <div class="pt-1.5 border-t border-slate-500/20 space-y-1">
+          <div class="flex justify-between text-[11px] font-bold">
+            <span class="text-rose-400">ق.د.ك المستحثة العكسية (<span class="ltr-num">e_back</span>)</span>
+            <span id="rd-eback" class="ltr-num text-rose-300">0.0 V</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden">
+            <div id="bar-eback" class="h-full bg-rose-500 transition-all duration-100" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between text-[10px] font-bold opacity-85 pt-0.5">
+            <span>التيار الفعلي: <span id="rd-ieff" class="ltr-num text-emerald-400">I = (VB - e)/R = 2.0 A</span></span>
+            <span class="text-amber-300">تنظيم السرعة ✓</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Playback, Switch & Angle Control -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <div class="flex items-center gap-1.5">
+          <button id="btn-power" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow transition">
+            ⚡ مفتاح ON
+          </button>
+          <button id="btn-play" class="flex-1 py-2 rounded-xl text-xs font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow transition">
+            ⏸ إيقاف مؤقت
+          </button>
+          <button id="btn-slow" class="ui-btn px-2.5 py-2 rounded-xl text-xs font-bold transition" title="حركة بطيئة لشرح الانعكاس">
+            🐢 بطيء
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span>التحكم اليدوي في الزاوية (<span class="ltr-num">0°–360°</span>)</span>
+            <span id="lbl-ang-sl" class="ltr-num text-purple-400">0°</span>
+          </div>
+          <input id="sl-angle" type="range" min="0" max="360" step="1" value="0" class="w-full bg-purple-500/40" />
+        </div>
+
+        <!-- Quick Exam Angle Presets -->
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-ang="0" class="ang-btn ui-btn py-1 rounded-lg text-[10px] font-bold">0° (موازي/أقصى)</button>
+          <button data-ang="30" class="ang-btn ui-btn py-1 rounded-lg text-[10px] font-bold ltr-num">30°</button>
+          <button data-ang="60" class="ang-btn ui-btn py-1 rounded-lg text-[10px] font-bold ltr-num">60°</button>
+          <button data-ang="90" class="ang-btn ui-btn py-1 rounded-lg text-[10px] font-bold">90° (عمودي/قصور)</button>
+          <button data-ang="180" class="ang-btn ui-btn py-1 rounded-lg text-[10px] font-bold">180° (انعكاس AB)</button>
+          <button data-ang="270" class="ang-btn ui-btn py-1 rounded-lg text-[10px] font-bold ltr-num">270°</button>
+        </div>
+      </section>
+
+      <!-- 3. Battery Voltage, Polarity & Magnetic Field -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span>جهد البطارية (<span class="ltr-num">V_B</span>)</span>
+            <span id="val-vb" class="ltr-num text-amber-400">12 V</span>
+          </div>
+          <input id="sl-vb" type="range" min="4" max="24" step="1" value="12" class="w-full bg-amber-500/40" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span>كثافة الفيض (<span class="ltr-num">B</span>)</span>
+            <span id="val-b" class="ltr-num text-sky-400">1.0 T</span>
+          </div>
+          <input id="sl-b" type="range" min="0.3" max="2.0" step="0.1" value="1.0" class="w-full bg-sky-500/40" />
+        </div>
+
+        <button id="btn-reverse-pol" class="ui-btn w-full py-2 rounded-xl text-xs font-extrabold transition">
+          ⇄ عكس قطبية البطارية (عكس اتجاه الدوران)
+        </button>
+      </section>
+
+      <!-- 4. Laminated Core 3-State Toggle & 3D Vectors -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <div class="space-y-1.5">
+          <div class="text-xs font-extrabold opacity-85">قلب الحديد المطاوع (شرائح معزولة):</div>
+          <div class="grid grid-cols-3 gap-1">
+            <button data-core="solid" class="core-btn py-1 rounded-lg text-[11px] font-bold bg-blue-600 text-white">ظاهر</button>
+            <button data-core="xray" class="core-btn ui-btn py-1 rounded-lg text-[11px] font-bold">شفاف</button>
+            <button data-core="hidden" class="core-btn ui-btn py-1 rounded-lg text-[11px] font-bold">مخفي</button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5 pt-2 border-t border-slate-500/20">
+          <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+            <span>خطوط الفيض المغناطيسي (<span class="ltr-num">B</span>)</span>
+            <input id="chk-b" type="checkbox" checked class="w-4 h-4 accent-amber-500" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+            <span>أسهم القوة (<span class="ltr-num">F</span>) والتيار (<span class="ltr-num">I</span>) — فليمنج</span>
+            <input id="chk-fi" type="checkbox" checked class="w-4 h-4 accent-emerald-500" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+            <span>العمودي على الملف (<span class="ltr-num">n</span>)</span>
+            <input id="chk-normal" type="checkbox" class="w-4 h-4 accent-purple-500" />
+          </label>
+        </div>
+      </section>
+
+      <!-- 5. Camera Presets -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2">
+        <h3 class="text-xs font-extrabold opacity-85">زوايا الكاميرا التعليمية</h3>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button data-cam="iso" class="cam-btn py-1.5 px-2 rounded-xl text-[11px] font-bold bg-blue-600 text-white transition">منظور 3D كامل</button>
+          <button data-cam="comm" class="cam-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">المقوم والفرشتين</button>
+          <button data-cam="front" class="cam-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">أمامي (فليمنج)</button>
+          <button data-cam="top" class="cam-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">منظور علوي (Top)</button>
+        </div>
+      </section>
+
+      <p class="text-[10px] opacity-60 text-center pb-2">
+        اسحب بالماوس لتدوير المجسم • عجلة الماوس للتكبير والتصغير
+      </p>
+    </div>
+  </aside>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & MOTOR PHYSICS PARAMETERS
+    // =========================================================================
+    const state = {
+      mode: 'comm',      // 'comm' (split-ring) | 'slip' (2 slip rings) | 'multi' (3 coils, 6 segments)
+      powerOn: true,
+      playing: true,
+      slowMo: false,
+      polarity: 1,       // +1 (clockwise) | -1 (counter-clockwise)
+      Vb: 12.0,          // Battery voltage (V)
+      B: 1.0,            // Magnetic field (T)
+      R: 2.0,            // Coil resistance (Ohms)
+      angle: 0,          // Rotation angle α in radians [0, 2π), 0 = horizontal (parallel to B)
+      omega: 2.2,        // Angular velocity (rad/s)
+      coreMode: 'solid', // 'solid' | 'xray' | 'hidden'
+      showB: true,
+      showFI: true,
+      showNormal: false,
+      isLightTheme: false
+    };
+
+    const COIL_R = 1.38;
+    const COIL_Z_FRONT = 1.45;
+    const COIL_Z_BACK = -1.45;
+
+    // =========================================================================
+    // 2. THREE.JS SCENE, CAMERA, RENDERER & STUDIO LIGHTING
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(5.4, 3.8, 8.8);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      preserveDrawingBuffer: true
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.target.set(0.2, -0.2, 1.1);
+    controls.minDistance = 3.0;
+    controls.maxDistance = 22;
+
+    // Studio Lighting
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 0.85));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+    keyLight.position.set(6, 10, 9);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.5);
+    fillLight.position.set(-7, 4, 5);
+    scene.add(fillLight);
+
+    // Subtle Grid Floor
+    let gridHelper = new THREE.GridHelper(18, 18, 0x334155, 0x1e293b);
+    gridHelper.position.y = -2.75;
+    scene.add(gridHelper);
+
+    // Helper: Crisp 3D Canvas Sprite Label
+    function createLabelSprite(text, bgColor, textColor = '#ffffff', fontSize = 54, w = 160, h = 105, scale = 0.48) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+      if (bgColor !== 'transparent') {
+        ctx.fillStyle = bgColor;
+        ctx.beginPath();
+        ctx.roundRect(8, 8, w - 16, h - 16, 20);
+        ctx.fill();
+      }
+      ctx.fillStyle = textColor;
+      ctx.font = `bold ${fontSize}px Cairo, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, w / 2, h / 2 + 2);
+      const tex = new THREE.CanvasTexture(c);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+      sp.scale.set((w / h) * scale, scale, 1);
+      return sp;
+    }
+
+    // Shared Materials
+    const matPoleN = new THREE.MeshStandardMaterial({ color: 0xc82333, roughness: 0.4, metalness: 0.16 });
+    const matPoleS = new THREE.MeshStandardMaterial({ color: 0x1d5bbf, roughness: 0.4, metalness: 0.16 });
+    const matCopperAB = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.2, metalness: 0.85 });
+    const matCopperCD = new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.24, metalness: 0.82 });
+    const matCopper = new THREE.MeshStandardMaterial({ color: 0xd97736, roughness: 0.22, metalness: 0.88 });
+    const matCopperDim = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.35, metalness: 0.75 });
+    const matComm = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.22, metalness: 0.92, side: THREE.DoubleSide });
+    const matInsulator = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72, metalness: 0.1 });
+    const matGraphite = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.65, metalness: 0.3 });
+    const matSteelLam = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.32, metalness: 0.85, transparent: true, opacity: 1.0 });
+    const matInsLam = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8, metalness: 0.1, transparent: true, opacity: 1.0 });
+    const matWireExt = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.7 });
+
+    // =========================================================================
+    // 3. MAGNETIC POLES (N ON -X, S ON +X) & MAGNETIC FIELD ARROWS (B)
+    // =========================================================================
+    function createMagnetPole(isNorth) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(1.5, 3.1, 3.3), isNorth ? matPoleN : matPoleS);
+      mesh.position.set(isNorth ? -3.15 : 3.15, 0, 0);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 170px Cairo, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(isNorth ? 'N' : 'S', 128, 138);
+      const plane = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.1, 1.1),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true })
+      );
+      plane.position.set(0, 0, 1.67);
+      mesh.add(plane);
+      return mesh;
+    }
+    scene.add(createMagnetPole(true), createMagnetPole(false));
+
+    const fieldGroup = new THREE.Group();
+    scene.add(fieldGroup);
+    for (let y of [-1.05, 0, 1.05]) {
+      for (let z of [-1.0, 0, 1.0]) {
+        fieldGroup.add(new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-2.3, y, z), 4.6, 0xf59e0b, 0.3, 0.14));
+      }
+    }
+
+    // =========================================================================
+    // 4. ROTOR ASSEMBLY (SHAFTS, LAMINATED IRON CORE, COILS, COMMUTATOR)
+    // =========================================================================
+    const rotorGroup = new THREE.Group();
+    scene.add(rotorGroup);
+
+    // Central Rotation Shaft
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 6.2, 20), matInsulator);
+    shaft.rotation.x = Math.PI / 2;
+    shaft.position.z = 0.8;
+    rotorGroup.add(shaft);
+
+    // Laminated Soft Iron Core (Thin parallel steel discs separated by dark insulating layers)
+    const laminatedCoreGroup = new THREE.Group();
+    rotorGroup.add(laminatedCoreGroup);
+    const numLams = 13;
+    const lamSpan = 2.4;
+    for (let i = 0; i < numLams; i++) {
+      const z = -lamSpan / 2 + (i / (numLams - 1)) * lamSpan;
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.13, 36), matSteelLam);
+      disc.rotation.x = Math.PI / 2;
+      disc.position.z = z;
+      laminatedCoreGroup.add(disc);
+
+      if (i < numLams - 1) {
+        const ins = new THREE.Mesh(new THREE.CylinderGeometry(0.90, 0.90, 0.04, 36), matInsLam);
+        ins.rotation.x = Math.PI / 2;
+        ins.position.z = z + 0.095;
+        laminatedCoreGroup.add(ins);
+      }
+    }
+
+    // --- Single Coil ABCD (Horizontal at α = 0°: AB at x = -COIL_R, CD at x = +COIL_R) ---
+    const singleCoilGroup = new THREE.Group();
+    rotorGroup.add(singleCoilGroup);
+
+    const wRad = 0.072;
+    const lenZ = COIL_Z_FRONT - COIL_Z_BACK;
+    const lenX = COIL_R * 2;
+
+    const sideAB = new THREE.Mesh(new THREE.CylinderGeometry(wRad, wRad, lenZ, 16), matCopperAB);
+    sideAB.rotation.x = Math.PI / 2;
+    sideAB.position.set(-COIL_R, 0, 0);
+    const sideCD = new THREE.Mesh(new THREE.CylinderGeometry(wRad, wRad, lenZ, 16), matCopperCD);
+    sideCD.rotation.x = Math.PI / 2;
+    sideCD.position.set(COIL_R, 0, 0);
+    const sideBC = new THREE.Mesh(new THREE.CylinderGeometry(wRad, wRad, lenX, 16), matCopper);
+    sideBC.rotation.z = Math.PI / 2;
+    sideBC.position.set(0, 0, COIL_Z_BACK);
+
+    // Front Horizontal Leads from A and D toward commutator
+    const leadA_h = new THREE.Mesh(new THREE.CylinderGeometry(wRad, wRad, COIL_R - 0.45, 16), matCopperAB);
+    leadA_h.rotation.z = Math.PI / 2;
+    leadA_h.position.set(-(COIL_R + 0.45) / 2, 0, COIL_Z_FRONT);
+    const leadD_h = new THREE.Mesh(new THREE.CylinderGeometry(wRad, wRad, COIL_R - 0.45, 16), matCopperCD);
+    leadD_h.rotation.z = Math.PI / 2;
+    leadD_h.position.set((COIL_R + 0.45) / 2, 0, COIL_Z_FRONT);
+
+    singleCoilGroup.add(sideAB, sideCD, sideBC, leadA_h, leadD_h);
+
+    // Corner Labels A, B, C, D
+    const lblA = createLabelSprite('A', 'rgba(245,158,11,0.94)', '#0f172a', 64, 110, 110, 0.44);
+    lblA.position.set(-COIL_R - 0.3, 0.28, COIL_Z_FRONT + 0.12);
+    const lblB = createLabelSprite('B', 'rgba(245,158,11,0.94)', '#0f172a', 64, 110, 110, 0.44);
+    lblB.position.set(-COIL_R - 0.3, 0.28, COIL_Z_BACK - 0.12);
+    const lblC = createLabelSprite('C', 'rgba(20,184,166,0.94)', '#0f172a', 64, 110, 110, 0.44);
+    lblC.position.set(COIL_R + 0.3, 0.28, COIL_Z_BACK - 0.12);
+    const lblD = createLabelSprite('D', 'rgba(20,184,166,0.94)', '#0f172a', 64, 110, 110, 0.44);
+    lblD.position.set(COIL_R + 0.3, 0.28, COIL_Z_FRONT + 0.12);
+    singleCoilGroup.add(lblA, lblB, lblC, lblD);
+
+    // Optional Normal Vector (n) perpendicular to coil plane (at α=0, coil is horizontal so n is along +Y)
+    const normalArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), 1.8, 0xa855f7, 0.3, 0.16);
+    normalArrow.visible = false;
+    rotorGroup.add(normalArrow);
+
+    // --- Multi-Coil Group (Mode 3: 3 Coils at 60° intervals) ---
+    const multiCoilGroup = new THREE.Group();
+    rotorGroup.add(multiCoilGroup);
+    const multiCoils = [];
+    for (let k = 0; k < 3; k++) {
+      const ang = (k * Math.PI) / 3;
+      const g = new THREE.Group();
+      g.rotation.z = -ang;
+      const mat = matCopperDim.clone();
+      const s1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, lenZ, 12), mat);
+      s1.rotation.x = Math.PI / 2; s1.position.set(-COIL_R, 0, 0);
+      const s2 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, lenZ, 12), mat);
+      s2.rotation.x = Math.PI / 2; s2.position.set(COIL_R, 0, 0);
+      const s3 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, lenX, 12), mat);
+      s3.rotation.z = Math.PI / 2; s3.position.set(0, 0, COIL_Z_BACK);
+      const s4 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, lenX, 12), mat);
+      s4.rotation.z = Math.PI / 2; s4.position.set(0, 0, COIL_Z_FRONT);
+      g.add(s1, s2, s3, s4);
+      multiCoilGroup.add(g);
+      multiCoils.push({ ang, mat });
+    }
+    multiCoilGroup.visible = false;
+
+    // =========================================================================
+    // 5. SPLIT-RING COMMUTATOR (MODE 1 & 3) vs TWO SLIP RINGS (MODE 2)
+    // =========================================================================
+    const commGroup = new THREE.Group();
+    rotorGroup.add(commGroup);
+
+    function buildCommutator(numSegments) {
+      while (commGroup.children.length > 0) commGroup.remove(commGroup.children[0]);
+
+      // Dark Insulating Core
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.88, 32), matInsulator);
+      core.rotation.x = Math.PI / 2;
+      core.position.z = 2.85;
+      commGroup.add(core);
+
+      const gap = 0.16; // Clear dark insulating slit
+      const segSpan = (Math.PI * 2) / numSegments - gap;
+
+      // CRITICAL ALIGNMENT:
+      // In Three.js CylinderGeometry rotatedX(PI/2): u=0 is bottom (0,-r), u=PI is top (0,+r).
+      // For numSegments=2: gaps at u=0 (bottom) and u=PI (top) => VERTICAL gap at α=0 (coil horizontal)!
+      // Thus at α=90° (coil vertical), the gap rotates to HORIZONTAL (left/right), aligning directly with brushes F1 & F2!
+      for (let i = 0; i < numSegments; i++) {
+        const uStart = i * ((Math.PI * 2) / numSegments) + gap / 2;
+        const geo = new THREE.CylinderGeometry(0.54, 0.54, 0.82, 24, 1, true, uStart, segSpan);
+        geo.rotateX(Math.PI / 2);
+        const seg = new THREE.Mesh(geo, matComm);
+        seg.position.z = 2.85;
+        commGroup.add(seg);
+      }
+
+      // Leads connecting A (-X) to C1 and D (+X) to C2
+      const lA = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 12), matCopperAB);
+      lA.rotation.x = Math.PI / 2; lA.position.set(-0.46, 0, 2.15);
+      const lD = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 12), matCopperCD);
+      lD.rotation.x = Math.PI / 2; lD.position.set(0.46, 0, 2.15);
+      commGroup.add(lA, lD);
+
+      if (numSegments === 2) {
+        const lblC1 = createLabelSprite('C1', 'rgba(217,119,6,0.9)', '#fff', 48, 110, 85, 0.36);
+        lblC1.position.set(-0.72, 0.35, 2.85);
+        const lblC2 = createLabelSprite('C2', 'rgba(13,148,136,0.9)', '#fff', 48, 110, 85, 0.36);
+        lblC2.position.set(0.72, 0.35, 2.85);
+        commGroup.add(lblC1, lblC2);
+      }
+    }
+    buildCommutator(2);
+
+    // Mode 2: Two Full Concentric Slip Rings (No Commutator!)
+    const slipGroup = new THREE.Group();
+    rotorGroup.add(slipGroup);
+    const sRingGeo = new THREE.CylinderGeometry(0.52, 0.52, 0.34, 36, 1, true);
+    sRingGeo.rotateX(Math.PI / 2);
+    const sR1 = new THREE.Mesh(sRingGeo, matComm); sR1.position.z = 2.48;
+    const sR2 = new THREE.Mesh(sRingGeo, matComm); sR2.position.z = 3.22;
+    const sLeadA = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.03, 12), matCopperAB);
+    sLeadA.rotation.x = Math.PI / 2; sLeadA.position.set(-0.46, 0, 1.96);
+    const sLeadD = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.77, 12), matCopperCD);
+    sLeadD.rotation.x = Math.PI / 2; sLeadD.position.set(0.24, 0, 2.33);
+    slipGroup.add(sR1, sR2, sLeadA, sLeadD);
+    slipGroup.visible = false;
+
+    // =========================================================================
+    // 6. GRAPHITE BRUSHES (F1, F2), DC BATTERY & EXTERNAL CIRCUIT
+    // =========================================================================
+    const brushF1 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.34), matGraphite);
+    const brushF2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.34), matGraphite);
+    scene.add(brushF1, brushF2);
+
+    const lblF1 = createLabelSprite('F1', 'rgba(30,41,59,0.9)', '#fff', 50, 110, 85, 0.4);
+    const lblF2 = createLabelSprite('F2', 'rgba(30,41,59,0.9)', '#fff', 50, 110, 85, 0.4);
+    scene.add(lblF1, lblF2);
+
+    // 3D DC Battery Box at front bottom
+    const batteryGroup = new THREE.Group();
+    batteryGroup.position.set(0, -1.6, 4.15);
+    scene.add(batteryGroup);
+
+    const batBody = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.9, 0.75), matInsulator);
+    const batPosTerm = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.25, 16), matPoleN);
+    batPosTerm.position.set(0.5, 0.56, 0);
+    const batNegTerm = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.25, 16), matPoleS);
+    batNegTerm.position.set(-0.5, 0.56, 0);
+    const lblBatPos = createLabelSprite('+', 'rgba(220,38,38,0.95)', '#fff', 64, 90, 90, 0.38);
+    lblBatPos.position.set(0.5, 0.95, 0);
+    const lblBatNeg = createLabelSprite('-', 'rgba(37,99,235,0.95)', '#fff', 64, 90, 90, 0.38);
+    lblBatNeg.position.set(-0.5, 0.95, 0);
+    const lblBatTitle = createLabelSprite('بطارية DC', 'transparent', '#f8fafc', 44, 240, 80, 0.36);
+    lblBatTitle.position.set(0, 0, 0.42);
+    batteryGroup.add(batBody, batPosTerm, batNegTerm, lblBatPos, lblBatNeg, lblBatTitle);
+
+    let extCurve = null;
+    const extWireMesh = new THREE.Mesh(new THREE.BufferGeometry(), matWireExt);
+    scene.add(extWireMesh);
+
+    // Animated External Current Particles
+    const extParticles = [];
+    const pGeo = new THREE.SphereGeometry(0.072, 10, 10);
+    const pMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    for (let i = 0; i < 14; i++) {
+      const m = new THREE.Mesh(pGeo, pMat);
+      m.userData.u = i / 14;
+      extParticles.push(m);
+      scene.add(m);
+    }
+
+    function updateBrushesAndCircuit() {
+      const isSlip = state.mode === 'slip';
+      const zF1 = isSlip ? 2.48 : 2.85;
+      const zF2 = isSlip ? 3.22 : 2.85;
+      brushF1.position.set(-0.68, 0, zF1);
+      brushF2.position.set(0.68, 0, zF2);
+      lblF1.position.set(-1.12, 0.32, zF1);
+      lblF2.position.set(1.12, 0.32, zF2);
+
+      // Update battery terminal visuals for polarity
+      const posX = state.polarity > 0 ? 0.5 : -0.5;
+      batPosTerm.position.x = posX;
+      batNegTerm.position.x = -posX;
+      lblBatPos.position.x = posX;
+      lblBatNeg.position.x = -posX;
+
+      const pts = [
+        new THREE.Vector3(0.5, -1.05, 4.15),
+        new THREE.Vector3(1.85, -1.05, 4.15),
+        new THREE.Vector3(1.85, 0, zF2),
+        new THREE.Vector3(0.84, 0, zF2),
+        new THREE.Vector3(0.84, 0, zF2), // bridge break handled visually
+      ];
+      // Two clean wire segments: Right (+ to F2) and Left (F1 to -)
+      const fullPts = [
+        new THREE.Vector3(0.5, -1.05, 4.15),
+        new THREE.Vector3(1.85, -1.05, 4.15),
+        new THREE.Vector3(1.85, 0, zF2),
+        new THREE.Vector3(0.84, 0, zF2),
+        new THREE.Vector3(-0.84, 0, zF1),
+        new THREE.Vector3(-1.85, 0, zF1),
+        new THREE.Vector3(-1.85, -1.05, 4.15),
+        new THREE.Vector3(-0.5, -1.05, 4.15)
+      ];
+      extCurve = new THREE.CatmullRomCurve3(fullPts, false, 'catmullrom', 0.06);
+      extWireMesh.geometry.dispose();
+      // Draw only the two external branches (excluding the middle gap between F2 and F1)
+      const rightC = new THREE.CatmullRomCurve3(fullPts.slice(0, 4), false, 'catmullrom', 0.08);
+      const leftC = new THREE.CatmullRomCurve3(fullPts.slice(4, 8), false, 'catmullrom', 0.08);
+      extWireMesh.geometry = new THREE.TubeGeometry(rightC, 32, 0.045, 8, false);
+      if (scene.getObjectByName('leftExtWire')) scene.remove(scene.getObjectByName('leftExtWire'));
+      const leftMesh = new THREE.Mesh(new THREE.TubeGeometry(leftC, 32, 0.045, 8, false), matWireExt);
+      leftMesh.name = 'leftExtWire';
+      scene.add(leftMesh);
+    }
+    updateBrushesAndCircuit();
+
+    // =========================================================================
+    // 7. 3D FLEMING'S LEFT-HAND VECTORS (FORCE F & CURRENT I)
+    // =========================================================================
+    // World-space Force Arrows (always strictly vertical +Y or -Y!)
+    const forceAB = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-COIL_R, 0, 0), 1.3, 0x10b981, 0.34, 0.2);
+    const forceCD = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(COIL_R, 0, 0), 1.3, 0x10b981, 0.34, 0.2);
+    scene.add(forceAB, forceCD);
+
+    // Local-space Current Direction Arrows along AB and CD
+    const curAB = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-COIL_R, 0, -0.5), 1.1, 0x22d3ee, 0.28, 0.15);
+    const curCD = new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), new THREE.Vector3(COIL_R, 0, 0.5), 1.1, 0x22d3ee, 0.28, 0.15);
+    singleCoilGroup.add(curAB, curCD);
+
+    // =========================================================================
+    // 8. SYNCHRONIZED 2D TORQUE GRAPH CANVAS (DRAGGABLE TO SCRUB α)
+    // =========================================================================
+    const graphCanvas = document.getElementById('graph-canvas');
+    const gCtx = graphCanvas.getContext('2d');
+
+    function getTorqueNorm(alphaRad) {
+      if (state.mode === 'comm') {
+        return Math.abs(Math.cos(alphaRad)) * state.polarity;
+      } else if (state.mode === 'slip') {
+        return Math.cos(alphaRad) * state.polarity;
+      } else {
+        // 3 coils spaced at 60° (π/3)
+        let maxC = 0;
+        for (let k = 0; k < 3; k++) {
+          maxC = Math.max(maxC, Math.abs(Math.cos(alphaRad + (k * Math.PI) / 3)));
+        }
+        return maxC * state.polarity;
+      }
+    }
+
+    function drawTorqueGraph() {
+      const w = graphCanvas.width, h = graphCanvas.height;
+      const padL = 32, padR = 14, padT = 16, padB = 22;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const midY = padT + plotH / 2;
+
+      gCtx.clearRect(0, 0, w, h);
+      gCtx.fillStyle = state.isLightTheme ? '#f8fafc' : '#020617';
+      gCtx.fillRect(0, 0, w, h);
+
+      // Axes
+      gCtx.strokeStyle = state.isLightTheme ? '#cbd5e1' : '#334155';
+      gCtx.lineWidth = 1.2;
+      gCtx.beginPath();
+      gCtx.moveTo(padL, midY); gCtx.lineTo(w - padR, midY);
+      gCtx.moveTo(padL, padT); gCtx.lineTo(padL, h - padB);
+      gCtx.stroke();
+
+      // Angle markers
+      gCtx.fillStyle = state.isLightTheme ? '#475569' : '#94a3b8';
+      gCtx.font = 'bold 10px Cairo, sans-serif';
+      gCtx.textAlign = 'center';
+      [0, 90, 180, 270, 360].forEach(deg => {
+        const x = padL + (deg / 360) * plotW;
+        gCtx.fillText(`${deg}°`, x, h - 6);
+        if (deg === 90 || deg === 270) {
+          gCtx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
+          gCtx.setLineDash([3, 3]);
+          gCtx.beginPath(); gCtx.moveTo(x, padT); gCtx.lineTo(x, h - padB); gCtx.stroke();
+          gCtx.setLineDash([]);
+        }
+      });
+
+      const amp = (plotH / 2) * 0.82;
+      const angToX = a => padL + (a / (Math.PI * 2)) * plotW;
+
+      // Torque Curve
+      gCtx.strokeStyle = '#10b981';
+      gCtx.lineWidth = 2.6;
+      gCtx.beginPath();
+      for (let i = 0; i <= 240; i++) {
+        const a = (i / 240) * Math.PI * 2;
+        const val = getTorqueNorm(a);
+        const x = angToX(a);
+        const y = midY - val * amp;
+        if (i === 0) gCtx.moveTo(x, y); else gCtx.lineTo(x, y);
+      }
+      gCtx.stroke();
+
+      // Current Angle Playhead
+      const curX = angToX(state.angle);
+      const curY = midY - getTorqueNorm(state.angle) * amp;
+      gCtx.strokeStyle = 'rgba(168, 85, 247, 0.65)';
+      gCtx.lineWidth = 1.5;
+      gCtx.beginPath(); gCtx.moveTo(curX, padT); gCtx.lineTo(curX, h - padB); gCtx.stroke();
+
+      gCtx.fillStyle = '#10b981';
+      gCtx.beginPath(); gCtx.arc(curX, curY, 5.5, 0, Math.PI * 2); gCtx.fill();
+      gCtx.strokeStyle = '#ffffff'; gCtx.lineWidth = 2; gCtx.stroke();
+    }
+
+    let draggingGraph = false;
+    function scrubGraph(clientX) {
+      const rect = graphCanvas.getBoundingClientRect();
+      const padL = 32 * (rect.width / graphCanvas.width);
+      const padR = 14 * (rect.width / graphCanvas.width);
+      const u = Math.max(0, Math.min(1, (clientX - rect.left - padL) / (rect.width - padL - padR)));
+      state.angle = u * Math.PI * 2;
+      state.omega = 0;
+      state.playing = false;
+      updatePlayBtn();
+    }
+    graphCanvas.addEventListener('mousedown', e => { draggingGraph = true; scrubGraph(e.clientX); });
+    window.addEventListener('mousemove', e => { if (draggingGraph) scrubGraph(e.clientX); });
+    window.addEventListener('mouseup', () => { draggingGraph = false; });
+    graphCanvas.addEventListener('touchstart', e => { draggingGraph = true; scrubGraph(e.touches[0].clientX); }, { passive: true });
+    window.addEventListener('touchmove', e => { if (draggingGraph) scrubGraph(e.touches[0].clientX); }, { passive: true });
+    window.addEventListener('touchend', () => { draggingGraph = false; });
+
+    // =========================================================================
+    // 9. UI CONTROLS & EVENT LISTENERS
+    // =========================================================================
+    function updatePlayBtn() {
+      document.getElementById('btn-play').textContent = state.playing ? '⏸ إيقاف مؤقت' : '▶ تشغيل';
+    }
+    document.getElementById('btn-play').addEventListener('click', () => {
+      state.playing = !state.playing;
+      updatePlayBtn();
+    });
+
+    const btnPower = document.getElementById('btn-power');
+    btnPower.addEventListener('click', () => {
+      state.powerOn = !state.powerOn;
+      btnPower.textContent = state.powerOn ? '⚡ مفتاح ON' : '🔌 مفتاح OFF';
+      btnPower.className = state.powerOn
+        ? 'px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow transition'
+        : 'px-3 py-2 rounded-xl text-xs font-extrabold bg-rose-600 text-white shadow transition';
+    });
+
+    const btnSlow = document.getElementById('btn-slow');
+    btnSlow.addEventListener('click', () => {
+      state.slowMo = !state.slowMo;
+      btnSlow.classList.toggle('bg-amber-600', state.slowMo);
+      btnSlow.classList.toggle('text-white', state.slowMo);
+    });
+
+    // Mode Tabs
+    document.querySelectorAll('.mode-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        state.mode = tab.dataset.mode;
+        document.querySelectorAll('.mode-tab').forEach(t => {
+          const act = t.dataset.mode === state.mode;
+          t.className = act
+            ? 'mode-tab py-1.5 px-1 rounded-lg text-[11px] font-extrabold transition bg-blue-600 text-white shadow'
+            : 'mode-tab py-1.5 px-1 rounded-lg text-[11px] font-extrabold transition opacity-75 hover:opacity-100';
+        });
+
+        const isSlip = state.mode === 'slip';
+        const isMulti = state.mode === 'multi';
+        singleCoilGroup.visible = !isMulti;
+        multiCoilGroup.visible = isMulti;
+        commGroup.visible = !isSlip;
+        slipGroup.visible = isSlip;
+
+        if (!isSlip) buildCommutator(isMulti ? 6 : 2);
+        updateBrushesAndCircuit();
+
+        // Reset angle nicely for Slip Ring oscillation demo
+        if (isSlip) {
+          state.angle = 0.15;
+          state.omega = 0;
+          document.getElementById('graph-mode-tag').textContent = 'تذبذب حول 90°';
+        } else if (isMulti) {
+          document.getElementById('graph-mode-tag').textContent = 'عزم شبه ثابت';
+        } else {
+          document.getElementById('graph-mode-tag').textContent = 'عزم موحد الاتجاه';
+        }
+      });
+    });
+
+    // Angle Slider & Quick Presets
+    const slAngle = document.getElementById('sl-angle');
+    slAngle.addEventListener('input', e => {
+      state.angle = (parseFloat(e.target.value) * Math.PI) / 180;
+      state.omega = 0;
+      state.playing = false;
+      updatePlayBtn();
+    });
+    document.querySelectorAll('.ang-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.angle = (parseFloat(btn.dataset.ang) * Math.PI) / 180;
+        state.omega = 0;
+        state.playing = false;
+        updatePlayBtn();
+      });
+    });
+
+    // Battery & B Sliders + Reverse Polarity
+    document.getElementById('sl-vb').addEventListener('input', e => {
+      state.Vb = parseFloat(e.target.value);
+      document.getElementById('val-vb').textContent = `${state.Vb} V`;
+    });
+    document.getElementById('sl-b').addEventListener('input', e => {
+      state.B = parseFloat(e.target.value);
+      document.getElementById('val-b').textContent = `${state.B.toFixed(1)} T`;
+    });
+    document.getElementById('btn-reverse-pol').addEventListener('click', () => {
+      state.polarity *= -1;
+      updateBrushesAndCircuit();
+    });
+
+    // Laminated Core 3-State Toggle
+    document.querySelectorAll('.core-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.coreMode = btn.dataset.core;
+        document.querySelectorAll('.core-btn').forEach(b => {
+          const act = b.dataset.core === state.coreMode;
+          b.className = act
+            ? 'core-btn py-1 rounded-lg text-[11px] font-bold bg-blue-600 text-white'
+            : 'core-btn ui-btn py-1 rounded-lg text-[11px] font-bold';
+        });
+        laminatedCoreGroup.visible = state.coreMode !== 'hidden';
+        const op = state.coreMode === 'xray' ? 0.28 : 1.0;
+        matSteelLam.opacity = op;
+        matInsLam.opacity = op;
+      });
+    });
+
+    // Visual Toggles
+    document.getElementById('chk-b').addEventListener('change', e => {
+      state.showB = e.target.checked;
+      fieldGroup.visible = state.showB;
+    });
+    document.getElementById('chk-fi').addEventListener('change', e => {
+      state.showFI = e.target.checked;
+    });
+    document.getElementById('chk-normal').addEventListener('change', e => {
+      state.showNormal = e.target.checked;
+      normalArrow.visible = state.showNormal;
+    });
+
+    // Camera Presets
+    let camAnim = null;
+    const camPresets = {
+      iso:   { pos: new THREE.Vector3(5.4, 3.8, 8.8), target: new THREE.Vector3(0.2, -0.2, 1.1) },
+      comm:  { pos: new THREE.Vector3(2.8, 1.5, 6.2), target: new THREE.Vector3(0, -0.2, 2.85) },
+      front: { pos: new THREE.Vector3(0, 0.2, 8.8),   target: new THREE.Vector3(0, 0, 0) },
+      top:   { pos: new THREE.Vector3(0, 9.5, 1.2),   target: new THREE.Vector3(0, 0, 0.8) }
+    };
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = camPresets[btn.dataset.cam];
+        if (!p) return;
+        camAnim = { sPos: camera.position.clone(), ePos: p.pos.clone(), sTgt: controls.target.clone(), eTgt: p.target.clone(), t: 0 };
+        document.querySelectorAll('.cam-btn').forEach(b => {
+          const act = b.dataset.cam === btn.dataset.cam;
+          b.className = act
+            ? 'cam-btn py-1.5 px-2 rounded-xl text-[11px] font-bold bg-blue-600 text-white transition'
+            : 'cam-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition';
+        });
+      });
+    });
+
+    // Panel Toggle, Graph Toggle, Theme Toggle, PNG Export
+    let panelOpen = true;
+    const panel = document.getElementById('control-panel');
+    document.getElementById('btn-toggle-panel').addEventListener('click', () => {
+      panelOpen = !panelOpen;
+      panel.style.transform = panelOpen ? 'translateX(0)' : 'translateX(105%)';
+      document.getElementById('toggle-panel-text').textContent = panelOpen ? 'إخفاء اللوحة' : 'إظهار اللوحة';
+    });
+    const graphPanel = document.getElementById('graph-panel');
+    document.getElementById('btn-toggle-graph').addEventListener('click', () => graphPanel.classList.toggle('hidden'));
+
+    const btnTheme = document.getElementById('btn-theme');
+    btnTheme.addEventListener('click', () => {
+      state.isLightTheme = !state.isLightTheme;
+      document.body.classList.toggle('theme-light', state.isLightTheme);
+      document.body.classList.toggle('theme-dark', !state.isLightTheme);
+      scene.background = new THREE.Color(state.isLightTheme ? 0xffffff : 0x0f172a);
+      scene.remove(gridHelper);
+      gridHelper = new THREE.GridHelper(18, 18, state.isLightTheme ? 0xcbd5e1 : 0x334155, state.isLightTheme ? 0xe2e8f0 : 0x1e293b);
+      gridHelper.position.y = -2.75;
+      scene.add(gridHelper);
+      btnTheme.textContent = state.isLightTheme ? '🌙 الوضع الداكن' : '☀️ وضع المذكرة (أبيض)';
+    });
+
+    const toast = document.getElementById('toast');
+    document.getElementById('btn-screenshot').addEventListener('click', () => {
+      try {
+        renderer.render(scene, camera);
+        const link = document.createElement('a');
+        link.download = `dc_motor_3d_${state.mode}_${Date.now()}.png`;
+        link.href = renderer.domElement.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        toast.classList.remove('opacity-0');
+        setTimeout(() => toast.classList.add('opacity-0'), 2200);
+      } catch (err) { console.error(err); }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 10. MAIN 60FPS PHYSICS & ANIMATION LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const rawDt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      const dt = state.slowMo ? rawDt * 0.22 : rawDt;
+
+      const deg = ((state.angle * 180) / Math.PI + 360) % 360;
+      const nearDeadSpot = state.mode === 'comm' && (Math.abs(deg - 90) < 7 || Math.abs(deg - 270) < 7);
+
+      // 1. Back-EMF & Effective Current: e_back = k_e * |omega| * B
+      const eBack = state.powerOn ? Math.min(state.Vb * 0.85, Math.abs(state.omega) * state.B * 1.45) : 0;
+      const iEff = state.powerOn && !nearDeadSpot ? Math.max(0, (state.Vb - eBack) / state.R) : 0;
+
+      // 2. Rotational Dynamics
+      if (state.playing) {
+        const tauNorm = state.powerOn ? getTorqueNorm(state.angle) : 0;
+        const torqueDrive = tauNorm * iEff * state.B * 1.1;
+        const damping = state.mode === 'slip' ? 0.55 : 0.75;
+        const alphaAccel = torqueDrive - damping * state.omega;
+        state.omega += alphaAccel * dt;
+        state.angle = (state.angle + state.omega * dt + Math.PI * 20) % (Math.PI * 2);
+      }
+
+      // Apply exact clockwise rotation
+      rotorGroup.rotation.z = -state.angle;
+
+      // 3. Highlight Active Coil in Multi-Coil Mode
+      if (state.mode === 'multi') {
+        let bestIdx = 0, bestVal = -1;
+        multiCoils.forEach((c, idx) => {
+          const v = Math.abs(Math.cos(state.angle + c.ang));
+          if (v > bestVal) { bestVal = v; bestIdx = idx; }
+        });
+        multiCoils.forEach((c, idx) => {
+          const act = idx === bestIdx && state.powerOn;
+          c.mat.color.setHex(act ? 0xfbbf24 : 0x92400e);
+          c.mat.emissive.setHex(act ? 0xd97706 : 0x000000);
+          c.mat.emissiveIntensity = act ? 0.6 : 0;
+        });
+      }
+
+      // 4. Update 3D Fleming Force & Current Arrows (Mode 1 & 2)
+      const showVecs = state.showFI && state.mode !== 'multi' && state.powerOn && !nearDeadSpot;
+      const cosA = Math.cos(state.angle);
+      // In Mode 1 (comm): current in AB flips every 180° (when cosA < 0)!
+      // In Mode 2 (slip): current in AB NEVER flips!
+      const abCurSign = state.mode === 'comm'
+        ? (cosA >= 0 ? 1 : -1) * state.polarity
+        : state.polarity;
+
+      // Force on AB = abCurSign * (+Y) because B is +X and +Z current gives +Y force!
+      const abPos = new THREE.Vector3(-COIL_R * Math.cos(state.angle), COIL_R * Math.sin(state.angle), 0);
+      const cdPos = new THREE.Vector3(COIL_R * Math.cos(state.angle), -COIL_R * Math.sin(state.angle), 0);
+
+      forceAB.visible = showVecs;
+      forceCD.visible = showVecs;
+      curAB.visible = showVecs;
+      curCD.visible = showVecs;
+
+      if (showVecs) {
+        const fLen = 0.55 + Math.abs(cosA) * 0.95;
+        forceAB.position.copy(abPos);
+        forceAB.setDirection(new THREE.Vector3(0, abCurSign, 0));
+        forceAB.setLength(fLen, 0.3, 0.18);
+
+        forceCD.position.copy(cdPos);
+        forceCD.setDirection(new THREE.Vector3(0, -abCurSign, 0));
+        forceCD.setLength(fLen, 0.3, 0.18);
+
+        curAB.setDirection(new THREE.Vector3(0, 0, abCurSign));
+        curAB.position.set(-COIL_R, 0, -abCurSign * 0.55);
+        curCD.setDirection(new THREE.Vector3(0, 0, -abCurSign));
+        curCD.position.set(COIL_R, 0, abCurSign * 0.55);
+      }
+
+      // 5. Animate External Circuit Current Particles
+      const extActive = state.powerOn && !nearDeadSpot && iEff > 0.05;
+      extParticles.forEach(p => {
+        p.visible = extActive;
+        if (extActive && extCurve) {
+          p.userData.u = (p.userData.u + rawDt * 0.45 * state.polarity + 10) % 1;
+          // Skip middle gap (u between 0.44 and 0.56)
+          if (p.userData.u > 0.44 && p.userData.u < 0.56) p.visible = false;
+          else p.position.copy(extCurve.getPointAt(p.userData.u));
+        }
+      });
+
+      // 6. Update UI Readouts & Inertia Banner
+      const degClean = ((state.angle * 180) / Math.PI + 360) % 360;
+      slAngle.value = Math.round(degClean);
+      document.getElementById('lbl-ang-sl').textContent = `${degClean.toFixed(0)}°`;
+      document.getElementById('rd-angle').textContent = `${degClean.toFixed(1)}°`;
+
+      const tauPct = Math.abs(getTorqueNorm(state.angle)) * 100;
+      const tauNm = (tauPct / 100) * (iEff * state.B * 0.25);
+      document.getElementById('rd-torque').textContent = `${tauPct.toFixed(0)}% (${tauNm.toFixed(2)} N·m)`;
+
+      const orientBadge = document.getElementById('rd-orient-badge');
+      const inertiaBanner = document.getElementById('inertia-banner');
+      if (nearDeadSpot) {
+        orientBadge.textContent = 'عمودي (قصور ذاتي)';
+        orientBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/30 text-amber-300 border border-amber-400/50';
+        inertiaBanner.classList.remove('hidden');
+      } else {
+        inertiaBanner.classList.add('hidden');
+        if (tauPct > 92) {
+          orientBadge.textContent = 'موازي (عزم أقصى)';
+          orientBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600/25 text-emerald-300 border border-emerald-500/40';
+        } else {
+          orientBadge.textContent = 'مائل (عزم متوسط)';
+          orientBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-600/25 text-sky-300 border border-sky-500/40';
+        }
+      }
+
+      document.getElementById('rd-ab-dir').textContent = !state.powerOn || nearDeadSpot
+        ? 'منقطع (0)'
+        : (abCurSign > 0 ? 'B → A' : 'A → B');
+      document.getElementById('rd-ext-dir').textContent = !state.powerOn
+        ? 'مفصول'
+        : (state.polarity > 0 ? 'ثابت (F2 → F1)' : 'ثابت (F1 → F2)');
+
+      document.getElementById('rd-eback').textContent = `${eBack.toFixed(1)} V`;
+      document.getElementById('bar-eback').style.width = `${Math.min(100, (eBack / state.Vb) * 100)}%`;
+      document.getElementById('rd-ieff').textContent = `I = ${iEff.toFixed(2)} A`;
+
+      // 7. Draw Synchronized 2D Torque Graph
+      if (!graphPanel.classList.contains('hidden')) drawTorqueGraph();
+
+      // 8. Smooth Camera Transitions
+      if (camAnim) {
+        camAnim.t += rawDt * 2.4;
+        const ease = 1 - Math.pow(1 - Math.min(camAnim.t, 1), 3);
+        camera.position.lerpVectors(camAnim.sPos, camAnim.ePos, ease);
+        controls.target.lerpVectors(camAnim.sTgt, camAnim.eTgt, ease);
+        if (camAnim.t >= 1) camAnim = null;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      animate(performance.now());
+    };
+  </script>
+</body>
+</html>

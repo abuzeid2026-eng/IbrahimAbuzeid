@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Physics Fuel — معمل الفيزياء التفاعلي 3D</title>
+
+  <!-- PWA Manifest (Silent & error-free when opened locally via file://) -->
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- Optional Cairo font (non-blocking; falls back cleanly to crisp system Arabic fonts offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & THEME VARIABLES (DEEP NAVY DARK / WHITEBOARD LIGHT)
+       ========================================================================= */
+    :root {
+      --bg-page: #0b1120;
+      --bg-surface: #111827;
+      --bg-card: #162033;
+      --bg-card-hover: #1c2942;
+      --bg-pill: #1e293b;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-hover: rgba(34, 211, 238, 0.45);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-cyan: #06b6d4;
+      --accent-cyan-glow: rgba(6, 182, 212, 0.22);
+      --accent-amber: #f59e0b;
+      --shadow-card: 0 8px 24px -8px rgba(0, 0, 0, 0.45);
+      --topbar-bg: rgba(11, 17, 32, 0.94);
+    }
+
+    body.light-mode {
+      --bg-page: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --bg-pill: #e2e8f0;
+      --border: rgba(15, 23, 42, 0.12);
+      --border-hover: rgba(2, 132, 199, 0.5);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent-cyan: #0284c7;
+      --accent-cyan-glow: rgba(2, 132, 199, 0.14);
+      --accent-amber: #d97706;
+      --shadow-card: 0 6px 20px -6px rgba(15, 23, 42, 0.1);
+      --topbar-bg: rgba(255, 255, 255, 0.96);
+    }
+
+    /* =========================================================================
+       2. RESET & BASE LAYOUT (ZERO EXTERNAL JS / INSTANT LOAD)
+       ========================================================================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: 'Cairo', 'Segoe UI', Tahoma, system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    button, select, a {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* =========================================================================
+       3. HEADER & BRANDING
+       ========================================================================= */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 0;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #06b6d4 0%, #2563eb 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px var(--accent-cyan-glow);
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--accent-cyan-glow);
+      color: var(--accent-cyan);
+      border: 1px solid var(--border-hover);
+      direction: ltr;
+    }
+
+    .brand h1 {
+      font-size: 1.18rem;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .brand-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-pill);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.18s ease, transform 0.12s ease;
+    }
+
+    .theme-btn:hover {
+      border-color: var(--border-hover);
+    }
+
+    .theme-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* =========================================================================
+       4. FILTER PILLS & RESPONSIVE SIMULATION GRID
+       ========================================================================= */
+    .main-content {
+      padding: 24px 0 40px;
+    }
+
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .filter-pill:hover {
+      border-color: var(--border-hover);
+      color: var(--text-main);
+    }
+
+    .filter-pill.active {
+      background: var(--accent-cyan);
+      color: #ffffff;
+      border-color: var(--accent-cyan);
+      box-shadow: 0 4px 12px var(--accent-cyan-glow);
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px;
+    }
+
+    .sim-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .sim-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--border-hover);
+      background: var(--bg-card-hover);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .chapter-tag {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--bg-pill);
+      color: var(--accent-amber);
+      border: 1px solid var(--border);
+    }
+
+    .card-icon-wrap {
+      width: 100%;
+      height: 92px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.35);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    body.light-mode .card-icon-wrap {
+      background: #f1f5f9;
+    }
+
+    .card-icon-wrap svg {
+      width: 100%;
+      height: 100%;
+      max-width: 140px;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .card-desc {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-launch {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      color: #ffffff;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: filter 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-launch:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-launch:active {
+      transform: scale(0.98);
+    }
+
+    .btn-external {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-pill);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      font-size: 1rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-external:hover {
+      border-color: var(--border-hover);
+      color: var(--text-main);
+    }
+
+    .app-footer {
+      text-align: center;
+      padding: 18px 16px 28px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+    }
+
+    /* =========================================================================
+       5. FULL-SCREEN SIMULATION PLAYER OVERLAY
+       ========================================================================= */
+    .player-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      flex-direction: column;
+      background: #0b1120;
+    }
+
+    .player-overlay.open {
+      display: flex;
+    }
+
+    .player-topbar {
+      height: 46px;
+      min-height: 46px;
+      padding: 0 12px;
+      background: var(--topbar-bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 110;
+    }
+
+    .player-topbar.collapsed {
+      display: none;
+    }
+
+    .topbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .tb-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-pill);
+      color: var(--text-main);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.15s ease;
+    }
+
+    .tb-btn:hover {
+      border-color: var(--border-hover);
+    }
+
+    .tb-btn-back {
+      background: var(--accent-cyan);
+      color: #ffffff;
+      border-color: var(--accent-cyan);
+    }
+
+    .tb-select {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-pill);
+      color: var(--text-main);
+      font-size: 0.8rem;
+      font-weight: 700;
+      max-width: 210px;
+      cursor: pointer;
+    }
+
+    .tb-title {
+      font-size: 0.85rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Tiny floating pill in top-left corner when top bar is collapsed */
+    .floating-menu-pill {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 120;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.72);
+      color: #f8fafc;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .floating-menu-pill.visible {
+      display: inline-flex;
+    }
+
+    .iframe-stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      background: #0b1120;
+      overflow: hidden;
+    }
+
+    .iframe-stage iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      background: #0b1120;
+    }
+
+    /* Non-blocking toast message (replaces alert) */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 150;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid var(--border-hover);
+      font-size: 0.82rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    /* Responsive adjustments for smaller screens */
+    @media (max-width: 640px) {
+      .tb-title {
+        display: none;
+      }
+      .tb-hide-sm {
+        display: none;
+      }
+      .tb-select {
+        max-width: 155px;
+      }
+      .brand h1 {
+        font-size: 1.05rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ======================================================================= -->
+  <!-- HOME SCREEN HEADER                                                      -->
+  <!-- ======================================================================= -->
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <!-- Lightweight inline SVG Atom Logo -->
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 64 64" fill="none">
+            <ellipse cx="32" cy="32" rx="24" ry="10" stroke="#ffffff" stroke-width="3" transform="rotate(30 32 32)" />
+            <ellipse cx="32" cy="32" rx="24" ry="10" stroke="#fde047" stroke-width="3" transform="rotate(-30 32 32)" />
+            <ellipse cx="32" cy="32" rx="24" ry="10" stroke="#6ee7b7" stroke-width="3" transform="rotate(90 32 32)" />
+            <circle cx="32" cy="32" r="5" fill="#ffffff" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1>معمل الفيزياء التفاعلي 3D</h1>
+            <span class="brand-badge">Physics Fuel</span>
+          </div>
+          <div class="brand-sub">م/ إبراهيم أبوزيد • فيزياء الثانوية العامة</div>
+        </div>
+      </div>
+
+      <button id="theme-toggle" class="theme-btn" type="button" aria-label="تبديل المظهر">
+        <span id="theme-icon">☀️</span>
+        <span id="theme-text">وضع السبورة البيضاء</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- MAIN CONTENT: CHAPTER FILTERS & SIMULATION CARDS                        -->
+  <!-- ======================================================================= -->
+  <main class="container main-content">
+    <nav class="filter-bar" aria-label="تصفية حسب الفصل">
+      <button class="filter-pill active" type="button" data-filter="all">الكل (6)</button>
+      <button class="filter-pill" type="button" data-filter="ch2">الفصل الثاني (4)</button>
+      <button class="filter-pill" type="button" data-filter="ch3">الفصل الثالث (2)</button>
+    </nav>
+
+    <section id="sim-grid" class="sim-grid" aria-live="polite">
+      <!-- Cards are injected dynamically by lightweight JS -->
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    Physics Fuel — معمل الفيزياء التفاعلي 3D • م/ إبراهيم أبوزيد • نسخة خفيفة وسريعة
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- FULL-SCREEN SIMULATION PLAYER OVERLAY                                   -->
+  <!-- ======================================================================= -->
+  <div id="player-overlay" class="player-overlay" role="dialog" aria-modal="true" aria-label="مشغّل المحاكاة">
+    <!-- Slim Top Bar (~46px) -->
+    <div id="player-topbar" class="player-topbar">
+      <div class="topbar-group">
+        <button id="btn-back" class="tb-btn tb-btn-back" type="button">
+          <span>←</span>
+          <span>القائمة الرئيسية</span>
+        </button>
+        <span id="player-title" class="tb-title"></span>
+        <select id="player-switcher" class="tb-select" aria-label="التبديل إلى محاكاة أخرى"></select>
+      </div>
+
+      <div class="topbar-group">
+        <button id="btn-fullscreen" class="tb-btn" type="button" title="ملء الشاشة">
+          <span>⛶</span>
+          <span class="tb-hide-sm">ملء الشاشة</span>
+        </button>
+        <button id="btn-collapse-bar" class="tb-btn" type="button" title="إخفاء الشريط">
+          <span>▲</span>
+          <span class="tb-hide-sm">إخفاء الشريط</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tiny Translucent Floating Pill (when top bar is collapsed) -->
+    <button id="floating-menu-pill" class="floating-menu-pill" type="button" title="إظهار شريط التحكم">
+      <span>☰</span>
+      <span>القائمة</span>
+    </button>
+
+    <!-- Dynamic Iframe Stage (Iframe is created on launch & destroyed on close) -->
+    <div id="iframe-stage" class="iframe-stage"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- ======================================================================= -->
+  <!-- ULTRA-LIGHTWEIGHT APPLICATION LOGIC                                     -->
+  <!-- ======================================================================= -->
+  <script>
+    // 1. DIRECTLY LINKED SIMULATIONS REGISTRY (Exact sibling filenames)
+    const SIMULATIONS = [
+      {
+        id: 'galvanometer',
+        title: 'الجلفانومتر ذو الملف المتحرك',
+        subtitle: 'الأقطاب المقعرة، المجال القطري، واتزان عزم اللي',
+        chapter: 'الفصل الثاني',
+        chapterKey: 'ch2',
+        file: 'galvanometer_3d.html',
+        svg: `<svg viewBox="0 0 120 76" fill="none">
+          <path d="M22 24 H36 A16 16 0 0 1 36 56 H22 Z" fill="#ef4444" fill-opacity="0.85"/>
+          <path d="M98 24 H84 A16 16 0 0 0 84 56 H98 Z" fill="#3b82f6" fill-opacity="0.85"/>
+          <circle cx="60" cy="40" r="11" fill="#64748b" stroke="#cbd5e1" stroke-width="1.6"/>
+          <rect x="46" y="27" width="28" height="26" rx="4" stroke="#f59e0b" stroke-width="2.2"/>
+          <path d="M36 16 A32 32 0 0 1 84 16" stroke="#94a3b8" stroke-width="2"/>
+          <line x1="60" y1="54" x2="72" y2="14" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="60" cy="40" r="2.5" fill="#f8fafc"/>
+        </svg>`
+      },
+      {
+        id: 'ammeter',
+        title: 'الأميتر ومجزئ التيار',
+        subtitle: 'توصيل مجزئ التيار على التوازي وحماية الملف والحساسية',
+        chapter: 'الفصل الثاني',
+        chapterKey: 'ch2',
+        file: 'ammeter_3d.html',
+        svg: `<svg viewBox="0 0 120 76" fill="none">
+          <circle cx="60" cy="27" r="15" fill="#0f172a" stroke="#10b981" stroke-width="2.4"/>
+          <text x="60" y="32" text-anchor="middle" fill="#10b981" font-size="14" font-weight="bold">G</text>
+          <path d="M14 44 H32 V27 H45 M75 27 H88 V44 H106" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M32 44 V60 H44 M76 60 H88 V44" stroke="#10b981" stroke-width="2.4" stroke-linecap="round"/>
+          <rect x="44" y="53" width="32" height="14" rx="4" fill="#10b981" fill-opacity="0.22" stroke="#10b981" stroke-width="2"/>
+          <text x="60" y="63" text-anchor="middle" fill="#10b981" font-size="9.5" font-weight="bold">Rs</text>
+        </svg>`
+      },
+      {
+        id: 'magnetic_force',
+        title: 'القوة المغناطيسية',
+        subtitle: 'قاعدة فليمنج لليد اليسرى والقوة المتبادلة بين سلكين',
+        chapter: 'الفصل الثاني',
+        chapterKey: 'ch2',
+        file: 'magnetic_force_3d.html',
+        svg: `<svg viewBox="0 0 120 76" fill="none">
+          <line x1="36" y1="10" x2="36" y2="66" stroke="#f97316" stroke-width="4" stroke-linecap="round"/>
+          <line x1="84" y1="10" x2="84" y2="66" stroke="#f97316" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="36" cy="38" rx="16" ry="6" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 2"/>
+          <ellipse cx="84" cy="38" rx="16" ry="6" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 2"/>
+          <line x1="42" y1="38" x2="55" y2="38" stroke="#10b981" stroke-width="2.6"/>
+          <polygon points="58,38 52,34 52,42" fill="#10b981"/>
+          <line x1="78" y1="38" x2="65" y2="38" stroke="#10b981" stroke-width="2.6"/>
+          <polygon points="62,38 68,34 68,42" fill="#10b981"/>
+        </svg>`
+      },
+      {
+        id: 'magnetic_fields',
+        title: 'معمل المجالات وبرادة الحديد',
+        subtitle: 'السلك المستقيم، الملف الدائري، والملف اللولبي مع البوصلة',
+        chapter: 'الفصل الثاني',
+        chapterKey: 'ch2',
+        file: 'magnetic_fields_lab_3d.html',
+        svg: `<svg viewBox="0 0 120 76" fill="none">
+          <rect x="14" y="40" width="92" height="24" rx="5" fill="#d97706" fill-opacity="0.16" stroke="#f59e0b" stroke-width="1.6"/>
+          <ellipse cx="60" cy="52" rx="34" ry="8" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <ellipse cx="60" cy="52" rx="22" ry="5.2" stroke="#f59e0b" stroke-width="1.7"/>
+          <ellipse cx="60" cy="52" rx="11" ry="2.8" stroke="#fde68a" stroke-width="2"/>
+          <line x1="60" y1="8" x2="60" y2="66" stroke="#ea580c" stroke-width="4" stroke-linecap="round"/>
+          <polygon points="60,8 55,17 65,17" fill="#ef4444"/>
+          <circle cx="90" cy="24" r="9" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>
+          <polygon points="90,17 93,24 87,24" fill="#ef4444"/>
+          <polygon points="90,31 93,24 87,24" fill="#cbd5e1"/>
+        </svg>`
+      },
+      {
+        id: 'dynamo',
+        title: 'الدينامو (المولد الكهربي)',
+        subtitle: 'التيار المتردد، الأسطوانة المشقوقة، ومنحنى EMF اللحظي',
+        chapter: 'الفصل الثالث',
+        chapterKey: 'ch3',
+        file: 'dynamo_3d.html',
+        svg: `<svg viewBox="0 0 120 76" fill="none">
+          <rect x="14" y="16" width="16" height="34" rx="3" fill="#ef4444" fill-opacity="0.85"/>
+          <rect x="90" y="16" width="16" height="34" rx="3" fill="#3b82f6" fill-opacity="0.85"/>
+          <rect x="42" y="20" width="36" height="26" rx="4" stroke="#f59e0b" stroke-width="2.6"/>
+          <path d="M16 64 Q28 48 40 64 T64 64 T88 64 T106 64" stroke="#a855f7" stroke-width="2.6" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'dc_motor',
+        title: 'المحرك الكهربي (الموتور)',
+        subtitle: 'عزم الازدواج، المقوم، القصور الذاتي، والـ EMF العكسية',
+        chapter: 'الفصل الثالث',
+        chapterKey: 'ch3',
+        file: 'dc_motor_3d.html',
+        svg: `<svg viewBox="0 0 120 76" fill="none">
+          <rect x="14" y="22" width="14" height="32" rx="3" fill="#ef4444" fill-opacity="0.85"/>
+          <rect x="92" y="22" width="14" height="32" rx="3" fill="#3b82f6" fill-opacity="0.85"/>
+          <rect x="38" y="26" width="44" height="24" rx="4" stroke="#38bdf8" stroke-width="2.6"/>
+          <path d="M51 61 A9 9 0 0 1 59 53 M69 61 A9 9 0 0 0 61 53" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+          <line x1="42" y1="22" x2="42" y2="10" stroke="#10b981" stroke-width="2.4"/>
+          <polygon points="42,8 38,14 46,14" fill="#10b981"/>
+          <line x1="78" y1="54" x2="78" y2="66" stroke="#10b981" stroke-width="2.4"/>
+          <polygon points="78,68 74,62 82,62" fill="#10b981"/>
+        </svg>`
+      }
+    ];
+
+    // 2. DOM REFERENCES
+    const simGrid = document.getElementById('sim-grid');
+    const filterPills = document.querySelectorAll('.filter-pill');
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    const themeIcon = document.getElementById('theme-icon');
+    const themeText = document.getElementById('theme-text');
+
+    const playerOverlay = document.getElementById('player-overlay');
+    const playerTopbar = document.getElementById('player-topbar');
+    const playerTitle = document.getElementById('player-title');
+    const playerSwitcher = document.getElementById('player-switcher');
+    const floatingMenuPill = document.getElementById('floating-menu-pill');
+    const iframeStage = document.getElementById('iframe-stage');
+    const toastEl = document.getElementById('toast');
+
+    let currentFilter = 'all';
+    let activeIframe = null;
+    let toastTimeout = null;
+
+    // 3. NON-BLOCKING TOAST HELPER
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+
+    // 4. THEME MANAGEMENT (PERSISTED IN LOCALSTORAGE)
+    function applyTheme(isLight) {
+      document.body.classList.toggle('light-mode', isLight);
+      themeIcon.textContent = isLight ? '🌙' : '☀️';
+      themeText.textContent = isLight ? 'الوضع الليلي' : 'وضع السبورة البيضاء';
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', isLight ? '#f8fafc' : '#0f172a');
+      try {
+        localStorage.setItem('physics_fuel_theme', isLight ? 'light' : 'dark');
+      } catch (e) { /* Ignore storage restrictions on strict file:// */ }
+    }
+
+    (function initTheme() {
+      let saved = 'dark';
+      try { saved = localStorage.getItem('physics_fuel_theme') || 'dark'; } catch (e) {}
+      applyTheme(saved === 'light');
+    })();
+
+    themeToggleBtn.addEventListener('click', () => {
+      const isLight = !document.body.classList.contains('light-mode');
+      applyTheme(isLight);
+    });
+
+    // 5. RENDER SIMULATION CARDS
+    function renderCards() {
+      const list = currentFilter === 'all'
+        ? SIMULATIONS
+        : SIMULATIONS.filter(s => s.chapterKey === currentFilter);
+
+      simGrid.innerHTML = list.map(sim => `
+        <article class="sim-card">
+          <div>
+            <div class="card-top">
+              <span class="chapter-tag">${sim.chapter}</span>
+            </div>
+            <div class="card-icon-wrap" style="margin-top: 12px;">
+              ${sim.svg}
+            </div>
+            <h2 class="card-title" style="margin-top: 12px;">${sim.title}</h2>
+            <p class="card-desc">${sim.subtitle}</p>
+          </div>
+          <div class="card-actions">
+            <button class="btn-launch" type="button" data-open="${sim.id}">
+              <span>تشغيل المحاكاة</span>
+              <span>▶</span>
+            </button>
+            <a class="btn-external" href="${sim.file}" target="_blank" rel="noopener" title="فتح في صفحة مستقلة ↗" aria-label="فتح ${sim.title} في صفحة مستقلة">
+              ↗
+            </a>
+          </div>
+        </article>
+      `).join('');
+
+      simGrid.querySelectorAll('[data-open]').forEach(btn => {
+        btn.addEventListener('click', () => launchSimulation(btn.dataset.open));
+      });
+    }
+
+    // Filter Pills
+    filterPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        currentFilter = pill.dataset.filter;
+        filterPills.forEach(p => p.classList.toggle('active', p === pill));
+        renderCards();
+      });
+    });
+
+    // Populate Quick Switcher Dropdown once
+    playerSwitcher.innerHTML = SIMULATIONS.map(sim =>
+      `<option value="${sim.id}">${sim.title}</option>`
+    ).join('');
+
+    // 6. STRICT SINGLE-ACTIVE MEMORY MANAGEMENT FOR IFRAME PLAYER
+    function unloadActiveIframe() {
+      if (activeIframe) {
+        try {
+          activeIframe.src = 'about:blank';
+        } catch (e) {}
+        activeIframe.remove();
+        activeIframe = null;
+      }
+      iframeStage.innerHTML = '';
+    }
+
+    function launchSimulation(simId) {
+      const sim = SIMULATIONS.find(s => s.id === simId);
+      if (!sim) return;
+
+      // Always destroy previous iframe first to release 100% of WebGL/GPU memory
+      unloadActiveIframe();
+
+      playerTitle.textContent = sim.title;
+      playerSwitcher.value = sim.id;
+
+      // Ensure topbar is visible when opening a simulation
+      playerTopbar.classList.remove('collapsed');
+      floatingMenuPill.classList.remove('visible');
+
+      // Dynamically create fresh iframe pointing directly to sibling HTML file
+      const iframe = document.createElement('iframe');
+      iframe.src = sim.file;
+      iframe.title = sim.title;
+      iframe.setAttribute('allowfullscreen', '');
+      iframeStage.appendChild(iframe);
+      activeIframe = iframe;
+
+      playerOverlay.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closePlayer() {
+      unloadActiveIframe();
+      playerOverlay.classList.remove('open');
+      document.body.style.overflow = '';
+      if (document.fullscreenElement) {
+        try { document.exitFullscreen(); } catch (e) {}
+      }
+    }
+
+    // Player Controls
+    document.getElementById('btn-back').addEventListener('click', closePlayer);
+
+    playerSwitcher.addEventListener('change', (e) => {
+      launchSimulation(e.target.value);
+    });
+
+    document.getElementById('btn-collapse-bar').addEventListener('click', () => {
+      playerTopbar.classList.add('collapsed');
+      floatingMenuPill.classList.add('visible');
+    });
+
+    floatingMenuPill.addEventListener('click', () => {
+      playerTopbar.classList.remove('collapsed');
+      floatingMenuPill.classList.remove('visible');
+    });
+
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      try {
+        if (!document.fullscreenElement) {
+          playerOverlay.requestFullscreen();
+        } else {
+          document.exitFullscreen();
+        }
+      } catch (e) {
+        showToast('وضع ملء الشاشة غير مدعوم في هذا المتصفح');
+      }
+    });
+
+    // Escape key closes player cleanly
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && playerOverlay.classList.contains('open')) {
+        closePlayer();
+      }
+    });
+
+    // 7. SAFE CONDITIONAL PWA SERVICE WORKER REGISTRATION (Zero errors on file://)
+    if (
+      'serviceWorker' in navigator &&
+      (window.location.protocol === 'https:' || window.location.hostname === 'localhost')
+    ) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+
+    // Initial Render
+    renderCards();
+  </script>
+</body>
+</html>

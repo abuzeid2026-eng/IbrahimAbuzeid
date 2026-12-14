@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محاكاة الدينامو (المولد الكهربي) 3D — فيزياء الثانوية العامة</title>
+
+  <!-- Google Fonts: Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { cairo: ['Cairo', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Cairo', sans-serif;
+      user-select: none;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    canvas { display: block; }
+    .panel-scroll::-webkit-scrollbar { width: 5px; }
+    .panel-scroll::-webkit-scrollbar-track { background: transparent; }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 7px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+    .ltr-num {
+      direction: ltr;
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Theme-adaptive UI classes */
+    .theme-dark .ui-panel {
+      background: rgba(15, 23, 42, 0.9);
+      color: #f8fafc;
+      border-color: rgba(148, 163, 184, 0.22);
+    }
+    .theme-dark .ui-card {
+      background: rgba(30, 41, 59, 0.72);
+      border-color: rgba(148, 163, 184, 0.18);
+    }
+    .theme-dark .ui-btn {
+      background: rgba(51, 65, 85, 0.85);
+      color: #f1f5f9;
+    }
+    .theme-dark .ui-btn:hover { background: rgba(71, 85, 105, 0.95); }
+    .theme-dark .ui-float {
+      background: rgba(15, 23, 42, 0.86);
+      color: #f8fafc;
+      border-color: rgba(148, 163, 184, 0.28);
+    }
+
+    .theme-light .ui-panel {
+      background: rgba(255, 255, 255, 0.93);
+      color: #0f172a;
+      border-color: rgba(15, 23, 42, 0.14);
+    }
+    .theme-light .ui-card {
+      background: rgba(241, 245, 249, 0.92);
+      border-color: rgba(15, 23, 42, 0.1);
+    }
+    .theme-light .ui-btn {
+      background: rgba(226, 232, 240, 0.92);
+      color: #0f172a;
+    }
+    .theme-light .ui-btn:hover { background: #cbd5e1; }
+    .theme-light .ui-float {
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      border-color: rgba(15, 23, 42, 0.16);
+    }
+  </style>
+</head>
+<body class="theme-dark bg-slate-950 text-slate-100">
+
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full text-sm font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-300 bg-emerald-600 text-white">
+    تم حفظ اللقطة بنجاح!
+  </div>
+
+  <!-- Top-Left Floating Toolbar -->
+  <div class="fixed top-3 left-3 z-30 flex flex-wrap items-center gap-2 max-w-[calc(100vw-24px)]">
+    <button id="btn-toggle-panel" class="ui-float px-3 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md border transition flex items-center gap-1.5">
+      <span>☰</span>
+      <span id="toggle-panel-text">إخفاء اللوحة</span>
+    </button>
+
+    <button id="btn-theme" class="ui-float px-3 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md border transition">
+      ☀️ وضع المذكرة (أبيض)
+    </button>
+
+    <button id="btn-screenshot" class="px-3 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md bg-emerald-600 text-white hover:bg-emerald-500 transition flex items-center gap-1">
+      <span>📸</span>
+      <span class="hidden sm:inline">حفظ لقطة PNG</span>
+    </button>
+
+    <button id="btn-toggle-graph" class="ui-float px-3 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md border transition">
+      📈 الرسم البياني
+    </button>
+  </div>
+
+  <!-- Live Synchronized Oscilloscope / Graph Overlay (Bottom-Left) -->
+  <div id="graph-panel" class="ui-panel fixed bottom-3 left-3 z-20 w-[340px] sm:w-[460px] max-w-[calc(100vw-24px)] rounded-2xl border shadow-2xl backdrop-blur-xl p-3 transition-all duration-300">
+    <div class="flex items-center justify-between mb-1.5">
+      <div class="flex items-center gap-2">
+        <span class="text-xs sm:text-sm font-extrabold">منحنى القوة الدافعة المستحثة (<span class="ltr-num">e</span>)</span>
+        <span class="text-[10px] opacity-70 hidden sm:inline">(اسحب على المنحنى لتغيير θ)</span>
+      </div>
+      <div class="flex items-center gap-2 text-[11px] font-bold">
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span><span class="ltr-num">e(θ)</span></span>
+        <span id="legend-flux" class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span><span class="ltr-num">Φm</span></span>
+      </div>
+    </div>
+    <canvas id="graph-canvas" width="440" height="165" class="w-full h-[145px] sm:h-[165px] rounded-xl cursor-ew-resize bg-slate-950/60 border border-slate-500/20"></canvas>
+  </div>
+
+  <!-- Collapsible Side Control Panel (Right side for RTL) -->
+  <aside id="control-panel"
+    class="ui-panel fixed top-0 right-0 h-full w-80 sm:w-96 max-w-[92vw] z-20 transition-transform duration-300 ease-in-out flex flex-col backdrop-blur-xl border-l shadow-2xl">
+
+    <!-- Panel Header & Mode Tabs -->
+    <div class="p-3.5 border-b border-slate-500/20">
+      <div class="flex items-center justify-between mb-2.5">
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold leading-tight">الدينامو (المولد الكهربي) 3D</h1>
+          <p class="text-[11px] opacity-70">محاكاة تفاعلية — فيزياء الثانوية العامة</p>
+        </div>
+        <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-blue-600/20 text-blue-400 border border-blue-500/30">الفصل 3</span>
+      </div>
+
+      <!-- 3 Interchangeable Modes -->
+      <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-950/30 border border-slate-500/20">
+        <button data-mode="ac" class="mode-tab py-1.5 px-1 rounded-lg text-[11px] font-extrabold transition bg-blue-600 text-white shadow">
+          متردد (AC)
+        </button>
+        <button data-mode="dc" class="mode-tab py-1.5 px-1 rounded-lg text-[11px] font-extrabold transition opacity-75 hover:opacity-100">
+          موحد (DC)
+        </button>
+        <button data-mode="multi" class="mode-tab py-1.5 px-1 rounded-lg text-[11px] font-extrabold transition opacity-75 hover:opacity-100">
+          عدة ملفات
+        </button>
+      </div>
+
+      <!-- Multi-Coil Count Selector (visible only in Multi-Coil mode) -->
+      <div id="multi-coil-bar" class="hidden mt-2 flex items-center justify-between text-xs font-bold px-1">
+        <span>عدد الملفات (والأجزاء):</span>
+        <div class="flex gap-1.5">
+          <button data-coils="4" class="coil-cnt-btn px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-bold">4 ملفات (8 أجزاء)</button>
+          <button data-coils="6" class="coil-cnt-btn ui-btn px-2.5 py-1 rounded-lg text-[11px] font-bold">6 ملفات (12 جزء)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scrollable Controls Body -->
+    <div class="flex-1 overflow-y-auto panel-scroll p-3.5 space-y-3">
+
+      <!-- 1. Live Physics Readout Card -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2">
+        <div class="grid grid-cols-2 gap-2 text-center">
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[10px] opacity-75">الزاوية <span class="ltr-num">θ</span> (عمودي مع B)</div>
+            <div id="rd-theta" class="text-sm font-extrabold text-purple-400 ltr-num">0.0°</div>
+          </div>
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[10px] opacity-75">زاوية الملف مع B</div>
+            <div id="rd-plane-ang" class="text-sm font-extrabold text-sky-400 ltr-num">90.0°</div>
+          </div>
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[10px] opacity-75">القوة الدافعة اللحظية (<span class="ltr-num">e</span>)</div>
+            <div id="rd-e-inst" class="text-sm font-extrabold text-emerald-400 ltr-num">0.0 V</div>
+          </div>
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[10px] opacity-75">الفيض اللحظي (<span class="ltr-num">Φm</span>)</div>
+            <div id="rd-flux" class="text-sm font-extrabold text-amber-400 ltr-num">0.000 Wb</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] font-bold px-1 pt-1 border-t border-slate-500/20">
+          <span>العظمى: <span id="rd-emax" class="ltr-num text-emerald-400">0 V</span></span>
+          <span>الفعالة: <span id="rd-eeff" class="ltr-num text-sky-400">0 V</span></span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold text-center">
+          <div class="p-1.5 rounded-lg bg-rose-500/15 border border-rose-500/30">
+            <div class="text-[10px] opacity-80">التيار داخل الملف</div>
+            <div id="rd-coil-dir" class="ltr-num text-rose-400">صفر (0)</div>
+          </div>
+          <div class="p-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30">
+            <div class="text-[10px] opacity-80">الدائرة الخارجية</div>
+            <div id="rd-ext-dir" class="ltr-num text-emerald-400">صفر (0)</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Playback & Angle Control -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <div class="flex items-center gap-2">
+          <button id="btn-play" class="flex-1 py-2 rounded-xl text-xs font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow transition">
+            ⏸ إيقاف مؤقت
+          </button>
+          <button id="btn-slow" class="ui-btn px-3 py-2 rounded-xl text-xs font-bold transition" title="حركة بطيئة للشرح">
+            🐢 بطيء
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span>التحكم اليدوي في الزاوية (<span class="ltr-num">θ</span>)</span>
+            <span id="lbl-theta-slider" class="ltr-num text-purple-400">0°</span>
+          </div>
+          <input id="sl-theta" type="range" min="0" max="360" step="1" value="0" class="w-full bg-purple-500/40" />
+        </div>
+
+        <!-- Quick-Jump Exam Angle Buttons -->
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-ang="0" class="ang-btn ui-btn py-1.5 rounded-lg text-[10px] font-bold">0° (عمودي/صفر)</button>
+          <button data-ang="30" class="ang-btn ui-btn py-1.5 rounded-lg text-[10px] font-bold">30° (نصف عظمى)</button>
+          <button data-ang="45" class="ang-btn ui-btn py-1.5 rounded-lg text-[10px] font-bold">45° (الفعالة)</button>
+          <button data-ang="90" class="ang-btn ui-btn py-1.5 rounded-lg text-[10px] font-bold">90° (موازي/عظمى)</button>
+          <button data-ang="180" class="ang-btn ui-btn py-1.5 rounded-lg text-[10px] font-bold">180° (التبديل)</button>
+          <button data-ang="270" class="ang-btn ui-btn py-1.5 rounded-lg text-[10px] font-bold">270° (عظمى عكسية)</button>
+        </div>
+      </section>
+
+      <!-- 3. Physics Parameter Sliders -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <h3 class="text-xs font-extrabold opacity-80">العوامل المؤثرة (<span class="ltr-num">E_max = N B A 2πf</span>)</h3>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span>التردد (<span class="ltr-num">f</span>)</span>
+            <span id="val-f" class="ltr-num text-blue-400">0.5 Hz</span>
+          </div>
+          <input id="sl-f" type="range" min="0.2" max="2.0" step="0.1" value="0.5" class="w-full bg-blue-500/40" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span>كثافة الفيض (<span class="ltr-num">B</span>)</span>
+            <span id="val-b" class="ltr-num text-sky-400">0.8 T</span>
+          </div>
+          <input id="sl-b" type="range" min="0.2" max="1.5" step="0.1" value="0.8" class="w-full bg-sky-500/40" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span>عدد اللفات (<span class="ltr-num">N</span>)</span>
+            <span id="val-n" class="ltr-num text-amber-400">150 لفة</span>
+          </div>
+          <input id="sl-n" type="range" min="50" max="300" step="10" value="150" class="w-full bg-amber-500/40" />
+        </div>
+      </section>
+
+      <!-- 4. Visual Toggles -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2">
+        <h3 class="text-xs font-extrabold opacity-80">خيارات التوضيح البصري</h3>
+
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+          <span>خطوط الفيض المغناطيسي (<span class="ltr-num">B</span>)</span>
+          <input id="chk-b" type="checkbox" checked class="w-4 h-4 accent-sky-500" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+          <span>العمودي على الملف (<span class="ltr-num">n</span>) والزاوية <span class="ltr-num">θ</span></span>
+          <input id="chk-normal" type="checkbox" checked class="w-4 h-4 accent-purple-500" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+          <span>متجهات السرعة (<span class="ltr-num">v</span>) والتيار (<span class="ltr-num">I</span>)</span>
+          <input id="chk-vi" type="checkbox" checked class="w-4 h-4 accent-rose-500" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+          <span>منحنى الفيض (<span class="ltr-num">Φm</span>) على الرسم البياني</span>
+          <input id="chk-flux-graph" type="checkbox" checked class="w-4 h-4 accent-amber-500" />
+        </label>
+      </section>
+
+      <!-- 5. Camera Presets -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2">
+        <h3 class="text-xs font-extrabold opacity-80">زوايا الكاميرا</h3>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button data-cam="iso" class="cam-btn py-1.5 px-2 rounded-xl text-[11px] font-bold bg-blue-600 text-white transition">منظور 3D شامل</button>
+          <button data-cam="front" class="cam-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">منظور أمامي (θ)</button>
+          <button data-cam="comm" class="cam-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">المقوم والفرشتين</button>
+          <button data-cam="top" class="cam-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">منظور علوي (ABCD)</button>
+        </div>
+      </section>
+
+      <p class="text-[10px] opacity-60 text-center pb-2">
+        اسحب بالماوس لتدوير المجسم • عجلة الماوس للتكبير والتصغير
+      </p>
+    </div>
+  </aside>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & PHYSICS CONSTANTS
+    // =========================================================================
+    const state = {
+      mode: 'ac',        // 'ac' | 'dc' | 'multi'
+      multiCount: 4,     // 4 or 6 coils
+      theta: 0,          // radians [0, 2π)
+      playing: true,
+      slowMo: false,
+      f: 0.5,            // Hz
+      B: 0.8,            // Tesla
+      N: 150,            // Turns
+      A: 0.05,           // Area in m² (fixed realistic coil area)
+      showB: true,
+      showNormal: true,
+      showVI: true,
+      showFluxGraph: true,
+      isLightTheme: false
+    };
+
+    // Coil dimensions in Three.js world units
+    const COIL_R = 1.35;      // Half-height (distance from Z axis to AB and CD)
+    const COIL_Z_FRONT = 1.5; // Front face (A, D)
+    const COIL_Z_BACK = -1.5; // Back face (B, C)
+
+    // =========================================================================
+    // 2. THREE.JS SCENE, CAMERA, RENDERER & LIGHTING
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(5.4, 3.6, 8.6);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      preserveDrawingBuffer: true // Required for clean PNG screenshot capture
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.target.set(0.3, -0.2, 1.2);
+    controls.minDistance = 3.2;
+    controls.maxDistance = 22;
+
+    // Studio Lighting
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 0.85);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+    keyLight.position.set(6, 10, 9);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.5);
+    fillLight.position.set(-7, 4, 5);
+    scene.add(fillLight);
+
+    // Subtle Grid Floor
+    let gridHelper = new THREE.GridHelper(18, 18, 0x334155, 0x1e293b);
+    gridHelper.position.y = -2.75;
+    scene.add(gridHelper);
+
+    // Helper: Crisp 3D Canvas Sprite Label
+    function createLabelSprite(text, bgColor, textColor = '#ffffff', fontSize = 56, w = 160, h = 110, scale = 0.55) {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+      if (bgColor !== 'transparent') {
+        ctx.fillStyle = bgColor;
+        ctx.beginPath();
+        ctx.roundRect(8, 8, w - 16, h - 16, 22);
+        ctx.fill();
+      }
+      ctx.fillStyle = textColor;
+      ctx.font = `bold ${fontSize}px Cairo, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, w / 2, h / 2 + 3);
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set((w / h) * scale, scale, 1);
+      return sp;
+    }
+
+    // Shared Materials
+    const matPoleN = new THREE.MeshStandardMaterial({ color: 0xc82333, roughness: 0.4, metalness: 0.16 });
+    const matPoleS = new THREE.MeshStandardMaterial({ color: 0x1d5bbf, roughness: 0.4, metalness: 0.16 });
+    const matCopper = new THREE.MeshStandardMaterial({ color: 0xd97736, roughness: 0.22, metalness: 0.88 });
+    const matCopperAB = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.2, metalness: 0.85 });
+    const matCopperCD = new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.25, metalness: 0.8 });
+    const matCopperDim = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.35, metalness: 0.75 });
+    const matCopperActive = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.55, roughness: 0.2, metalness: 0.85 });
+    const matBrass = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.24, metalness: 0.92 });
+    const matInsulator = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7, metalness: 0.1 });
+    const matGraphite = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.65, metalness: 0.3 });
+    const matWireExt = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.7 });
+
+    // =========================================================================
+    // 3. MAGNET POLES (N ON -X, S ON +X) & UNIFORM MAGNETIC FIELD B
+    // =========================================================================
+    function createMagnetPole(isNorth) {
+      const geo = new THREE.BoxGeometry(1.5, 3.1, 3.4);
+      const mesh = new THREE.Mesh(geo, isNorth ? matPoleN : matPoleS);
+      mesh.position.set(isNorth ? -3.15 : 3.15, 0, 0);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+
+      // Embossed N / S letter on front face (+Z)
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 170px Cairo, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(isNorth ? 'N' : 'S', 128, 138);
+      const tex = new THREE.CanvasTexture(c);
+      const plane = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.15, 1.15),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true })
+      );
+      plane.position.set(0, 0, 1.72);
+      mesh.add(plane);
+      return mesh;
+    }
+    scene.add(createMagnetPole(true), createMagnetPole(false));
+
+    // Uniform Magnetic Field Lines (B) from N (-X) to S (+X)
+    const fieldGroup = new THREE.Group();
+    scene.add(fieldGroup);
+    for (let y of [-1.05, 0, 1.05]) {
+      for (let z of [-1.0, 0, 1.0]) {
+        const arr = new THREE.ArrowHelper(
+          new THREE.Vector3(1, 0, 0),
+          new THREE.Vector3(-2.3, y, z),
+          4.6,
+          0x38bdf8,
+          0.32,
+          0.14
+        );
+        fieldGroup.add(arr);
+      }
+    }
+
+    // =========================================================================
+    // 4. ROTATING ASSEMBLY (Z-AXIS CLOCKWISE: rotation.z = -theta)
+    // =========================================================================
+    const rotorGroup = new THREE.Group();
+    scene.add(rotorGroup);
+
+    // Central Insulated Shaft along Z-axis
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 6.2, 20), matInsulator);
+    shaft.rotation.x = Math.PI / 2;
+    shaft.position.z = 0.85;
+    rotorGroup.add(shaft);
+
+    // --- Single Coil ABCD Group (used in AC and DC modes) ---
+    const singleCoilGroup = new THREE.Group();
+    rotorGroup.add(singleCoilGroup);
+
+    // Build Rectangular Coil ABCD in YZ plane (at theta=0):
+    // AB at y=-COIL_R, CD at y=+COIL_R, BC at z=COIL_Z_BACK, DA at z=COIL_Z_FRONT
+    const wireRad = 0.068;
+    const lenZ = COIL_Z_FRONT - COIL_Z_BACK; // 3.0
+    const lenY = COIL_R * 2;                 // 2.7
+
+    // Side AB (Bottom, warm gold/copper highlight)
+    const sideAB = new THREE.Mesh(new THREE.CylinderGeometry(wireRad, wireRad, lenZ, 16), matCopperAB);
+    sideAB.rotation.x = Math.PI / 2;
+    sideAB.position.set(0, -COIL_R, 0);
+    singleCoilGroup.add(sideAB);
+
+    // Side CD (Top, distinct copper/teal highlight)
+    const sideCD = new THREE.Mesh(new THREE.CylinderGeometry(wireRad, wireRad, lenZ, 16), matCopperCD);
+    sideCD.rotation.x = Math.PI / 2;
+    sideCD.position.set(0, COIL_R, 0);
+    singleCoilGroup.add(sideCD);
+
+    // Back Side BC (z = COIL_Z_BACK)
+    const sideBC = new THREE.Mesh(new THREE.CylinderGeometry(wireRad, wireRad, lenY, 16), matCopper);
+    sideBC.position.set(0, 0, COIL_Z_BACK);
+    singleCoilGroup.add(sideBC);
+
+    // Front Vertical Leads from A and D toward the shaft
+    const leadA_vert = new THREE.Mesh(new THREE.CylinderGeometry(wireRad, wireRad, COIL_R - 0.42, 16), matCopperAB);
+    leadA_vert.position.set(0, -(COIL_R + 0.42) / 2, COIL_Z_FRONT);
+    singleCoilGroup.add(leadA_vert);
+
+    const leadD_vert = new THREE.Mesh(new THREE.CylinderGeometry(wireRad, wireRad, COIL_R - 0.22, 16), matCopperCD);
+    leadD_vert.position.set(0, (COIL_R + 0.22) / 2, COIL_Z_FRONT);
+    singleCoilGroup.add(leadD_vert);
+
+    // Corner Labels A, B, C, D moving with the coil
+    const lblA = createLabelSprite('A', 'rgba(245,158,11,0.92)', '#0f172a', 64, 110, 110, 0.46);
+    lblA.position.set(0, -COIL_R - 0.32, COIL_Z_FRONT + 0.15);
+    const lblB = createLabelSprite('B', 'rgba(245,158,11,0.92)', '#0f172a', 64, 110, 110, 0.46);
+    lblB.position.set(0, -COIL_R - 0.32, COIL_Z_BACK - 0.15);
+    const lblC = createLabelSprite('C', 'rgba(20,184,166,0.92)', '#0f172a', 64, 110, 110, 0.46);
+    lblC.position.set(0, COIL_R + 0.32, COIL_Z_BACK - 0.15);
+    const lblD = createLabelSprite('D', 'rgba(20,184,166,0.92)', '#0f172a', 64, 110, 110, 0.46);
+    lblD.position.set(0, COIL_R + 0.32, COIL_Z_FRONT + 0.15);
+    singleCoilGroup.add(lblA, lblB, lblC, lblD);
+
+    // --- 3D Normal Vector (n) & Angle Sector Arc (θ between n and B) ---
+    const normalGroup = new THREE.Group();
+    scene.add(normalGroup); // World-space group so sector stays between +X (B) and n
+
+    const arrowN = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 0), 1.65, 0xa855f7, 0.3, 0.16);
+    const lblN = createLabelSprite('العمودي (n)', 'rgba(168,85,247,0.9)', '#ffffff', 42, 260, 90, 0.45);
+    const arrowBRef = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 0), 1.65, 0x38bdf8, 0.25, 0.12);
+    normalGroup.add(arrowN, lblN, arrowBRef);
+
+    // Dynamic Angle Sector Mesh for θ
+    let thetaSectorMesh = new THREE.Mesh(
+      new THREE.BufferGeometry(),
+      new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.32, side: THREE.DoubleSide })
+    );
+    normalGroup.add(thetaSectorMesh);
+
+    function updateNormalAndSector(thetaRad) {
+      normalGroup.visible = state.showNormal;
+      if (!state.showNormal) return;
+      const nx = Math.cos(thetaRad);
+      const ny = -Math.sin(thetaRad);
+      arrowN.setDirection(new THREE.Vector3(nx, ny, 0));
+      lblN.position.set(nx * 1.95, ny * 1.95, 0.1);
+
+      // Rebuild sector from 0 to -thetaRad in XY plane
+      const segs = Math.max(2, Math.floor((thetaRad / (Math.PI * 2)) * 48));
+      const rSec = 1.05;
+      const verts = [];
+      for (let i = 0; i < segs; i++) {
+        const a1 = -(thetaRad * i) / segs;
+        const a2 = -(thetaRad * (i + 1)) / segs;
+        verts.push(0, 0, 0.02);
+        verts.push(rSec * Math.cos(a1), rSec * Math.sin(a1), 0.02);
+        verts.push(rSec * Math.cos(a2), rSec * Math.sin(a2), 0.02);
+      }
+      thetaSectorMesh.geometry.dispose();
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+      thetaSectorMesh.geometry = geo;
+    }
+
+    // --- Velocity (v) and Induced Current (I) Arrows on Coil ---
+    const viGroup = new THREE.Group();
+    singleCoilGroup.add(viGroup);
+
+    // Velocity arrows in local coil coords:
+    // For clockwise rotation around +Z, AB at (0, -r) has local velocity along (-1, 0, 0)!
+    // Wait: let's verify! At theta=0, AB is at bottom (0,-r) moving LEFT (-x).
+    // At theta=90°, local -X rotated clockwise by 90° becomes +Y (UP)! Yes!
+    const velAB = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, -COIL_R, 0), 0.85, 0x22d3ee, 0.24, 0.13);
+    const velCD = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, COIL_R, 0), 0.85, 0x22d3ee, 0.24, 0.13);
+    viGroup.add(velAB, velCD);
+
+    // Induced Current Arrows along AB, BC, CD (length scales with |sin(θ)|, flips every 180°)
+    const curAB = new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, -COIL_R, 0.6), 1.2, 0xf43f5e, 0.28, 0.16);
+    const curCD = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, COIL_R, -0.6), 1.2, 0xf43f5e, 0.28, 0.16);
+    const curBC = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, -0.6, COIL_Z_BACK), 1.2, 0xf43f5e, 0.28, 0.16);
+    viGroup.add(curAB, curCD, curBC);
+
+    // --- Multi-Coil Group (Mode 3) ---
+    const multiCoilGroup = new THREE.Group();
+    rotorGroup.add(multiCoilGroup);
+    let multiCoilMeshes = [];
+
+    function buildMultiCoils(count) {
+      while (multiCoilGroup.children.length > 0) {
+        multiCoilGroup.remove(multiCoilGroup.children[0]);
+      }
+      multiCoilMeshes = [];
+      for (let k = 0; k < count; k++) {
+        const angle = (k * Math.PI) / count;
+        const cGrp = new THREE.Group();
+        cGrp.rotation.z = -angle;
+        const mat = matCopperDim.clone();
+
+        const s1 = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, lenZ, 10), mat);
+        s1.rotation.x = Math.PI / 2; s1.position.set(0, -COIL_R, 0);
+        const s2 = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, lenZ, 10), mat);
+        s2.rotation.x = Math.PI / 2; s2.position.set(0, COIL_R, 0);
+        const s3 = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, lenY, 10), mat);
+        s3.position.set(0, 0, COIL_Z_BACK);
+        const s4 = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, lenY, 10), mat);
+        s4.position.set(0, 0, COIL_Z_FRONT);
+
+        cGrp.add(s1, s2, s3, s4);
+        multiCoilGroup.add(cGrp);
+        multiCoilMeshes.push({ angle, mat });
+      }
+    }
+    buildMultiCoils(4);
+    multiCoilGroup.visible = false;
+
+    // =========================================================================
+    // 5. SLIP RINGS (MODE 1) vs SPLIT-RING COMMUTATOR (MODE 2 & 3)
+    // =========================================================================
+    // Mode 1: Two Separate Brass Slip Rings (R1 at z=2.55, R2 at z=3.35)
+    const acRingsGroup = new THREE.Group();
+    rotorGroup.add(acRingsGroup);
+
+    const ringGeo = new THREE.CylinderGeometry(0.52, 0.52, 0.36, 36, 1, true);
+    ringGeo.rotateX(Math.PI / 2);
+    const ringMatDouble = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.22, metalness: 0.92, side: THREE.DoubleSide });
+
+    const ringR1 = new THREE.Mesh(ringGeo, ringMatDouble);
+    ringR1.position.z = 2.55;
+    const ringR2 = new THREE.Mesh(ringGeo, ringMatDouble);
+    ringR2.position.z = 3.35;
+    acRingsGroup.add(ringR1, ringR2);
+
+    // Lead from A (bottom) -> R1 (z=2.55)
+    const leadA_to_R1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.05, 12), matCopperAB);
+    leadA_to_R1.rotation.x = Math.PI / 2;
+    leadA_to_R1.position.set(0, -0.45, 2.02);
+    acRingsGroup.add(leadA_to_R1);
+
+    // Lead from D (top) -> passes cleanly through insulated inner channel past R1 -> connects to R2 (z=3.35)
+    const leadD_inner = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.85, 12), matCopperCD);
+    leadD_inner.rotation.x = Math.PI / 2;
+    leadD_inner.position.set(0, 0.22, 2.42);
+    const leadD_step = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 12), matCopperCD);
+    leadD_step.position.set(0, 0.37, 3.35);
+    acRingsGroup.add(leadD_inner, leadD_step);
+
+    // Mode 2 & 3: Split-Ring Commutator at z=2.95
+    const dcCommGroup = new THREE.Group();
+    rotorGroup.add(dcCommGroup);
+
+    function buildCommutator(numSegments) {
+      while (dcCommGroup.children.length > 0) {
+        dcCommGroup.remove(dcCommGroup.children[0]);
+      }
+      // Dark insulating core inside commutator
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.86, 32), matInsulator);
+      core.rotation.x = Math.PI / 2;
+      core.position.z = 2.95;
+      dcCommGroup.add(core);
+
+      const gapAngle = 0.14; // Clear dark insulating slit
+      const segSpan = (Math.PI * 2) / numSegments - gapAngle;
+
+      for (let i = 0; i < numSegments; i++) {
+        // For numSegments = 2:
+        // Gaps at angle = 0 (+X) and π (-X) -> HORIZONTAL slit at theta=0, right under brushes F1 (-X) & F2 (+X)!
+        const startAng = i * ((Math.PI * 2) / numSegments) + gapAngle / 2;
+        // CylinderGeometry thetaStart=0 is along +Z; after rotateX(PI/2), +Z maps to -Y.
+        // Better: build custom extruded arc or CylinderGeometry rotated around Z!
+        const arcGeo = new THREE.CylinderGeometry(0.54, 0.54, 0.82, 24, 1, true, 0, segSpan);
+        arcGeo.rotateX(Math.PI / 2);
+        // After rotateX(PI/2), angle 0 is at (0, +r) or (0, -r). Let's align cleanly:
+        // In Three.js CylinderGeometry, x = r*sin(u), z = r*cos(u).
+        // After rotateX(PI/2): x' = r*sin(u), y' = -r*cos(u).
+        // So u=0 is at bottom (0, -r), u=PI/2 is at right (+r, 0), u=PI is at top (0, +r), u=3PI/2 is at left (-r, 0).
+        // We want gap at +X (u=PI/2) and -X (u=3PI/2)!
+        const uOffset = Math.PI / 2 + startAng;
+        const segGeo = new THREE.CylinderGeometry(0.54, 0.54, 0.82, 20, 1, true, uOffset, segSpan);
+        segGeo.rotateX(Math.PI / 2);
+        const segMesh = new THREE.Mesh(segGeo, ringMatDouble);
+        segMesh.position.z = 2.95;
+        dcCommGroup.add(segMesh);
+      }
+
+      // Leads from A (bottom) and D (top) to commutator halves
+      const lA = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.45, 12), matCopperAB);
+      lA.rotation.x = Math.PI / 2;
+      lA.position.set(0, -0.46, 2.22);
+      const lD = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.45, 12), matCopperCD);
+      lD.rotation.x = Math.PI / 2;
+      lD.position.set(0, 0.46, 2.22);
+      dcCommGroup.add(lA, lD);
+    }
+    buildCommutator(2);
+    dcCommGroup.visible = false;
+
+    // =========================================================================
+    // 6. STATIONARY GRAPHITE BRUSHES (F1 LEFT, F2 RIGHT) & EXTERNAL CIRCUIT
+    // =========================================================================
+    const brushGeo = new THREE.BoxGeometry(0.32, 0.24, 0.34);
+    const brushF1 = new THREE.Mesh(brushGeo, matGraphite);
+    const brushF2 = new THREE.Mesh(brushGeo, matGraphite);
+    scene.add(brushF1, brushF2);
+
+    const lblF1 = createLabelSprite('F1', 'rgba(30,41,59,0.9)', '#ffffff', 52, 120, 95, 0.42);
+    const lblF2 = createLabelSprite('F2', 'rgba(30,41,59,0.9)', '#ffffff', 52, 120, 95, 0.42);
+    scene.add(lblF1, lblF2);
+
+    // External Circuit Wire Path (from F2 right -> down/front -> Light Bulb -> Resistor -> F1 left)
+    let extPathCurve = null;
+    let extWireMesh = new THREE.Mesh(new THREE.BufferGeometry(), matWireExt);
+    scene.add(extWireMesh);
+
+    // Glowing Light Bulb in External Circuit
+    const bulbGroup = new THREE.Group();
+    bulbGroup.position.set(0.85, -1.55, 4.15);
+    scene.add(bulbGroup);
+
+    const bulbBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.28, 16), matBrass);
+    const bulbGlassMat = new THREE.MeshStandardMaterial({
+      color: 0xfef08a,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.0,
+      transparent: true,
+      opacity: 0.78,
+      roughness: 0.15
+    });
+    const bulbGlass = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 24), bulbGlassMat);
+    bulbGlass.position.y = 0.38;
+    bulbGroup.add(bulbBase, bulbGlass);
+
+    // Mini 3D Galvanometer Dial in External Circuit
+    const galvGroup = new THREE.Group();
+    galvGroup.position.set(-0.95, -1.45, 4.15);
+    scene.add(galvGroup);
+
+    const galvBody = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.28), matInsulator);
+    galvGroup.add(galvBody);
+
+    const galvCanvas = document.createElement('canvas');
+    galvCanvas.width = 256; galvCanvas.height = 192;
+    const galvTex = new THREE.CanvasTexture(galvCanvas);
+    const galvFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.96, 0.72),
+      new THREE.MeshBasicMaterial({ map: galvTex })
+    );
+    galvFace.position.z = 0.15;
+    galvGroup.add(galvFace);
+
+    function drawMiniGalvanometer(normI) {
+      const ctx = galvCanvas.getContext('2d');
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, 256, 192);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(128, 165, 110, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+
+      // Zero mark
+      ctx.strokeStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(128, 55); ctx.lineTo(128, 75);
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 28px Cairo, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('G', 128, 118);
+
+      // Oscillating Needle
+      const ang = -Math.PI / 2 + normI * 0.95;
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(128, 165);
+      ctx.lineTo(128 + Math.cos(ang) * 102, 165 + Math.sin(ang) * 102);
+      ctx.stroke();
+      galvTex.needsUpdate = true;
+    }
+    drawMiniGalvanometer(0);
+
+    // Animated External Current Spheres
+    const extParticles = [];
+    const extPartGeo = new THREE.SphereGeometry(0.075, 10, 10);
+    const extPartMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+    for (let i = 0; i < 14; i++) {
+      const sp = new THREE.Mesh(extPartGeo, extPartMat);
+      sp.userData.u = i / 14;
+      extParticles.push(sp);
+      scene.add(sp);
+    }
+
+    function updateBrushesAndExternalCircuit() {
+      const isAC = state.mode === 'ac';
+      const zF1 = isAC ? 2.55 : 2.95;
+      const zF2 = isAC ? 3.35 : 2.95;
+
+      brushF1.position.set(-0.68, 0, zF1);
+      brushF2.position.set(0.68, 0, zF2);
+      lblF1.position.set(-1.12, 0.32, zF1);
+      lblF2.position.set(1.12, 0.32, zF2);
+
+      // Build smooth external wire path from F2 (+X) -> Bulb -> Galvanometer -> F1 (-X)
+      const pts = [
+        new THREE.Vector3(0.84, 0, zF2),
+        new THREE.Vector3(1.85, 0, zF2),
+        new THREE.Vector3(1.85, -1.55, 4.15),
+        new THREE.Vector3(0.85, -1.55, 4.15),
+        new THREE.Vector3(-0.95, -1.55, 4.15),
+        new THREE.Vector3(-1.85, -1.55, 4.15),
+        new THREE.Vector3(-1.85, 0, zF1),
+        new THREE.Vector3(-0.84, 0, zF1)
+      ];
+      extPathCurve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.08);
+      extWireMesh.geometry.dispose();
+      extWireMesh.geometry = new THREE.TubeGeometry(extPathCurve, 80, 0.045, 8, false);
+    }
+    updateBrushesAndExternalCircuit();
+
+    // =========================================================================
+    // 7. PHYSICS CALCULATION & SYNCHRONIZED 2D GRAPH (OSCILLOSCOPE)
+    // =========================================================================
+    function getPhysicsValues(thetaRad) {
+      const omega = 2 * Math.PI * state.f;
+      const Emax = state.N * state.B * state.A * omega;
+      const Eeff = Emax * Math.SQRT1_2;
+      const phiMax = state.B * state.A;
+      const flux = phiMax * Math.cos(thetaRad);
+
+      let eInst = 0;
+      let normExt = 0; // [-1, +1] for external circuit & galvanometer
+
+      if (state.mode === 'ac') {
+        eInst = Emax * Math.sin(thetaRad);
+        normExt = Math.sin(thetaRad);
+      } else if (state.mode === 'dc') {
+        eInst = Math.abs(Emax * Math.sin(thetaRad));
+        normExt = Math.abs(Math.sin(thetaRad));
+      } else {
+        // Multi-coil: envelope of max |sin(theta + k*pi/n)|
+        let maxS = 0;
+        for (let k = 0; k < state.multiCount; k++) {
+          const s = Math.abs(Math.sin(thetaRad + (k * Math.PI) / state.multiCount));
+          if (s > maxS) maxS = s;
+        }
+        eInst = Emax * maxS;
+        normExt = maxS;
+      }
+
+      return { Emax, Eeff, eInst, flux, phiMax, normExt };
+    }
+
+    // 2D Oscilloscope Canvas
+    const graphCanvas = document.getElementById('graph-canvas');
+    const gCtx = graphCanvas.getContext('2d');
+
+    function drawGraph() {
+      const w = graphCanvas.width;
+      const h = graphCanvas.height;
+      const padL = 34, padR = 14, padT = 16, padB = 22;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const midY = padT + plotH / 2;
+
+      gCtx.clearRect(0, 0, w, h);
+      gCtx.fillStyle = state.isLightTheme ? '#f8fafc' : '#020617';
+      gCtx.fillRect(0, 0, w, h);
+
+      // Axes & Grid
+      gCtx.strokeStyle = state.isLightTheme ? '#cbd5e1' : '#334155';
+      gCtx.lineWidth = 1;
+      gCtx.beginPath();
+      gCtx.moveTo(padL, midY); gCtx.lineTo(w - padR, midY);
+      gCtx.moveTo(padL, padT); gCtx.lineTo(padL, h - padB);
+      gCtx.stroke();
+
+      // Angle markers (0°, 90°, 180°, 270°, 360°)
+      gCtx.fillStyle = state.isLightTheme ? '#475569' : '#94a3b8';
+      gCtx.font = 'bold 10px Cairo, sans-serif';
+      gCtx.textAlign = 'center';
+      [0, 90, 180, 270, 360].forEach(deg => {
+        const x = padL + (deg / 360) * plotW;
+        gCtx.fillText(`${deg}°`, x, h - 6);
+        if (deg > 0 && deg < 360) {
+          gCtx.strokeStyle = state.isLightTheme ? 'rgba(148,163,184,0.3)' : 'rgba(51,65,85,0.45)';
+          gCtx.beginPath();
+          gCtx.moveTo(x, padT); gCtx.lineTo(x, h - padB);
+          gCtx.stroke();
+        }
+      });
+
+      const amp = (plotH / 2) * 0.82;
+      const thetaToX = th => padL + (th / (Math.PI * 2)) * plotW;
+
+      // Reference lines: E_max and E_eff
+      gCtx.setLineDash([4, 4]);
+      gCtx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+      gCtx.beginPath();
+      gCtx.moveTo(padL, midY - amp); gCtx.lineTo(w - padR, midY - amp);
+      gCtx.stroke();
+      gCtx.fillStyle = '#10b981';
+      gCtx.textAlign = 'right';
+      gCtx.fillText('Emax', padL - 4, midY - amp + 4);
+
+      if (state.mode === 'ac') {
+        const yEff = midY - amp * 0.707;
+        gCtx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+        gCtx.beginPath();
+        gCtx.moveTo(padL, yEff); gCtx.lineTo(w - padR, yEff);
+        gCtx.stroke();
+        gCtx.fillStyle = '#38bdf8';
+        gCtx.fillText('Eeff', padL - 4, yEff + 4);
+      }
+
+      // Optional Magnetic Flux Φm(θ) = cos(θ) dashed overlay
+      if (state.showFluxGraph) {
+        gCtx.strokeStyle = '#f59e0b';
+        gCtx.lineWidth = 1.8;
+        gCtx.beginPath();
+        for (let i = 0; i <= 180; i++) {
+          const th = (i / 180) * Math.PI * 2;
+          const x = thetaToX(th);
+          const y = midY - Math.cos(th) * (amp * 0.75);
+          if (i === 0) gCtx.moveTo(x, y); else gCtx.lineTo(x, y);
+        }
+        gCtx.stroke();
+      }
+
+      // In Multi-Coil mode, draw faint individual rectified coil curves
+      if (state.mode === 'multi') {
+        gCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        gCtx.lineWidth = 1;
+        for (let k = 0; k < state.multiCount; k++) {
+          gCtx.beginPath();
+          for (let i = 0; i <= 180; i++) {
+            const th = (i / 180) * Math.PI * 2;
+            const s = Math.abs(Math.sin(th + (k * Math.PI) / state.multiCount));
+            const x = thetaToX(th);
+            const y = midY - s * amp;
+            if (i === 0) gCtx.moveTo(x, y); else gCtx.lineTo(x, y);
+          }
+          gCtx.stroke();
+        }
+      }
+
+      // Main EMF Curve e(θ)
+      gCtx.setLineDash([]);
+      gCtx.strokeStyle = '#10b981';
+      gCtx.lineWidth = 2.6;
+      gCtx.beginPath();
+      for (let i = 0; i <= 240; i++) {
+        const th = (i / 240) * Math.PI * 2;
+        let val = 0;
+        if (state.mode === 'ac') val = Math.sin(th);
+        else if (state.mode === 'dc') val = Math.abs(Math.sin(th));
+        else {
+          for (let k = 0; k < state.multiCount; k++) {
+            val = Math.max(val, Math.abs(Math.sin(th + (k * Math.PI) / state.multiCount)));
+          }
+        }
+        const x = thetaToX(th);
+        const y = midY - val * amp;
+        if (i === 0) gCtx.moveTo(x, y); else gCtx.lineTo(x, y);
+      }
+      gCtx.stroke();
+
+      // Current Tracking Vertical Cursor & Dots
+      const curX = thetaToX(state.theta);
+      gCtx.strokeStyle = 'rgba(168, 85, 247, 0.6)';
+      gCtx.lineWidth = 1.5;
+      gCtx.beginPath();
+      gCtx.moveTo(curX, padT); gCtx.lineTo(curX, h - padB);
+      gCtx.stroke();
+
+      const phys = getPhysicsValues(state.theta);
+      const curY = midY - phys.normExt * amp;
+      gCtx.fillStyle = '#10b981';
+      gCtx.beginPath();
+      gCtx.arc(curX, curY, 5.5, 0, Math.PI * 2);
+      gCtx.fill();
+      gCtx.strokeStyle = '#ffffff';
+      gCtx.lineWidth = 2;
+      gCtx.stroke();
+
+      if (state.showFluxGraph) {
+        const fluxY = midY - Math.cos(state.theta) * (amp * 0.75);
+        gCtx.fillStyle = '#f59e0b';
+        gCtx.beginPath();
+        gCtx.arc(curX, fluxY, 4.2, 0, Math.PI * 2);
+        gCtx.fill();
+      }
+    }
+
+    // Click / Drag directly on Graph to scrub θ
+    let draggingGraph = false;
+    function scrubGraph(clientX) {
+      const rect = graphCanvas.getBoundingClientRect();
+      const padL = 34 * (rect.width / graphCanvas.width);
+      const padR = 14 * (rect.width / graphCanvas.width);
+      const u = Math.max(0, Math.min(1, (clientX - rect.left - padL) / (rect.width - padL - padR)));
+      state.theta = u * Math.PI * 2;
+      state.playing = false;
+      updatePlayBtn();
+    }
+    graphCanvas.addEventListener('mousedown', e => { draggingGraph = true; scrubGraph(e.clientX); });
+    window.addEventListener('mousemove', e => { if (draggingGraph) scrubGraph(e.clientX); });
+    window.addEventListener('mouseup', () => { draggingGraph = false; });
+    graphCanvas.addEventListener('touchstart', e => { draggingGraph = true; scrubGraph(e.touches[0].clientX); }, { passive: true });
+    window.addEventListener('touchmove', e => { if (draggingGraph) scrubGraph(e.touches[0].clientX); }, { passive: true });
+    window.addEventListener('touchend', () => { draggingGraph = false; });
+
+    // =========================================================================
+    // 8. UI CONTROLS & MODE SWITCHING
+    // =========================================================================
+    function updatePlayBtn() {
+      const btn = document.getElementById('btn-play');
+      btn.textContent = state.playing ? '⏸ إيقاف مؤقت' : '▶ تشغيل الدوران';
+    }
+
+    document.getElementById('btn-play').addEventListener('click', () => {
+      state.playing = !state.playing;
+      updatePlayBtn();
+    });
+
+    const btnSlow = document.getElementById('btn-slow');
+    btnSlow.addEventListener('click', () => {
+      state.slowMo = !state.slowMo;
+      btnSlow.classList.toggle('bg-amber-600', state.slowMo);
+      btnSlow.classList.toggle('text-white', state.slowMo);
+    });
+
+    // Mode Tabs
+    document.querySelectorAll('.mode-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        state.mode = tab.dataset.mode;
+        document.querySelectorAll('.mode-tab').forEach(t => {
+          const active = t.dataset.mode === state.mode;
+          t.className = active
+            ? 'mode-tab py-1.5 px-1 rounded-lg text-[11px] font-extrabold transition bg-blue-600 text-white shadow'
+            : 'mode-tab py-1.5 px-1 rounded-lg text-[11px] font-extrabold transition opacity-75 hover:opacity-100';
+        });
+
+        const isAC = state.mode === 'ac';
+        const isMulti = state.mode === 'multi';
+        singleCoilGroup.visible = !isMulti;
+        multiCoilGroup.visible = isMulti;
+        acRingsGroup.visible = isAC;
+        dcCommGroup.visible = !isAC;
+        document.getElementById('multi-coil-bar').classList.toggle('hidden', !isMulti);
+
+        if (!isAC) {
+          buildCommutator(isMulti ? state.multiCount * 2 : 2);
+        }
+        updateBrushesAndExternalCircuit();
+      });
+    });
+
+    // Multi-coil count buttons
+    document.querySelectorAll('.coil-cnt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.multiCount = parseInt(btn.dataset.coils, 10);
+        document.querySelectorAll('.coil-cnt-btn').forEach(b => {
+          const act = parseInt(b.dataset.coils, 10) === state.multiCount;
+          b.className = act
+            ? 'coil-cnt-btn px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-bold'
+            : 'coil-cnt-btn ui-btn px-2.5 py-1 rounded-lg text-[11px] font-bold';
+        });
+        buildMultiCoils(state.multiCount);
+        buildCommutator(state.multiCount * 2);
+      });
+    });
+
+    // Manual Angle Slider & Exam Preset Buttons
+    const slTheta = document.getElementById('sl-theta');
+    slTheta.addEventListener('input', e => {
+      state.theta = (parseFloat(e.target.value) * Math.PI) / 180;
+      state.playing = false;
+      updatePlayBtn();
+    });
+
+    document.querySelectorAll('.ang-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const deg = parseFloat(btn.dataset.ang);
+        state.theta = (deg * Math.PI) / 180;
+        state.playing = false;
+        updatePlayBtn();
+      });
+    });
+
+    // Physics Parameter Sliders
+    document.getElementById('sl-f').addEventListener('input', e => {
+      state.f = parseFloat(e.target.value);
+      document.getElementById('val-f').textContent = `${state.f.toFixed(1)} Hz`;
+    });
+    document.getElementById('sl-b').addEventListener('input', e => {
+      state.B = parseFloat(e.target.value);
+      document.getElementById('val-b').textContent = `${state.B.toFixed(1)} T`;
+    });
+    document.getElementById('sl-n').addEventListener('input', e => {
+      state.N = parseInt(e.target.value, 10);
+      document.getElementById('val-n').textContent = `${state.N} لفة`;
+    });
+
+    // Visual Toggles
+    document.getElementById('chk-b').addEventListener('change', e => {
+      state.showB = e.target.checked;
+      fieldGroup.visible = state.showB;
+    });
+    document.getElementById('chk-normal').addEventListener('change', e => {
+      state.showNormal = e.target.checked;
+    });
+    document.getElementById('chk-vi').addEventListener('change', e => {
+      state.showVI = e.target.checked;
+      viGroup.visible = state.showVI;
+    });
+    document.getElementById('chk-flux-graph').addEventListener('change', e => {
+      state.showFluxGraph = e.target.checked;
+      document.getElementById('legend-flux').style.opacity = state.showFluxGraph ? '1' : '0.3';
+    });
+
+    // Camera Presets
+    let camAnim = null;
+    const camPresets = {
+      iso:   { pos: new THREE.Vector3(5.4, 3.6, 8.6),   target: new THREE.Vector3(0.3, -0.2, 1.2) },
+      front: { pos: new THREE.Vector3(0, 0.2, 8.8),     target: new THREE.Vector3(0, 0, 0) },
+      comm:  { pos: new THREE.Vector3(2.8, 1.6, 6.2),   target: new THREE.Vector3(0, -0.3, 3.0) },
+      top:   { pos: new THREE.Vector3(0, 9.2, 1.2),     target: new THREE.Vector3(0, 0, 0.8) }
+    };
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = camPresets[btn.dataset.cam];
+        if (!p) return;
+        camAnim = { sPos: camera.position.clone(), ePos: p.pos.clone(), sTgt: controls.target.clone(), eTgt: p.target.clone(), t: 0 };
+        document.querySelectorAll('.cam-btn').forEach(b => {
+          const act = b.dataset.cam === btn.dataset.cam;
+          b.className = act
+            ? 'cam-btn py-1.5 px-2 rounded-xl text-[11px] font-bold bg-blue-600 text-white transition'
+            : 'cam-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition';
+        });
+      });
+    });
+
+    // Panel Toggle, Graph Toggle, Theme Toggle, PNG Screenshot
+    let panelOpen = true;
+    const panel = document.getElementById('control-panel');
+    document.getElementById('btn-toggle-panel').addEventListener('click', () => {
+      panelOpen = !panelOpen;
+      panel.style.transform = panelOpen ? 'translateX(0)' : 'translateX(105%)';
+      document.getElementById('toggle-panel-text').textContent = panelOpen ? 'إخفاء اللوحة' : 'إظهار اللوحة';
+    });
+
+    const graphPanel = document.getElementById('graph-panel');
+    document.getElementById('btn-toggle-graph').addEventListener('click', () => {
+      graphPanel.classList.toggle('hidden');
+    });
+
+    const btnTheme = document.getElementById('btn-theme');
+    btnTheme.addEventListener('click', () => {
+      state.isLightTheme = !state.isLightTheme;
+      document.body.classList.toggle('theme-light', state.isLightTheme);
+      document.body.classList.toggle('theme-dark', !state.isLightTheme);
+      scene.background = new THREE.Color(state.isLightTheme ? 0xffffff : 0x0f172a);
+      scene.remove(gridHelper);
+      gridHelper = new THREE.GridHelper(18, 18, state.isLightTheme ? 0xcbd5e1 : 0x334155, state.isLightTheme ? 0xe2e8f0 : 0x1e293b);
+      gridHelper.position.y = -2.75;
+      scene.add(gridHelper);
+      btnTheme.textContent = state.isLightTheme ? '🌙 الوضع الداكن' : '☀️ وضع المذكرة (أبيض)';
+    });
+
+    const toast = document.getElementById('toast');
+    document.getElementById('btn-screenshot').addEventListener('click', () => {
+      try {
+        renderer.render(scene, camera);
+        const link = document.createElement('a');
+        link.download = `dynamo_3d_${state.mode}_${Date.now()}.png`;
+        link.href = renderer.domElement.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        toast.classList.remove('opacity-0');
+        setTimeout(() => toast.classList.add('opacity-0'), 2200);
+      } catch (err) {
+        console.error(err);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 9. MAIN 60FPS ANIMATION LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      // 1. Advance Rotation Angle θ (clockwise around +Z)
+      if (state.playing) {
+        const speedScale = state.slowMo ? 0.25 : 1.0;
+        state.theta = (state.theta + dt * state.f * Math.PI * 1.1 * speedScale) % (Math.PI * 2);
+      }
+
+      // Apply exact clockwise rotation
+      rotorGroup.rotation.z = -state.theta;
+      updateNormalAndSector(state.theta);
+
+      // 2. Compute Live Physics
+      const phys = getPhysicsValues(state.theta);
+      const deg = (state.theta * 180) / Math.PI;
+      const sinTh = Math.sin(state.theta);
+
+      // 3. Update Induced Current Arrows inside Single Coil (A->B->C->D for 0<θ<180, reversed for 180<θ<360)
+      if (state.showVI && state.mode !== 'multi') {
+        const absSin = Math.abs(sinTh);
+        const showCur = absSin > 0.04;
+        curAB.visible = showCur;
+        curCD.visible = showCur;
+        curBC.visible = showCur;
+        if (showCur) {
+          const sign = sinTh >= 0 ? 1 : -1;
+          const len = 0.45 + absSin * 1.25;
+          curAB.setDirection(new THREE.Vector3(0, 0, -sign));
+          curAB.position.set(0, -COIL_R, sign * (len / 2));
+          curAB.setLength(len, 0.26, 0.14);
+
+          curCD.setDirection(new THREE.Vector3(0, 0, sign));
+          curCD.position.set(0, COIL_R, -sign * (len / 2));
+          curCD.setLength(len, 0.26, 0.14);
+
+          curBC.setDirection(new THREE.Vector3(0, sign, 0));
+          curBC.position.set(0, -sign * (len / 2), COIL_Z_BACK);
+          curBC.setLength(len, 0.26, 0.14);
+        }
+      }
+
+      // 4. Highlight Active Coil in Multi-Coil Mode
+      if (state.mode === 'multi') {
+        let bestIdx = 0;
+        let bestVal = -1;
+        multiCoilMeshes.forEach((c, idx) => {
+          const v = Math.abs(Math.sin(state.theta + c.angle));
+          if (v > bestVal) { bestVal = v; bestIdx = idx; }
+        });
+        multiCoilMeshes.forEach((c, idx) => {
+          const isAct = idx === bestIdx;
+          c.mat.color.setHex(isAct ? 0xfbbf24 : 0x92400e);
+          c.mat.emissive.setHex(isAct ? 0xd97706 : 0x000000);
+          c.mat.emissiveIntensity = isAct ? 0.65 : 0;
+        });
+      }
+
+      // 5. External Circuit: Bulb Glow, Mini Galvanometer, and Current Spheres
+      bulbGlassMat.emissiveIntensity = Math.min(2.2, phys.normExt * phys.normExt * 2.0);
+      drawMiniGalvanometer(phys.normExt);
+
+      const hasExtI = Math.abs(phys.normExt) > 0.03;
+      extParticles.forEach(sp => {
+        sp.visible = hasExtI;
+        if (hasExtI && extPathCurve) {
+          // normExt > 0 => F2 -> F1 (u increases from 0 to 1)
+          sp.userData.u = (sp.userData.u + dt * phys.normExt * 0.48 + 10) % 1;
+          sp.position.copy(extPathCurve.getPointAt(sp.userData.u));
+        }
+      });
+
+      // 6. Update UI Readouts
+      slTheta.value = Math.round(deg);
+      document.getElementById('lbl-theta-slider').textContent = `${deg.toFixed(0)}°`;
+      document.getElementById('rd-theta').textContent = `${deg.toFixed(1)}°`;
+      const planeAng = Math.abs(90 - (deg % 180));
+      document.getElementById('rd-plane-ang').textContent = `${planeAng.toFixed(1)}°`;
+      document.getElementById('rd-e-inst').textContent = `${phys.eInst.toFixed(1)} V`;
+      document.getElementById('rd-flux').textContent = `${phys.flux.toFixed(3)} Wb`;
+      document.getElementById('rd-emax').textContent = `${phys.Emax.toFixed(1)} V`;
+      document.getElementById('rd-eeff').textContent = `${phys.Eeff.toFixed(1)} V`;
+
+      const coilDirEl = document.getElementById('rd-coil-dir');
+      const extDirEl = document.getElementById('rd-ext-dir');
+      if (state.mode === 'multi') {
+        coilDirEl.textContent = 'متغير (ملف نشط)';
+        extDirEl.textContent = 'F2 → F1 (ثابت)';
+      } else if (Math.abs(sinTh) < 0.03) {
+        coilDirEl.textContent = 'صفر (0)';
+        extDirEl.textContent = 'صفر (0)';
+      } else {
+        coilDirEl.textContent = sinTh > 0 ? 'A → B → C → D' : 'D → C → B → A';
+        if (state.mode === 'ac') {
+          extDirEl.textContent = sinTh > 0 ? 'F2 → F1' : 'F1 → F2';
+        } else {
+          extDirEl.textContent = 'F2 → F1 (موحد)';
+        }
+      }
+
+      // 7. Draw Synchronized 2D Graph
+      if (!graphPanel.classList.contains('hidden')) {
+        drawGraph();
+      }
+
+      // 8. Smooth Camera Transitions
+      if (camAnim) {
+        camAnim.t += dt * 2.4;
+        const ease = 1 - Math.pow(1 - Math.min(camAnim.t, 1), 3);
+        camera.position.lerpVectors(camAnim.sPos, camAnim.ePos, ease);
+        controls.target.lerpVectors(camAnim.sTgt, camAnim.eTgt, ease);
+        if (camAnim.t >= 1) camAnim = null;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      animate(performance.now());
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محاكاة الأميتر وتوصيل مجزئ التيار 3D — فيزياء الثانوية العامة</title>
+
+  <!-- Google Fonts: Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { cairo: ['Cairo', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Cairo', sans-serif;
+      user-select: none;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    canvas { display: block; }
+    .panel-scroll::-webkit-scrollbar { width: 5px; }
+    .panel-scroll::-webkit-scrollbar-track { background: transparent; }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 7px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+    .ltr-num {
+      direction: ltr;
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Theme-adaptive UI classes */
+    .theme-dark .ui-panel {
+      background: rgba(15, 23, 42, 0.91);
+      color: #f8fafc;
+      border-color: rgba(148, 163, 184, 0.22);
+    }
+    .theme-dark .ui-card {
+      background: rgba(30, 41, 59, 0.72);
+      border-color: rgba(148, 163, 184, 0.18);
+    }
+    .theme-dark .ui-btn {
+      background: rgba(51, 65, 85, 0.85);
+      color: #f1f5f9;
+    }
+    .theme-dark .ui-btn:hover { background: rgba(71, 85, 105, 0.95); }
+    .theme-dark .ui-float {
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc;
+      border-color: rgba(148, 163, 184, 0.28);
+    }
+
+    .theme-light .ui-panel {
+      background: rgba(255, 255, 255, 0.94);
+      color: #0f172a;
+      border-color: rgba(15, 23, 42, 0.14);
+    }
+    .theme-light .ui-card {
+      background: rgba(241, 245, 249, 0.92);
+      border-color: rgba(15, 23, 42, 0.1);
+    }
+    .theme-light .ui-btn {
+      background: rgba(226, 232, 240, 0.92);
+      color: #0f172a;
+    }
+    .theme-light .ui-btn:hover { background: #cbd5e1; }
+    .theme-light .ui-float {
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      border-color: rgba(15, 23, 42, 0.16);
+    }
+  </style>
+</head>
+<body class="theme-dark bg-slate-950 text-slate-100">
+
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full text-sm font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-300 bg-emerald-600 text-white">
+    تم حفظ اللقطة بنجاح!
+  </div>
+
+  <!-- Overload Warning Banner (Top-Center) -->
+  <div id="overload-banner" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 hidden max-w-[90vw] sm:max-w-xl px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold shadow-2xl backdrop-blur-md bg-rose-600/95 text-white border-2 border-rose-300 text-center animate-pulse">
+    ⚠️ تحذير: التيار المار بالملف (<span class="ltr-num">I_g</span>) تجاوز أقصى تحمل (<span class="ltr-num">I_g(max)</span>) — الملف معرض للانصهار! قم بتوصيل أو تصغير مجزئ التيار <span class="ltr-num">R_s</span>
+  </div>
+
+  <!-- Top-Left Floating Toolbar -->
+  <div class="fixed top-3 left-3 z-30 flex flex-wrap items-center gap-2 max-w-[calc(100vw-24px)]">
+    <button id="btn-toggle-panel" class="ui-float px-3 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md border transition flex items-center gap-1.5">
+      <span>☰</span>
+      <span id="toggle-panel-text">إخفاء اللوحة</span>
+    </button>
+
+    <button id="btn-theme" class="ui-float px-3 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md border transition">
+      ☀️ وضع المذكرة (أبيض)
+    </button>
+
+    <button id="btn-screenshot" class="px-3 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md bg-emerald-600 text-white hover:bg-emerald-500 transition flex items-center gap-1">
+      <span>📸</span>
+      <span class="hidden sm:inline">حفظ لقطة PNG</span>
+    </button>
+
+    <button id="btn-toggle-graph" class="ui-float px-3 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md border transition">
+      📈 علاقة I و 1/Rs
+    </button>
+  </div>
+
+  <!-- Synchronized Exam Graph Panel (Bottom-Left): I_max vs 1/R_s -->
+  <div id="graph-panel" class="ui-panel fixed bottom-3 left-3 z-20 w-[330px] sm:w-[410px] max-w-[calc(100vw-24px)] rounded-2xl border shadow-2xl backdrop-blur-xl p-3 transition-all duration-300">
+    <div class="flex items-center justify-between mb-1.5">
+      <div class="text-xs sm:text-sm font-extrabold">العلاقة البيانية: <span class="ltr-num text-emerald-400">I_max = I_g + (I_g R_g) · (1/R_s)</span></div>
+    </div>
+    <canvas id="graph-canvas" width="390" height="165" class="w-full h-[145px] sm:h-[165px] rounded-xl bg-slate-950/60 border border-slate-500/20"></canvas>
+    <div class="flex items-center justify-between text-[10px] sm:text-[11px] font-bold mt-1.5 opacity-85">
+      <span>الجزء المقطوع = <span id="gr-intercept" class="ltr-num text-amber-400">10 mA</span></span>
+      <span>الميل (Slope) = <span id="gr-slope" class="ltr-num text-sky-400">V_g = 0.18 V</span></span>
+    </div>
+  </div>
+
+  <!-- Collapsible Side Control Panel (Right side for RTL) -->
+  <aside id="control-panel"
+    class="ui-panel fixed top-0 right-0 h-full w-80 sm:w-96 max-w-[92vw] z-20 transition-transform duration-300 ease-in-out flex flex-col backdrop-blur-xl border-l shadow-2xl">
+
+    <!-- Header -->
+    <div class="p-3.5 border-b border-slate-500/20 flex items-center justify-between">
+      <div>
+        <h1 class="text-base sm:text-lg font-extrabold leading-tight">الأميتر ومجزئ التيار 3D</h1>
+        <p class="text-[11px] opacity-70">تحويل الجلفانومتر إلى أميتر — فيزياء 3ث</p>
+      </div>
+      <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-blue-600/20 text-blue-400 border border-blue-500/30">الفصل 2</span>
+    </div>
+
+    <!-- Scrollable Body -->
+    <div class="flex-1 overflow-y-auto panel-scroll p-3.5 space-y-3">
+
+      <!-- 1. Shunt Switch & Total Current Control -->
+      <section class="ui-card p-3 rounded-2xl border space-y-3">
+        <!-- Interactive Shunt Switch -->
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold">مفتاح مجزئ التيار (<span class="ltr-num">R_s</span>)</span>
+          <button id="btn-shunt-switch" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow transition">
+            ⚡ متصل (أميتر)
+          </button>
+        </div>
+
+        <!-- Total Circuit Current I -->
+        <div class="space-y-1 pt-2 border-t border-slate-500/20">
+          <div class="flex justify-between items-center text-xs font-bold">
+            <span>التيار الكلي للدائرة (<span class="ltr-num">I</span>)</span>
+            <span id="val-i-total" class="ltr-num px-2 py-0.5 rounded bg-blue-600 text-white font-extrabold">50.0 mA</span>
+          </div>
+          <input id="sl-i-total" type="range" min="0" max="250" step="1" value="50" class="w-full bg-blue-500/40" />
+          <div class="grid grid-cols-3 gap-1.5 pt-1">
+            <button data-frac="0" class="i-preset ui-btn py-1 rounded-lg text-[11px] font-bold">0 (صفر)</button>
+            <button data-frac="0.5" class="i-preset ui-btn py-1 rounded-lg text-[11px] font-bold">نصف التدريج</button>
+            <button data-frac="1.0" class="i-preset ui-btn py-1 rounded-lg text-[11px] font-bold">أقصى مدى</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Live Physics Telemetry & Current Division -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-extrabold opacity-85">البيانات الفيزيائية اللحظية</h2>
+          <span id="tel-sens-badge" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-purple-600/25 text-purple-300 border border-purple-500/40 ltr-num">الحساسية: 1/10 (10%)</span>
+        </div>
+
+        <!-- Range & Total Resistance -->
+        <div class="grid grid-cols-2 gap-2 text-center">
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[10px] opacity-75">أقصى مدى (<span class="ltr-num">I_max</span>)</div>
+            <div id="tel-imax" class="text-sm font-extrabold text-emerald-400 ltr-num">100.0 mA</div>
+          </div>
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[10px] opacity-75">مقاومة الأميتر (<span class="ltr-num">R_A</span>)</div>
+            <div id="tel-ra" class="text-sm font-extrabold text-sky-400 ltr-num">1.80 Ω</div>
+          </div>
+        </div>
+
+        <!-- Current Division Bars (Ig vs Is) -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-[11px] font-bold">
+            <span class="text-amber-400">تيار الملف (<span class="ltr-num">I_g</span>)</span>
+            <span id="tel-ig" class="ltr-num text-amber-300">5.0 mA (10%)</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+            <div id="bar-ig" class="h-full bg-amber-500 transition-all duration-100" style="width: 10%"></div>
+          </div>
+
+          <div class="flex justify-between text-[11px] font-bold pt-1">
+            <span class="text-emerald-400">تيار المجزئ (<span class="ltr-num">I_s</span>)</span>
+            <span id="tel-is" class="ltr-num text-emerald-300">45.0 mA (90%)</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+            <div id="bar-is" class="h-full bg-emerald-500 transition-all duration-100" style="width: 90%"></div>
+          </div>
+        </div>
+
+        <!-- Equal Voltage Proof -->
+        <div class="p-1.5 rounded-xl bg-sky-500/10 border border-sky-500/30 text-[11px] font-bold text-center">
+          تساوي الجهد على التوازي: <span id="tel-vg" class="ltr-num text-sky-300">V_g = V_s = 0.090 V</span>
+        </div>
+      </section>
+
+      <!-- 3. Famous Thanaweya Amma Sensitivity Presets -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2">
+        <h2 class="text-xs font-extrabold opacity-85">أشهر أفكار امتحانات الثانوية العامة</h2>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button data-preset="galv" class="sens-preset ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">جلفانومتر فقط (1)</button>
+          <button data-preset="half" class="sens-preset ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">نصف الحساسية (Rs=Rg)</button>
+          <button data-preset="quarter" class="sens-preset ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">ربع الحساسية (Rs=Rg/3)</button>
+          <button data-preset="tenth" class="sens-preset py-1.5 px-2 rounded-xl text-[11px] font-bold bg-blue-600 text-white transition">عُشر الحساسية (Rs=Rg/9)</button>
+          <button data-preset="twentieth" class="sens-preset ui-btn col-span-2 py-1.5 px-2 rounded-xl text-[11px] font-bold transition">5% حساسية (Rs = Rg / 19 ⇒ I_max = 20 Ig)</button>
+        </div>
+      </section>
+
+      <!-- 4. Component Parameters Sliders (Rs, Rg, Ig_max) -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <h2 class="text-xs font-extrabold opacity-85">مقاومات الجلفانومتر والمجزئ</h2>
+
+        <!-- Rs -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span>مقاومة مجزئ التيار (<span class="ltr-num">R_s</span>)</span>
+            <span id="val-rs" class="ltr-num text-emerald-400">2.0 Ω</span>
+          </div>
+          <input id="sl-rs" type="range" min="0.5" max="100" step="0.1" value="2.0" class="w-full bg-emerald-500/40" />
+        </div>
+
+        <!-- Rg -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span>مقاومة ملف الجلفانومتر (<span class="ltr-num">R_g</span>)</span>
+            <span id="val-rg" class="ltr-num text-amber-400">18 Ω</span>
+          </div>
+          <input id="sl-rg" type="range" min="5" max="100" step="1" value="18" class="w-full bg-amber-500/40" />
+        </div>
+
+        <!-- Ig_max -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span>أقصى تيار يتحمله الملف (<span class="ltr-num">I_g(max)</span>)</span>
+            <span id="val-igmax" class="ltr-num text-rose-400">10 mA</span>
+          </div>
+          <input id="sl-igmax" type="range" min="1" max="50" step="1" value="10" class="w-full bg-rose-500/40" />
+        </div>
+      </section>
+
+      <!-- 5. Camera Presets & Visual Toggles -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <h2 class="text-xs font-extrabold opacity-85">زوايا الكاميرا وخيارات العرض</h2>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button data-cam="iso" class="cam-btn py-1.5 px-2 rounded-xl text-[11px] font-bold bg-blue-600 text-white transition">منظور شامل (3D)</button>
+          <button data-cam="galv" class="cam-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">تقريب الجلفانومتر</button>
+          <button data-cam="shunt" class="cam-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">التفرع ومجزئ التيار</button>
+          <button data-cam="top" class="cam-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">منظور علوي (قطري)</button>
+        </div>
+
+        <div class="space-y-1.5 pt-2 border-t border-slate-500/20">
+          <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+            <span>خطوط الفيض القطرية (<span class="ltr-num">B</span>)</span>
+            <input id="chk-flux" type="checkbox" checked class="w-4 h-4 accent-amber-500" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+            <span>تدفق وتجزئة التيار (<span class="ltr-num">I, I_g, I_s</span>)</span>
+            <input id="chk-particles" type="checkbox" checked class="w-4 h-4 accent-emerald-500" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+            <span>إظهار تدريج الجلفانومتر الأصلي (<span class="ltr-num">I_g</span>)</span>
+            <input id="chk-dual-scale" type="checkbox" checked class="w-4 h-4 accent-sky-500" />
+          </label>
+        </div>
+      </section>
+
+      <p class="text-[10px] opacity-60 text-center pb-2">
+        اسحب لتدوير المجسم • عجلة الماوس للتكبير والتصغير
+      </p>
+    </div>
+  </aside>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & PHYSICS MODEL
+    // =========================================================================
+    const state = {
+      shuntConnected: true,
+      I_total: 50.0,     // mA
+      Rg: 18.0,          // Ohms
+      Rs: 2.0,           // Ohms
+      Ig_max: 10.0,      // mA
+      showFlux: true,
+      showParticles: true,
+      showDualScale: true,
+      isLightTheme: false,
+      // Dynamic pointer physics (angle in radians: -PI/4 = 0, +PI/4 = full scale)
+      phi: 0,            // normalized deflection [0 .. 1.08]
+      omega: 0
+    };
+
+    const MAX_ANGLE_RAD = Math.PI / 4; // ±45° sweep (-45° left = 0, +45° right = full scale)
+
+    function computePhysics() {
+      let Ra, Ig, Is, Imax, sens;
+      if (state.shuntConnected) {
+        Ra = (state.Rg * state.Rs) / (state.Rg + state.Rs);
+        Ig = state.I_total * (state.Rs / (state.Rg + state.Rs));
+        Is = state.I_total * (state.Rg / (state.Rg + state.Rs));
+        Imax = state.Ig_max * (1 + state.Rg / state.Rs);
+        sens = state.Rs / (state.Rs + state.Rg);
+      } else {
+        Ra = state.Rg;
+        Ig = state.I_total;
+        Is = 0;
+        Imax = state.Ig_max;
+        sens = 1.0;
+      }
+      const Vg = (Ig / 1000) * state.Rg; // Volts
+      const overload = Ig > state.Ig_max * 1.001;
+      return { Ra, Ig, Is, Imax, sens, Vg, overload };
+    }
+
+    // =========================================================================
+    // 2. THREE.JS SCENE, CAMERA, RENDERER & STUDIO LIGHTING
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(5.4, 5.2, 8.8);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      preserveDrawingBuffer: true
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.target.set(0, 0.2, 0.6);
+    controls.minDistance = 2.8;
+    controls.maxDistance = 22;
+
+    // Studio Lighting
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 0.85);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+    keyLight.position.set(7, 12, 9);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.5);
+    fillLight.position.set(-8, 5, 5);
+    scene.add(fillLight);
+
+    // Helper: Crisp 3D Canvas Sprite Label
+    function createLabelSprite(text, bgColor, textColor = '#ffffff', fontSize = 44, w = 320, h = 96, scale = 0.48) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+      if (bgColor !== 'transparent') {
+        ctx.fillStyle = bgColor;
+        ctx.beginPath();
+        ctx.roundRect(8, 8, w - 16, h - 16, 20);
+        ctx.fill();
+      }
+      ctx.fillStyle = textColor;
+      ctx.font = `bold ${fontSize}px Cairo, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, w / 2, h / 2 + 2);
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set((w / h) * scale, scale, 1);
+      return sp;
+    }
+
+    // Shared Materials
+    const matBase = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.25 });
+    const matPoleN = new THREE.MeshStandardMaterial({ color: 0xc82333, roughness: 0.42, metalness: 0.18 });
+    const matPoleS = new THREE.MeshStandardMaterial({ color: 0x1d5bbf, roughness: 0.42, metalness: 0.18 });
+    const matCore = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.32, metalness: 0.82 });
+    const matAluminum = new THREE.MeshStandardMaterial({ color: 0xd0d7de, roughness: 0.28, metalness: 0.85 });
+    const matCopperCoil = new THREE.MeshStandardMaterial({ color: 0xc85a17, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.22, metalness: 0.88 });
+    const matBrass = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.24, metalness: 0.92 });
+    const matSpring = new THREE.MeshStandardMaterial({ color: 0xe6c86e, roughness: 0.2, metalness: 0.92 });
+    const matRuby = new THREE.MeshStandardMaterial({ color: 0xe0115f, emissive: 0x550022, roughness: 0.12 });
+    const matPointer = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3, metalness: 0.4 });
+    const matShuntMetal = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.9 });
+    const matWireBus = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.3, metalness: 0.85 });
+    const matRedTerm = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.2 });
+    const matBlkTerm = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.2 });
+    const matBracket = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.6 });
+
+    // =========================================================================
+    // 3. INSULATED INSTRUMENT BASE BOARD
+    // =========================================================================
+    const baseBoard = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.32, 7.6), matBase);
+    baseBoard.position.set(0, -2.05, 0.4);
+    baseBoard.receiveShadow = true;
+    scene.add(baseBoard);
+
+    // =========================================================================
+    // 4. 3D MOVING-COIL GALVANOMETER ASSEMBLY (CENTERED AT Z = -0.8)
+    // =========================================================================
+    const galvRoot = new THREE.Group();
+    galvRoot.position.set(0, 0, -0.8);
+    scene.add(galvRoot);
+
+    const R_CORE = 0.96;
+    const H_CORE = 2.05;
+    const FRAME_IN_X = 1.14;
+    const FRAME_IN_Y = 1.22;
+    const FRAME_THICK = 0.11;
+    const FRAME_OUT_X = FRAME_IN_X + FRAME_THICK; // 1.25
+    const FRAME_OUT_Y = FRAME_IN_Y + FRAME_THICK; // 1.33
+    const FRAME_DEPTH = 0.44;
+    const R_POLE_IN = 1.62;
+    const H_POLE = 2.45;
+    const Y_UP_SPRING = 1.62;
+    const Y_LO_SPRING = -1.62;
+    const Y_POINTER = 1.84;
+
+    const coilGroup = new THREE.Group(); // Rotates around Y-axis ONLY
+    galvRoot.add(coilGroup);
+
+    // Deeply Concave Magnet Poles (120° wrap)
+    function createConcavePole(isNorth) {
+      const shape = new THREE.Shape();
+      const deg = Math.PI / 180;
+      const outerX = isNorth ? -3.05 : 3.05;
+      const halfZ = 1.55;
+      if (isNorth) {
+        shape.moveTo(R_POLE_IN * Math.cos(120 * deg), R_POLE_IN * Math.sin(120 * deg));
+        shape.absarc(0, 0, R_POLE_IN, 120 * deg, 240 * deg, false);
+        shape.lineTo(outerX, -halfZ);
+        shape.lineTo(outerX, halfZ);
+        shape.closePath();
+      } else {
+        shape.moveTo(R_POLE_IN * Math.cos(-60 * deg), R_POLE_IN * Math.sin(-60 * deg));
+        shape.absarc(0, 0, R_POLE_IN, -60 * deg, 60 * deg, false);
+        shape.lineTo(outerX, halfZ);
+        shape.lineTo(outerX, -halfZ);
+        shape.closePath();
+      }
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: H_POLE, bevelEnabled: true, bevelSegments: 2, bevelSize: 0.04, bevelThickness: 0.04 });
+      geo.rotateX(Math.PI / 2);
+      geo.translate(0, H_POLE / 2, 0);
+      const mesh = new THREE.Mesh(geo, isNorth ? matPoleN : matPoleS);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+    galvRoot.add(createConcavePole(true), createConcavePole(false));
+
+    // Pole N/S Front Letters
+    function makePoleLetter(ch, xPos) {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 90px Cairo, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(ch, 64, 68);
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.85), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+      plane.position.set(xPos, 0, 1.61);
+      return plane;
+    }
+    galvRoot.add(makePoleLetter('N', -2.35), makePoleLetter('S', 2.35));
+
+    // Stationary Soft Iron Cylinder (clean top & bottom, rear-mounted)
+    const coreMesh = new THREE.Mesh(new THREE.CylinderGeometry(R_CORE, R_CORE, H_CORE, 56), matCore);
+    coreMesh.castShadow = true;
+    galvRoot.add(coreMesh);
+
+    const rearCol = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 4.1, 16), matBracket);
+    rearCol.position.set(0, 0.05, -2.25);
+    const coreMount = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.3, 12), matBracket);
+    coreMount.rotation.x = Math.PI / 2;
+    coreMount.position.set(0, 0, -1.6);
+    const upArm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.11, 2.35), matBracket);
+    upArm.position.set(0, 2.08, -1.12);
+    const loArm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.11, 2.35), matBracket);
+    loArm.position.set(0, -1.85, -1.12);
+    galvRoot.add(rearCol, coreMount, upArm, loArm);
+
+    // Non-Touching Rectangular Aluminum Frame
+    function createAlFrame() {
+      const outer = new THREE.Shape();
+      const w = FRAME_OUT_X, h = FRAME_OUT_Y, r = 0.11;
+      outer.moveTo(-w + r, -h); outer.lineTo(w - r, -h); outer.quadraticCurveTo(w, -h, w, -h + r);
+      outer.lineTo(w, h - r); outer.quadraticCurveTo(w, h, w - r, h);
+      outer.lineTo(-w + r, h); outer.quadraticCurveTo(-w, h, -w, h - r);
+      outer.lineTo(-w, -h + r); outer.quadraticCurveTo(-w, -h, -w + r, -h);
+
+      const hole = new THREE.Path();
+      const wi = FRAME_IN_X, hi = FRAME_IN_Y, ri = 0.07;
+      hole.moveTo(-wi + ri, -hi); hole.lineTo(wi - ri, -hi); hole.quadraticCurveTo(wi, -hi, wi, -hi + ri);
+      hole.lineTo(wi, hi - ri); hole.quadraticCurveTo(wi, hi, wi - ri, hi);
+      hole.lineTo(-wi + ri, hi); hole.quadraticCurveTo(-wi, hi, -wi, hi - ri);
+      hole.lineTo(-wi, -hi + ri); hole.quadraticCurveTo(-wi, -hi, -wi + ri, -hi);
+      outer.holes.push(hole);
+
+      const geo = new THREE.ExtrudeGeometry(outer, { depth: FRAME_DEPTH, bevelEnabled: false });
+      geo.translate(0, 0, -FRAME_DEPTH / 2);
+      return new THREE.Mesh(geo, matAluminum);
+    }
+    coilGroup.add(createAlFrame());
+
+    // Continuous Closed Vertical Copper Coil around all 4 sides
+    function createCopperCoil() {
+      const grp = new THREE.Group();
+      const wx = FRAME_OUT_X + 0.018, wy = FRAME_OUT_Y + 0.018, r = 0.11;
+      const pts2D = [];
+      const addC = (cx, cy, a1, a2) => {
+        for (let i = 0; i <= 5; i++) {
+          const a = a1 + (a2 - a1) * (i / 5);
+          pts2D.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+        }
+      };
+      addC(wx - r, wy - r, 0, Math.PI / 2);
+      addC(-wx + r, wy - r, Math.PI / 2, Math.PI);
+      addC(-wx + r, -wy + r, Math.PI, 1.5 * Math.PI);
+      addC(wx - r, -wy + r, 1.5 * Math.PI, 2 * Math.PI);
+
+      const turns = 7, zSpan = FRAME_DEPTH - 0.06;
+      for (let t = 0; t < turns; t++) {
+        const z = -zSpan / 2 + (t / (turns - 1)) * zSpan;
+        const curve = new THREE.CatmullRomCurve3(pts2D.map(p => new THREE.Vector3(p[0], p[1], z)), true, 'catmullrom', 0.1);
+        grp.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 80, 0.021, 7, true), matCopperCoil));
+      }
+      return grp;
+    }
+    coilGroup.add(createCopperCoil());
+
+    // Outer Pivot Shafts & Ruby Jewel Bearings
+    const upPivot = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.7, 16), matBrass);
+    upPivot.position.y = FRAME_OUT_Y + 0.35;
+    const loPivot = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.52, 16), matBrass);
+    loPivot.position.y = -FRAME_OUT_Y - 0.26;
+    coilGroup.add(upPivot, loPivot);
+
+    const upJewel = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.07, 18), matRuby);
+    upJewel.position.y = 2.02;
+    const loJewel = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.07, 18), matRuby);
+    loJewel.position.y = -1.80;
+    galvRoot.add(upJewel, loJewel);
+
+    // Dynamic Counter-Wound Hairsprings
+    function buildSpringCurve(yPos, dir, rotRad) {
+      const pts = [];
+      const turns = 3.2, rIn = 0.07, rOut = 0.48;
+      const outerAng = dir > 0 ? -Math.PI / 4 : -3 * Math.PI / 4;
+      for (let i = 0; i <= 72; i++) {
+        const u = i / 72;
+        const r = rIn + (rOut - rIn) * u;
+        const th = outerAng - dir * (1 - u) * turns * Math.PI * 2 - (1 - u) * rotRad;
+        pts.push(new THREE.Vector3(r * Math.cos(th), yPos, r * Math.sin(th)));
+      }
+      return new THREE.CatmullRomCurve3(pts);
+    }
+    const upSpring = new THREE.Mesh(new THREE.TubeGeometry(buildSpringCurve(Y_UP_SPRING, 1, 0), 72, 0.014, 6, false), matSpring);
+    const loSpring = new THREE.Mesh(new THREE.TubeGeometry(buildSpringCurve(Y_LO_SPRING, -1, 0), 72, 0.014, 6, false), matSpring);
+    galvRoot.add(upSpring, loSpring);
+
+    // Radial Magnetic Flux Lines
+    const fluxGroup = new THREE.Group();
+    galvRoot.add(fluxGroup);
+    const degRad = Math.PI / 180;
+    [-0.7, 0, 0.7].forEach(y => {
+      [135, 157.5, 180, 202.5, 225].forEach(a => {
+        const rad = a * degRad;
+        const dir = new THREE.Vector3(-Math.cos(rad), 0, -Math.sin(rad));
+        const org = new THREE.Vector3((R_POLE_IN - 0.05) * Math.cos(rad), y, (R_POLE_IN - 0.05) * Math.sin(rad));
+        fluxGroup.add(new THREE.ArrowHelper(dir, org, R_POLE_IN - R_CORE - 0.12, 0xf59e0b, 0.16, 0.09));
+      });
+      [-45, -22.5, 0, 22.5, 45].forEach(a => {
+        const rad = a * degRad;
+        const dir = new THREE.Vector3(Math.cos(rad), 0, Math.sin(rad));
+        const org = new THREE.Vector3((R_CORE + 0.05) * Math.cos(rad), y, (R_CORE + 0.05) * Math.sin(rad));
+        fluxGroup.add(new THREE.ArrowHelper(dir, org, R_POLE_IN - R_CORE - 0.12, 0xf59e0b, 0.16, 0.09));
+      });
+    });
+
+    // Pointer Needle (sweeps from -45° left to +45° right)
+    const ptrGroup = new THREE.Group();
+    ptrGroup.position.y = Y_POINTER;
+    const ptrHub = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.07, 18), matPointer);
+    const ptrConeGeo = new THREE.ConeGeometry(0.028, 3.25, 8);
+    ptrConeGeo.rotateX(-Math.PI / 2);
+    const ptrNeedle = new THREE.Mesh(ptrConeGeo, matPointer);
+    ptrNeedle.position.z = -1.62;
+    const ptrTail = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.025, 0.5), matPointer);
+    ptrTail.position.z = 0.28;
+    ptrGroup.add(ptrHub, ptrNeedle, ptrTail);
+    coilGroup.add(ptrGroup);
+
+    // Dynamic Dual-Scale Curved Arc (0 on LEFT -> I_max on RIGHT)
+    const scaleCanvas = document.createElement('canvas');
+    scaleCanvas.width = 2048;
+    scaleCanvas.height = 460;
+    const scaleTex = new THREE.CanvasTexture(scaleCanvas);
+    scaleTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+    function buildScaleGeometry() {
+      const rIn = 2.75, rOut = 3.70, segs = 64;
+      const span = 104 * degRad;
+      const pos = [], uvs = [], idx = [];
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs;
+        const a = -span / 2 + u * span;
+        pos.push(rIn * Math.sin(a), 0, -rIn * Math.cos(a)); uvs.push(u, 0);
+        pos.push(rOut * Math.sin(a), 0, -rOut * Math.cos(a)); uvs.push(u, 1);
+        if (i < segs) {
+          const p = i * 2;
+          idx.push(p, p + 1, p + 3, p, p + 3, p + 2);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      return g;
+    }
+    const scaleMesh = new THREE.Mesh(
+      buildScaleGeometry(),
+      new THREE.MeshStandardMaterial({ map: scaleTex, roughness: 0.6, side: THREE.DoubleSide })
+    );
+    scaleMesh.position.y = Y_POINTER - 0.06;
+    galvRoot.add(scaleMesh);
+
+    function redrawDualScale(Imax) {
+      const ctx = scaleCanvas.getContext('2d');
+      const cw = scaleCanvas.width, ch = scaleCanvas.height;
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, cw - 8, ch - 8);
+
+      const degToX = d => ((d + 52) / 104) * cw;
+
+      // Main baseline
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(degToX(-45), 250);
+      ctx.lineTo(degToX(45), 250);
+      ctx.stroke();
+
+      // 50 subdivisions from 0 to 100% (-45° to +45°)
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let i = 0; i <= 50; i++) {
+        const frac = i / 50;
+        const x = degToX(-45 + frac * 90);
+        const isMajor = i % 10 === 0;
+        const isMed = i % 5 === 0;
+        const h = isMajor ? 82 : isMed ? 54 : 30;
+
+        ctx.strokeStyle = i === 50 ? '#dc2626' : '#0f172a';
+        ctx.lineWidth = isMajor ? 6 : isMed ? 4 : 2.5;
+        ctx.beginPath();
+        ctx.moveTo(x, 250); ctx.lineTo(x, 250 - h);
+        ctx.stroke();
+
+        if (isMajor) {
+          // Outer Arc: Ammeter Scale (I_max)
+          const valA = frac * Imax;
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 54px Cairo, sans-serif';
+          ctx.fillText(valA >= 100 ? valA.toFixed(0) : valA.toFixed(1), x, 110);
+
+          // Inner Arc: Original Galvanometer Scale (Ig_max) if enabled
+          if (state.showDualScale && state.shuntConnected) {
+            const valG = frac * state.Ig_max;
+            ctx.fillStyle = '#0284c7';
+            ctx.font = 'bold 40px Cairo, sans-serif';
+            ctx.fillText(valG.toFixed(1), x, 315);
+          }
+        }
+      }
+
+      // Unit Labels
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 58px Cairo, sans-serif';
+      ctx.fillText(state.shuntConnected ? 'A (mA)' : 'G (mA)', cw / 2, 395);
+      if (state.showDualScale && state.shuntConnected) {
+        ctx.fillStyle = '#0284c7';
+        ctx.font = 'bold 34px Cairo, sans-serif';
+        ctx.fillText('تدريج Ig الأصلي (mA)', degToX(-30), 395);
+      }
+
+      scaleTex.needsUpdate = true;
+    }
+
+    // Overload Smoke / Heat Warning Particles
+    const heatParticles = [];
+    const heatGeo = new THREE.SphereGeometry(0.11, 8, 8);
+    const heatMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.65 });
+    for (let i = 0; i < 12; i++) {
+      const hp = new THREE.Mesh(heatGeo, heatMat);
+      hp.visible = false;
+      hp.userData = { y: Math.random() * 2, x: (Math.random() - 0.5) * 2.2, z: (Math.random() - 0.5) * 0.6 };
+      galvRoot.add(hp);
+      heatParticles.push(hp);
+    }
+
+    // =========================================================================
+    // 5. PARALLEL SHUNT RESISTOR (Rs), KNIFE SWITCH & BUSBARS (FRONT OF BOARD)
+    // =========================================================================
+    const Y_WIRE = -1.78;
+    const nodeA = new THREE.Vector3(-2.2, Y_WIRE, 2.05);
+    const nodeB = new THREE.Vector3(2.2, Y_WIRE, 2.05);
+    const termPlus = new THREE.Vector3(-3.55, Y_WIRE, 3.35);
+    const termMinus = new THREE.Vector3(3.55, Y_WIRE, 3.35);
+
+    // Binding Terminals (+ Red, - Black)
+    function createTerminal(pos, mat, label) {
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.35, 20), mat);
+      const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.25, 16), matBrass);
+      nut.position.y = 0.28;
+      const lbl = createLabelSprite(label, 'rgba(15,23,42,0.88)', '#ffffff', 54, 140, 90, 0.42);
+      lbl.position.y = 0.78;
+      g.add(base, nut, lbl);
+      g.position.copy(pos);
+      scene.add(g);
+    }
+    createTerminal(termPlus, matRedTerm, '+ I');
+    createTerminal(termMinus, matBlkTerm, '- I');
+
+    // Junction Nodes A & B
+    function createNodePost(pos, label) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.32, 16), matBrass);
+      post.position.copy(pos);
+      const lbl = createLabelSprite(label, 'rgba(30,41,59,0.9)', '#fde68a', 42, 200, 85, 0.38);
+      lbl.position.set(pos.x, pos.y + 0.55, pos.z);
+      scene.add(post, lbl);
+    }
+    createNodePost(nodeA, 'تفرع A');
+    createNodePost(nodeB, 'تجمع B');
+
+    // 3D Busbar Paths
+    const pathIn = new THREE.CatmullRomCurve3([termPlus, new THREE.Vector3(-3.55, Y_WIRE, 2.05), nodeA]);
+    const pathOut = new THREE.CatmullRomCurve3([nodeB, new THREE.Vector3(3.55, Y_WIRE, 2.05), termMinus]);
+    const pathGalv = new THREE.CatmullRomCurve3([
+      nodeA,
+      new THREE.Vector3(-2.2, Y_WIRE, 0.8),
+      new THREE.Vector3(-0.75, Y_WIRE, 0.2),
+      new THREE.Vector3(-0.45, -1.62, -0.8),
+      new THREE.Vector3(0.45, -1.62, -0.8),
+      new THREE.Vector3(0.75, Y_WIRE, 0.2),
+      new THREE.Vector3(2.2, Y_WIRE, 0.8),
+      nodeB
+    ]);
+    const pathShunt = new THREE.CatmullRomCurve3([
+      nodeA,
+      new THREE.Vector3(-2.2, Y_WIRE, 3.25),
+      new THREE.Vector3(-0.9, Y_WIRE, 3.25),
+      new THREE.Vector3(0.9, Y_WIRE, 3.25),
+      new THREE.Vector3(2.2, Y_WIRE, 3.25),
+      nodeB
+    ]);
+
+    [pathIn, pathOut, pathGalv, pathShunt].forEach(c => {
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(c, 44, 0.055, 10, false), matWireBus));
+    });
+
+    // 3D Shunt Resistor (Rs) — physical thickness scales inversely with Rs!
+    const shuntGroup = new THREE.Group();
+    shuntGroup.position.set(0.65, Y_WIRE + 0.14, 3.25);
+    scene.add(shuntGroup);
+
+    const shuntBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.5, 24), matShuntMetal);
+    shuntBody.rotation.z = Math.PI / 2;
+    shuntBody.castShadow = true;
+    const shuntCapL = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.18, 20), matBrass);
+    shuntCapL.rotation.z = Math.PI / 2; shuntCapL.position.x = -0.75;
+    const shuntCapR = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.18, 20), matBrass);
+    shuntCapR.rotation.z = Math.PI / 2; shuntCapR.position.x = 0.75;
+    const lblRs = createLabelSprite('مجزئ التيار Rs', 'rgba(16,185,129,0.92)', '#ffffff', 40, 320, 90, 0.42);
+    lblRs.position.set(0, 0.65, 0);
+    shuntGroup.add(shuntBody, shuntCapL, shuntCapR, lblRs);
+
+    // 3D Interactive Knife Switch on Shunt Branch (left of Rs)
+    const switchPivot = new THREE.Group();
+    switchPivot.position.set(-1.55, Y_WIRE + 0.12, 3.25);
+    scene.add(switchPivot);
+
+    const swBlade = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.06, 0.12), matBrass);
+    swBlade.position.x = 0.47;
+    const swHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.35, 14), matRedTerm);
+    swHandle.rotation.z = Math.PI / 2;
+    swHandle.position.x = 1.05;
+    switchPivot.add(swBlade, swHandle);
+
+    const lblSw = createLabelSprite('مفتاح K', 'rgba(30,41,59,0.9)', '#ffffff', 40, 180, 80, 0.36);
+    lblSw.position.set(-1.1, Y_WIRE + 0.72, 3.25);
+    scene.add(lblSw);
+
+    // =========================================================================
+    // 6. ANIMATED CURRENT DIVISION PARTICLES (I, Ig, Is)
+    // =========================================================================
+    const particlesGroup = new THREE.Group();
+    scene.add(particlesGroup);
+
+    function createParticleSet(count, colorHex, radius) {
+      const arr = [];
+      const geo = new THREE.SphereGeometry(radius, 10, 10);
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(geo, mat);
+        m.userData.u = i / count;
+        particlesGroup.add(m);
+        arr.push(m);
+      }
+      return arr;
+    }
+
+    const partsIn = createParticleSet(7, 0x38bdf8, 0.09);    // Total I (blue)
+    const partsOut = createParticleSet(7, 0x38bdf8, 0.09);   // Total I (blue)
+    const partsGalv = createParticleSet(8, 0xfbbf24, 0.065); // Tiny Ig (amber)
+    const partsShunt = createParticleSet(12, 0x10b981, 0.09);// Massive Is (emerald)
+
+    // =========================================================================
+    // 7. EXAM GRAPH CANVAS (I_max vs 1/R_s)
+    // =========================================================================
+    const graphCanvas = document.getElementById('graph-canvas');
+    const gCtx = graphCanvas.getContext('2d');
+
+    function drawExamGraph(phys) {
+      const w = graphCanvas.width, h = graphCanvas.height;
+      const padL = 46, padR = 18, padT = 18, padB = 28;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      gCtx.clearRect(0, 0, w, h);
+      gCtx.fillStyle = state.isLightTheme ? '#f8fafc' : '#020617';
+      gCtx.fillRect(0, 0, w, h);
+
+      // Axes
+      gCtx.strokeStyle = state.isLightTheme ? '#64748b' : '#475569';
+      gCtx.lineWidth = 1.5;
+      gCtx.beginPath();
+      gCtx.moveTo(padL, padT); gCtx.lineTo(padL, h - padB); gCtx.lineTo(w - padR, h - padB);
+      gCtx.stroke();
+
+      // Axis labels
+      gCtx.fillStyle = state.isLightTheme ? '#0f172a' : '#cbd5e1';
+      gCtx.font = 'bold 11px Cairo, sans-serif';
+      gCtx.textAlign = 'center';
+      gCtx.fillText('1 / Rs (Ω⁻¹)', padL + plotW / 2, h - 7);
+      gCtx.textAlign = 'right';
+      gCtx.fillText('I (mA)', padL - 6, padT + 6);
+
+      // Dynamic scale so current operating point always fits nicely
+      const invRsCur = state.shuntConnected ? (1 / state.Rs) : 0;
+      const maxInvRs = Math.max(1.0, invRsCur * 1.35);
+      const maxY = Math.max(state.Ig_max * 2, state.Ig_max * (1 + state.Rg * maxInvRs) * 1.12);
+
+      const xToPx = x => padL + (x / maxInvRs) * plotW;
+      const yToPx = y => (h - padB) - (y / maxY) * plotH;
+
+      // Draw straight line: I = Ig + (Ig * Rg) * (1/Rs)
+      const y0 = yToPx(state.Ig_max);
+      const yEnd = yToPx(state.Ig_max * (1 + state.Rg * maxInvRs));
+
+      gCtx.strokeStyle = '#10b981';
+      gCtx.lineWidth = 2.6;
+      gCtx.beginPath();
+      gCtx.moveTo(padL, y0);
+      gCtx.lineTo(w - padR, yEnd);
+      gCtx.stroke();
+
+      // Y-intercept dot (Ig)
+      gCtx.fillStyle = '#f59e0b';
+      gCtx.beginPath(); gCtx.arc(padL, y0, 4.5, 0, Math.PI * 2); gCtx.fill();
+      gCtx.font = 'bold 10px Cairo, sans-serif';
+      gCtx.textAlign = 'right';
+      gCtx.fillText(`Ig`, padL - 7, y0 + 3);
+
+      // Live Operating Point
+      const curX = xToPx(invRsCur);
+      const curY = yToPx(phys.Imax);
+
+      gCtx.setLineDash([4, 4]);
+      gCtx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      gCtx.lineWidth = 1.2;
+      gCtx.beginPath();
+      gCtx.moveTo(curX, h - padB); gCtx.lineTo(curX, curY); gCtx.lineTo(padL, curY);
+      gCtx.stroke();
+      gCtx.setLineDash([]);
+
+      gCtx.fillStyle = '#38bdf8';
+      gCtx.beginPath(); gCtx.arc(curX, curY, 6, 0, Math.PI * 2); gCtx.fill();
+      gCtx.strokeStyle = '#ffffff'; gCtx.lineWidth = 2; gCtx.stroke();
+
+      // Update footer labels
+      document.getElementById('gr-intercept').textContent = `${state.Ig_max.toFixed(0)} mA`;
+      document.getElementById('gr-slope').textContent = `Vg = ${((state.Ig_max / 1000) * state.Rg).toFixed(2)} V`;
+    }
+
+    // =========================================================================
+    // 8. UI SYNC & CONTROLS
+    // =========================================================================
+    function syncAllUI() {
+      const phys = computePhysics();
+
+      // Update Total Current Slider max dynamically so user can always test up to 1.3x full-scale!
+      const slI = document.getElementById('sl-i-total');
+      const suggestedMax = Math.max(50, Math.ceil(phys.Imax * 1.25));
+      slI.max = suggestedMax;
+      if (state.I_total > suggestedMax) {
+        state.I_total = suggestedMax;
+        slI.value = state.I_total;
+      }
+
+      document.getElementById('val-i-total').textContent = `${state.I_total.toFixed(1)} mA`;
+      document.getElementById('val-rs').textContent = `${state.Rs.toFixed(1)} Ω`;
+      document.getElementById('val-rg').textContent = `${state.Rg.toFixed(0)} Ω`;
+      document.getElementById('val-igmax').textContent = `${state.Ig_max.toFixed(0)} mA`;
+
+      // Switch button visual
+      const btnSw = document.getElementById('btn-shunt-switch');
+      if (state.shuntConnected) {
+        btnSw.textContent = '⚡ متصل (أميتر)';
+        btnSw.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow transition';
+      } else {
+        btnSw.textContent = '🔌 مفصول (جلفانومتر)';
+        btnSw.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-rose-600 text-white shadow transition';
+      }
+
+      // Telemetry
+      document.getElementById('tel-imax').textContent = `${phys.Imax.toFixed(1)} mA`;
+      document.getElementById('tel-ra').textContent = `${phys.Ra.toFixed(2)} Ω`;
+
+      const pctG = state.I_total > 0.01 ? (phys.Ig / state.I_total) * 100 : (phys.sens * 100);
+      const pctS = state.shuntConnected ? (100 - pctG) : 0;
+      document.getElementById('tel-ig').textContent = `${phys.Ig.toFixed(2)} mA (${pctG.toFixed(1)}%)`;
+      document.getElementById('tel-is').textContent = `${phys.Is.toFixed(2)} mA (${pctS.toFixed(1)}%)`;
+      document.getElementById('bar-ig').style.width = `${Math.min(100, pctG)}%`;
+      document.getElementById('bar-is').style.width = `${Math.min(100, pctS)}%`;
+
+      document.getElementById('tel-vg').textContent = state.shuntConnected
+        ? `Vg = Vs = ${phys.Vg.toFixed(3)} V`
+        : `Vg = ${phys.Vg.toFixed(3)} V (المجزئ مفصول)`;
+
+      const invSens = Math.round(1 / phys.sens);
+      const sensStr = Math.abs(1 / phys.sens - invSens) < 0.05
+        ? `1/${invSens} (${(phys.sens * 100).toFixed(0)}%)`
+        : `${(phys.sens * 100).toFixed(1)}%`;
+      document.getElementById('tel-sens-badge').textContent = `الحساسية: ${sensStr}`;
+
+      // Overload banner
+      document.getElementById('overload-banner').classList.toggle('hidden', !phys.overload);
+
+      // Update Shunt Resistor physical thickness (smaller Rs => thicker metal strip!)
+      const thicknessScale = Math.max(0.45, Math.min(1.65, 1.55 - Math.log10(state.Rs + 0.5) * 0.55));
+      shuntBody.scale.set(thicknessScale, 1, thicknessScale);
+
+      // Redraw Dual Scale & Exam Graph
+      redrawDualScale(phys.Imax);
+      drawExamGraph(phys);
+    }
+
+    // Event Listeners
+    document.getElementById('btn-shunt-switch').addEventListener('click', () => {
+      state.shuntConnected = !state.shuntConnected;
+      syncAllUI();
+    });
+
+    document.getElementById('sl-i-total').addEventListener('input', e => {
+      state.I_total = parseFloat(e.target.value);
+      syncAllUI();
+    });
+
+    document.querySelectorAll('.i-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const phys = computePhysics();
+        state.I_total = parseFloat(btn.dataset.frac) * phys.Imax;
+        document.getElementById('sl-i-total').value = state.I_total;
+        syncAllUI();
+      });
+    });
+
+    document.getElementById('sl-rs').addEventListener('input', e => {
+      state.Rs = parseFloat(e.target.value);
+      syncAllUI();
+    });
+    document.getElementById('sl-rg').addEventListener('input', e => {
+      state.Rg = parseFloat(e.target.value);
+      syncAllUI();
+    });
+    document.getElementById('sl-igmax').addEventListener('input', e => {
+      state.Ig_max = parseFloat(e.target.value);
+      syncAllUI();
+    });
+
+    // Famous Sensitivity Presets
+    document.querySelectorAll('.sens-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.preset;
+        if (p === 'galv') {
+          state.shuntConnected = false;
+        } else {
+          state.shuntConnected = true;
+          if (p === 'half') state.Rs = state.Rg;
+          else if (p === 'quarter') state.Rs = +(state.Rg / 3).toFixed(1);
+          else if (p === 'tenth') state.Rs = +(state.Rg / 9).toFixed(1);
+          else if (p === 'twentieth') state.Rs = +(state.Rg / 19).toFixed(1);
+          state.Rs = Math.max(0.5, Math.min(100, state.Rs));
+          document.getElementById('sl-rs').value = state.Rs;
+        }
+        document.querySelectorAll('.sens-preset').forEach(b => {
+          const act = b === btn;
+          b.classList.toggle('bg-blue-600', act);
+          b.classList.toggle('text-white', act);
+          b.classList.toggle('ui-btn', !act);
+        });
+        syncAllUI();
+      });
+    });
+
+    // Visual Toggles
+    document.getElementById('chk-flux').addEventListener('change', e => {
+      state.showFlux = e.target.checked;
+      fluxGroup.visible = state.showFlux;
+    });
+    document.getElementById('chk-particles').addEventListener('change', e => {
+      state.showParticles = e.target.checked;
+      particlesGroup.visible = state.showParticles;
+    });
+    document.getElementById('chk-dual-scale').addEventListener('change', e => {
+      state.showDualScale = e.target.checked;
+      syncAllUI();
+    });
+
+    // Camera Presets
+    let camAnim = null;
+    const camPresets = {
+      iso:   { pos: new THREE.Vector3(5.4, 5.2, 8.8),  target: new THREE.Vector3(0, 0.2, 0.6) },
+      galv:  { pos: new THREE.Vector3(2.8, 2.2, 3.2),  target: new THREE.Vector3(0, 0.3, -0.9) },
+      shunt: { pos: new THREE.Vector3(0.2, 2.5, 7.2),  target: new THREE.Vector3(0, -1.5, 2.6) },
+      top:   { pos: new THREE.Vector3(0, 10.5, 0.8),   target: new THREE.Vector3(0, 0, 0.3) }
+    };
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = camPresets[btn.dataset.cam];
+        if (!p) return;
+        camAnim = { sPos: camera.position.clone(), ePos: p.pos.clone(), sTgt: controls.target.clone(), eTgt: p.target.clone(), t: 0 };
+        document.querySelectorAll('.cam-btn').forEach(b => {
+          const act = b.dataset.cam === btn.dataset.cam;
+          b.classList.toggle('bg-blue-600', act);
+          b.classList.toggle('text-white', act);
+          b.classList.toggle('ui-btn', !act);
+        });
+      });
+    });
+
+    // Panel Toggle, Graph Toggle, Theme Toggle, PNG Export
+    let panelOpen = true;
+    const panel = document.getElementById('control-panel');
+    document.getElementById('btn-toggle-panel').addEventListener('click', () => {
+      panelOpen = !panelOpen;
+      panel.style.transform = panelOpen ? 'translateX(0)' : 'translateX(105%)';
+      document.getElementById('toggle-panel-text').textContent = panelOpen ? 'إخفاء اللوحة' : 'إظهار اللوحة';
+    });
+
+    const graphPanel = document.getElementById('graph-panel');
+    document.getElementById('btn-toggle-graph').addEventListener('click', () => {
+      graphPanel.classList.toggle('hidden');
+    });
+
+    const btnTheme = document.getElementById('btn-theme');
+    btnTheme.addEventListener('click', () => {
+      state.isLightTheme = !state.isLightTheme;
+      document.body.classList.toggle('theme-light', state.isLightTheme);
+      document.body.classList.toggle('theme-dark', !state.isLightTheme);
+      scene.background = new THREE.Color(state.isLightTheme ? 0xffffff : 0x0f172a);
+      btnTheme.textContent = state.isLightTheme ? '🌙 الوضع الداكن' : '☀️ وضع المذكرة (أبيض)';
+      drawExamGraph(computePhysics());
+    });
+
+    const toast = document.getElementById('toast');
+    document.getElementById('btn-screenshot').addEventListener('click', () => {
+      try {
+        renderer.render(scene, camera);
+        const link = document.createElement('a');
+        link.download = `ammeter_3d_${Date.now()}.png`;
+        link.href = renderer.domElement.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        toast.classList.remove('opacity-0');
+        setTimeout(() => toast.classList.add('opacity-0'), 2200);
+      } catch (err) {
+        console.error(err);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 9. MAIN 60FPS ANIMATION & PHYSICS LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      const phys = computePhysics();
+
+      // 1. Damped Spring Pointer Physics (target normalized deflection = Ig / Ig_max)
+      const targetPhi = Math.min(1.06, phys.Ig / state.Ig_max);
+      const alpha = 28.0 * (targetPhi - state.phi) - 8.2 * state.omega;
+      state.omega += alpha * dt;
+      state.phi += state.omega * dt;
+
+      // Add subtle vibration if pinned in overload
+      const vib = phys.overload ? Math.sin(now * 0.05) * 0.015 : 0;
+      const rotAngle = -MAX_ANGLE_RAD + (state.phi + vib) * (2 * MAX_ANGLE_RAD);
+      coilGroup.rotation.y = -rotAngle;
+
+      // Update Hairsprings dynamically
+      upSpring.geometry.dispose();
+      upSpring.geometry = new THREE.TubeGeometry(buildSpringCurve(Y_UP_SPRING, 1, rotAngle), 64, 0.014, 6, false);
+      loSpring.geometry.dispose();
+      loSpring.geometry = new THREE.TubeGeometry(buildSpringCurve(Y_LO_SPRING, -1, rotAngle), 64, 0.014, 6, false);
+
+      // 2. Smooth 3D Knife Switch Blade Animation (0 = closed, +0.9 rad = open)
+      const targetSwRot = state.shuntConnected ? 0 : 0.92;
+      switchPivot.rotation.z += (targetSwRot - switchPivot.rotation.z) * Math.min(1, dt * 10);
+
+      // 3. Overload Heat Glow & Smoke Particles
+      if (phys.overload) {
+        matCopperCoil.emissive.setHex(0xdc2626);
+        matCopperCoil.emissiveIntensity = 0.65 + Math.sin(now * 0.012) * 0.35;
+        heatParticles.forEach(hp => {
+          hp.visible = true;
+          hp.userData.y += dt * 1.4;
+          if (hp.userData.y > 2.2) hp.userData.y = 0;
+          hp.position.set(hp.userData.x, 0.2 + hp.userData.y, hp.userData.z);
+          hp.scale.setScalar(0.5 + hp.userData.y * 0.4);
+        });
+      } else {
+        matCopperCoil.emissiveIntensity = Math.max(0, matCopperCoil.emissiveIntensity - dt * 3);
+        heatParticles.forEach(hp => { hp.visible = false; });
+      }
+
+      // 4. Animate Current Division Particles (proportional speeds!)
+      if (state.showParticles) {
+        const hasI = state.I_total > 0.1;
+        const speedTotal = Math.min(1.4, 0.12 + (state.I_total / Math.max(10, phys.Imax)) * 0.65);
+        const speedGalv = Math.min(1.1, 0.06 + (phys.Ig / state.Ig_max) * 0.35);
+        const speedShunt = state.shuntConnected ? Math.min(1.5, 0.12 + (phys.Is / Math.max(10, phys.Imax)) * 0.75) : 0;
+
+        partsIn.forEach(p => {
+          p.visible = hasI;
+          if (hasI) {
+            p.userData.u = (p.userData.u + dt * speedTotal) % 1;
+            p.position.copy(pathIn.getPointAt(p.userData.u));
+          }
+        });
+        partsOut.forEach(p => {
+          p.visible = hasI;
+          if (hasI) {
+            p.userData.u = (p.userData.u + dt * speedTotal) % 1;
+            p.position.copy(pathOut.getPointAt(p.userData.u));
+          }
+        });
+        partsGalv.forEach(p => {
+          p.visible = hasI && phys.Ig > 0.05;
+          if (p.visible) {
+            p.userData.u = (p.userData.u + dt * speedGalv) % 1;
+            p.position.copy(pathGalv.getPointAt(p.userData.u));
+          }
+        });
+        partsShunt.forEach(p => {
+          p.visible = hasI && state.shuntConnected && phys.Is > 0.05;
+          if (p.visible) {
+            p.userData.u = (p.userData.u + dt * speedShunt) % 1;
+            p.position.copy(pathShunt.getPointAt(p.userData.u));
+          }
+        });
+      }
+
+      // 5. Smooth Camera Transitions
+      if (camAnim) {
+        camAnim.t += dt * 2.4;
+        const ease = 1 - Math.pow(1 - Math.min(camAnim.t, 1), 3);
+        camera.position.lerpVectors(camAnim.sPos, camAnim.ePos, ease);
+        controls.target.lerpVectors(camAnim.sTgt, camAnim.eTgt, ease);
+        if (camAnim.t >= 1) camAnim = null;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      syncAllUI();
+      animate(performance.now());
+    };
+  </script>
+</body>
+</html>

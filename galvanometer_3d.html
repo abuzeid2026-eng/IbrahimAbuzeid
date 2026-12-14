@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محاكاة الجلفانومتر ذي الملف المتحرك 3D — D'Arsonval Galvanometer</title>
+
+  <!-- Google Fonts: Cairo for clean Arabic educational typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            cairo: ['Cairo', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Cairo', sans-serif;
+      user-select: none;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* Custom scrollbar for control panel */
+    .panel-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .panel-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    /* Custom range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      cursor: pointer;
+    }
+    /* 3D HTML Callout Labels */
+    .callout-label {
+      position: absolute;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      backdrop-filter: blur(6px);
+      transition: opacity 0.2s ease;
+      z-index: 10;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    }
+    .theme-light .callout-label {
+      background: rgba(255, 255, 255, 0.9);
+      color: #0f172a;
+      border: 1px solid rgba(15, 23, 42, 0.15);
+    }
+    .theme-dark .callout-label {
+      background: rgba(15, 23, 42, 0.85);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+    .ltr-num {
+      direction: ltr;
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="theme-dark bg-slate-950 text-slate-100">
+  <!-- 3D Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- 3D Projected HTML Callout Labels Layer -->
+  <div id="labels-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+  <!-- Toast Notification (replaces alert) -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full text-sm font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-300 bg-emerald-600 text-white">
+    تم حفظ اللقطة بنجاح!
+  </div>
+
+  <!-- Top-Left Floating Toggle Button (when panel is collapsed or on mobile) -->
+  <div class="fixed top-4 left-4 z-30 flex items-center gap-2">
+    <button id="btn-toggle-panel" title="إظهار / إخفاء لوحة التحكم"
+      class="px-3.5 py-2 rounded-xl font-bold text-sm shadow-lg backdrop-blur-md transition flex items-center gap-2 bg-slate-900/85 text-white border border-slate-700 hover:bg-slate-800">
+      <span id="toggle-panel-icon">☰</span>
+      <span id="toggle-panel-text">إخفاء اللوحة</span>
+    </button>
+    <button id="btn-screenshot-quick" title="حفظ لقطة PNG للمذكرة"
+      class="px-3.5 py-2 rounded-xl font-bold text-sm shadow-lg backdrop-blur-md transition flex items-center gap-1.5 bg-emerald-600/90 text-white hover:bg-emerald-500">
+      <span>📸</span>
+      <span class="hidden sm:inline">حفظ لقطة PNG</span>
+    </button>
+  </div>
+
+  <!-- Top-Right Compact Title Badge (visible when panel is collapsed) -->
+  <div id="compact-badge" class="fixed top-4 right-4 z-20 hidden px-4 py-2 rounded-xl backdrop-blur-md shadow-lg bg-slate-900/80 text-white border border-slate-700">
+    <div class="text-sm font-extrabold">الجلفانومتر ذو الملف المتحرك (3D)</div>
+    <div class="text-xs text-slate-300 ltr-num" id="compact-readout">I = 0.0 μA | φ = 0.0°</div>
+  </div>
+
+  <!-- Collapsible Side Control Panel (Right side for RTL) -->
+  <aside id="control-panel"
+    class="fixed top-0 right-0 h-full w-80 sm:w-96 max-w-[92vw] z-20 transition-transform duration-300 ease-in-out flex flex-col backdrop-blur-xl bg-slate-900/88 text-slate-100 border-l border-slate-700/70 shadow-2xl">
+
+    <!-- Header -->
+    <div class="p-4 border-b border-slate-700/60 flex items-center justify-between">
+      <div>
+        <h1 class="text-base sm:text-lg font-extrabold leading-tight">الجلفانومتر ذو الملف المتحرك</h1>
+        <p class="text-xs opacity-75 mt-0.5">D'Arsonval Moving Coil Galvanometer (3D)</p>
+      </div>
+      <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-600/20 text-blue-400 border border-blue-500/30">فيزياء 3ث</span>
+    </div>
+
+    <!-- Scrollable Body -->
+    <div class="flex-1 overflow-y-auto panel-scroll p-4 space-y-4">
+
+      <!-- 1. Current Control Section -->
+      <section class="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 space-y-3">
+        <div class="flex items-center justify-between">
+          <label for="current-slider" class="text-sm font-bold">شدة التيار الكهربي (<span class="ltr-num">I</span>)</label>
+          <span id="current-value-badge" class="ltr-num px-2.5 py-0.5 rounded-lg text-sm font-extrabold bg-blue-600 text-white">0.0 μA</span>
+        </div>
+
+        <input id="current-slider" type="range" min="-30" max="30" step="0.5" value="0"
+          class="w-full bg-gradient-to-l from-rose-500 via-slate-500 to-blue-500 cursor-pointer" />
+
+        <div class="grid grid-cols-4 gap-1.5">
+          <button data-current="-20" class="preset-curr py-1.5 rounded-xl text-xs font-bold bg-slate-700/80 hover:bg-rose-600 hover:text-white transition ltr-num">-20 μA</button>
+          <button data-current="0" class="preset-curr py-1.5 rounded-xl text-xs font-bold bg-slate-700/80 hover:bg-slate-600 transition">0 (قطع)</button>
+          <button data-current="15" class="preset-curr py-1.5 rounded-xl text-xs font-bold bg-slate-700/80 hover:bg-blue-600 hover:text-white transition ltr-num">+15 μA</button>
+          <button data-current="30" class="preset-curr py-1.5 rounded-xl text-xs font-bold bg-slate-700/80 hover:bg-blue-600 hover:text-white transition ltr-num">+30 μA</button>
+        </div>
+      </section>
+
+      <!-- 2. Live Physics Telemetry Card -->
+      <section class="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold">بيانات الاتزان الفيزيائي المباشرة</h2>
+          <span id="eq-status-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-700 text-slate-200">سكون عند الصفر</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-center">
+          <div class="p-2 rounded-xl bg-slate-900/60 border border-slate-700/50">
+            <div class="text-[11px] opacity-75">زاوية الانحراف (<span class="ltr-num">φ</span>)</div>
+            <div id="tel-phi" class="text-base font-extrabold text-amber-400 ltr-num">0.0°</div>
+          </div>
+          <div class="p-2 rounded-xl bg-slate-900/60 border border-slate-700/50">
+            <div class="text-[11px] opacity-75">القراءة على التدريج</div>
+            <div id="tel-reading" class="text-base font-extrabold text-emerald-400 ltr-num">0.0 μA</div>
+          </div>
+        </div>
+
+        <!-- Deflecting Torque Bar -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-semibold">
+            <span class="text-sky-400">عزم الازدواج (<span class="ltr-num">τ_d = BIAN</span>)</span>
+            <span id="tel-td" class="ltr-num text-sky-300">0.00</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+            <div id="bar-td" class="h-full bg-sky-500 transition-all duration-75" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Restoring Torque Bar -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-semibold">
+            <span class="text-emerald-400">عزم اللي المضاد (<span class="ltr-num">τ_r = kφ</span>)</span>
+            <span id="tel-tr" class="ltr-num text-emerald-300">0.00</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+            <div id="bar-tr" class="h-full bg-emerald-500 transition-all duration-75" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Radial Field Proof -->
+        <div class="p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] leading-relaxed text-amber-200">
+          <strong>إثبات المجال القطري:</strong> الزاوية بين مستوى الملف وخطوط الفيض = <span class="ltr-num font-bold">0°</span> دائماً (والعمودي = <span class="ltr-num font-bold">90°</span>)، لذا يظل <span class="ltr-num font-bold">sin(90°)=1</span> ويبقى التدريج منتظماً.
+        </div>
+      </section>
+
+      <!-- 3. Camera Presets -->
+      <section class="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 space-y-2.5">
+        <h2 class="text-sm font-bold">زوايا الكاميرا التعليمية</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <button data-cam="iso" class="cam-btn p-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-500 transition">منظور 3D شامل</button>
+          <button data-cam="top" class="cam-btn p-2 rounded-xl text-xs font-bold bg-slate-700/80 hover:bg-blue-600 hover:text-white transition">منظور علوي (قطري)</button>
+          <button data-cam="gap" class="cam-btn p-2 rounded-xl text-xs font-bold bg-slate-700/80 hover:bg-blue-600 hover:text-white transition">لقطة الفجوة الهوائية</button>
+          <button data-cam="spring" class="cam-btn p-2 rounded-xl text-xs font-bold bg-slate-700/80 hover:bg-blue-600 hover:text-white transition">الزنبرك والعقيق</button>
+        </div>
+      </section>
+
+      <!-- 4. Visual & Physics Toggles -->
+      <section class="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 space-y-2.5">
+        <h2 class="text-sm font-bold">خيارات العرض والتوضيح</h2>
+
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold py-1">
+          <span>خطوط الفيض القطرية (<span class="ltr-num">B</span>)</span>
+          <input id="chk-flux" type="checkbox" checked class="w-4 h-4 accent-amber-500 rounded" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold py-1">
+          <span>أسهم التيار (<span class="ltr-num">I</span>) وقوتي الازدواج (<span class="ltr-num">F</span>)</span>
+          <input id="chk-current-force" type="checkbox" checked class="w-4 h-4 accent-rose-500 rounded" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold py-1">
+          <span>أسهم اتزان العزوم (<span class="ltr-num">τ_d / τ_r</span>)</span>
+          <input id="chk-torques" type="checkbox" checked class="w-4 h-4 accent-emerald-500 rounded" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold py-1">
+          <span>التخميد بالإطار الألومنيوم (تيارات دوامية)</span>
+          <input id="chk-damping" type="checkbox" checked class="w-4 h-4 accent-blue-500 rounded" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold py-1">
+          <span>شفافية الأقطاب والأسطوانة (X-Ray)</span>
+          <input id="chk-xray" type="checkbox" class="w-4 h-4 accent-cyan-500 rounded" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold py-1">
+          <span>التسميات التوضيحية على الأجزاء</span>
+          <input id="chk-labels" type="checkbox" class="w-4 h-4 accent-purple-500 rounded" />
+        </label>
+
+        <div class="pt-2 border-t border-slate-700/60 flex gap-2">
+          <button id="btn-theme" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-slate-700/80 hover:bg-slate-600 transition">
+            ☀️ خلفية بيضاء (للمذكرات)
+          </button>
+          <button id="btn-screenshot" class="py-2 px-3 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 transition">
+            📸 PNG
+          </button>
+        </div>
+      </section>
+
+      <!-- Hint -->
+      <p class="text-[11px] opacity-60 text-center pb-2">
+        اسحب بالماوس أو اللمس لتدوير المجسم • عجلة الماوس للتكبير والتصغير
+      </p>
+    </div>
+  </aside>
+
+  <script>
+    // =========================================================================
+    // 1. SCENE, CAMERA, RENDERER & LIGHTING SETUP
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a); // Default dark studio
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(5.6, 4.4, 7.6);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      preserveDrawingBuffer: true // Required for clean PNG screenshot capture
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.target.set(0, 0.4, -0.4);
+    controls.minDistance = 2.5;
+    controls.maxDistance = 18;
+
+    // Studio Lighting
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 0.85);
+    hemiLight.position.set(0, 10, 0);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+    keyLight.position.set(6, 10, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 30;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.55);
+    fillLight.position.set(-7, 4, 5);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
+    rimLight.position.set(0, 5, -9);
+    scene.add(rimLight);
+
+    // Subtle studio floor shadow receiver
+    const floorGeo = new THREE.PlaneGeometry(40, 40);
+    const floorMat = new THREE.ShadowMaterial({ opacity: 0.22 });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -3.05;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // =========================================================================
+    // 2. GEOMETRIC CONSTANTS (STRICTLY NON-COLLIDING & ACCURATE)
+    // =========================================================================
+    const R_CORE = 1.25;          // Stationary soft iron cylinder radius
+    const H_CORE = 2.70;          // Cylinder height (y: -1.35 to +1.35)
+    const FRAME_IN_X = 1.48;      // Inner half-width of aluminum frame (0.23 air gap!)
+    const FRAME_IN_Y = 1.58;      // Inner half-height of aluminum frame (0.23 air gap!)
+    const FRAME_THICK = 0.14;     // Frame radial thickness
+    const FRAME_OUT_X = FRAME_IN_X + FRAME_THICK; // 1.62
+    const FRAME_OUT_Y = FRAME_IN_Y + FRAME_THICK; // 1.72
+    const FRAME_DEPTH = 0.54;     // Depth along Z
+    const R_POLE_IN = 2.05;       // Inner concave radius of N & S poles (0.43 outer air gap!)
+    const H_POLE = 3.20;          // Pole height
+
+    const Y_UPPER_SPRING = 2.04;
+    const Y_LOWER_SPRING = -2.04;
+    const Y_POINTER = 2.28;
+    const R_SCALE = 4.10;
+    const MAX_PHI_RAD = Math.PI / 4; // ±45° for ±30 μA
+
+    // Root groups
+    const staticGroup = new THREE.Group();
+    const coilGroup = new THREE.Group(); // Rotates around Y-axis ONLY
+    scene.add(staticGroup);
+    scene.add(coilGroup);
+
+    // =========================================================================
+    // 3. MATERIALS
+    // =========================================================================
+    const matPoleN = new THREE.MeshStandardMaterial({
+      color: 0xc82333, roughness: 0.42, metalness: 0.18, transparent: true, opacity: 1.0
+    });
+    const matPoleS = new THREE.MeshStandardMaterial({
+      color: 0x1d5bbf, roughness: 0.42, metalness: 0.18, transparent: true, opacity: 1.0
+    });
+    const matYoke = new THREE.MeshStandardMaterial({
+      color: 0x26303d, roughness: 0.5, metalness: 0.65, transparent: true, opacity: 1.0
+    });
+    const matCore = new THREE.MeshStandardMaterial({
+      color: 0x475569, roughness: 0.32, metalness: 0.82, transparent: true, opacity: 1.0
+    });
+    const matAluminum = new THREE.MeshStandardMaterial({
+      color: 0xd0d7de, roughness: 0.28, metalness: 0.85
+    });
+    const matCopper = new THREE.MeshStandardMaterial({
+      color: 0xc85a17, roughness: 0.22, metalness: 0.88
+    });
+    const matBrass = new THREE.MeshStandardMaterial({
+      color: 0xd4af37, roughness: 0.25, metalness: 0.9
+    });
+    const matSpring = new THREE.MeshStandardMaterial({
+      color: 0xe6c86e, roughness: 0.2, metalness: 0.92 // Pale champagne-gold phosphor-bronze
+    });
+    const matRuby = new THREE.MeshStandardMaterial({
+      color: 0xe0115f, emissive: 0x550022, roughness: 0.12, metalness: 0.2
+    });
+    const matPointer = new THREE.MeshStandardMaterial({
+      color: 0xef4444, roughness: 0.3, metalness: 0.4
+    });
+    const matBracket = new THREE.MeshStandardMaterial({
+      color: 0x334155, roughness: 0.45, metalness: 0.6
+    });
+
+    // =========================================================================
+    // 4. DEEPLY CONCAVE PERMANENT MAGNET POLES (N & S) + BACK YOKE
+    // =========================================================================
+    function createConcavePole(isNorth) {
+      const shape = new THREE.Shape();
+      // Concave inner arc wrapping 120° (-60° to +60° for S on +X; 120° to 240° for N on -X)
+      const deg = Math.PI / 180;
+      const outerX = isNorth ? -3.75 : 3.75;
+      const halfOuterZ = 1.95;
+
+      if (isNorth) {
+        // Start at top inner tip (120°)
+        const a1 = 120 * deg;
+        const a2 = 240 * deg;
+        shape.moveTo(R_POLE_IN * Math.cos(a1), R_POLE_IN * Math.sin(a1));
+        shape.absarc(0, 0, R_POLE_IN, a1, a2, false);
+        shape.lineTo(outerX, -halfOuterZ);
+        shape.lineTo(outerX, halfOuterZ);
+        shape.closePath();
+      } else {
+        // Start at bottom inner tip (-60°)
+        const a1 = -60 * deg;
+        const a2 = 60 * deg;
+        shape.moveTo(R_POLE_IN * Math.cos(a1), R_POLE_IN * Math.sin(a1));
+        shape.absarc(0, 0, R_POLE_IN, a1, a2, false);
+        shape.lineTo(outerX, halfOuterZ);
+        shape.lineTo(outerX, -halfOuterZ);
+        shape.closePath();
+      }
+
+      const extrudeSettings = {
+        depth: H_POLE,
+        bevelEnabled: true,
+        bevelSegments: 3,
+        steps: 1,
+        bevelSize: 0.05,
+        bevelThickness: 0.05
+      };
+
+      const geo = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+      // Rotate so 2D shape lies in XZ plane and extrudes along Y
+      geo.rotateX(Math.PI / 2);
+      // Center vertically at y = 0
+      geo.translate(0, H_POLE / 2, 0);
+
+      const mesh = new THREE.Mesh(geo, isNorth ? matPoleN : matPoleS);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    const poleN = createConcavePole(true);
+    const poleS = createConcavePole(false);
+    staticGroup.add(poleN, poleS);
+
+    // Add crisp "N" and "S" letter plaques on the front (+Z) faces of the poles
+    function createPoleLetter(letter, xPos, colorHex) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 256, 256);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 180px Cairo, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(letter, 128, 138);
+      const tex = new THREE.CanvasTexture(c);
+      const plane = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.1, 1.1),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true })
+      );
+      plane.position.set(xPos, 0, 2.02);
+      return plane;
+    }
+    staticGroup.add(createPoleLetter('N', -2.95));
+    staticGroup.add(createPoleLetter('S', 2.95));
+
+    // Sleek Horseshoe Back Yoke (positioned low and far back so it never obstructs view)
+    const yokeCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-3.35, -1.65, 0),
+      new THREE.Vector3(-3.35, -2.85, 0),
+      new THREE.Vector3(0, -2.95, 0),
+      new THREE.Vector3(3.35, -2.85, 0),
+      new THREE.Vector3(3.35, -1.65, 0)
+    ]);
+    const yokeGeo = new THREE.TubeGeometry(yokeCurve, 40, 0.24, 12, false);
+    const yokeMesh = new THREE.Mesh(yokeGeo, matYoke);
+    yokeMesh.receiveShadow = true;
+    staticGroup.add(yokeMesh);
+
+    // =========================================================================
+    // 5. STATIONARY SOFT IRON CYLINDER (NO SHAFT PIERCING TOP OR BOTTOM!)
+    // =========================================================================
+    const coreGeo = new THREE.CylinderGeometry(R_CORE, R_CORE, H_CORE, 64);
+    const coreMesh = new THREE.Mesh(coreGeo, matCore);
+    coreMesh.castShadow = true;
+    coreMesh.receiveShadow = true;
+    staticGroup.add(coreMesh);
+
+    // Mechanical rear support post strictly along -Z (never collides with ±45° coil!)
+    const rearColumn = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 5.6, 20), matBracket);
+    rearColumn.position.set(0, -0.15, -2.85);
+    staticGroup.add(rearColumn);
+
+    const coreRearPost = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.65, 16), matBracket);
+    coreRearPost.rotation.x = Math.PI / 2;
+    coreRearPost.position.set(0, 0, -2.02); // Connects rear wall of cylinder (z=-1.25) to rear column (z=-2.85)
+    staticGroup.add(coreRearPost);
+
+    // Upper & Lower non-magnetic jewel-bearing support arms from rear column
+    const upperArm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 3.0), matBracket);
+    upperArm.position.set(0, 2.55, -1.42);
+    staticGroup.add(upperArm);
+
+    const lowerArm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 3.0), matBracket);
+    lowerArm.position.set(0, -2.55, -1.42);
+    staticGroup.add(lowerArm);
+
+    // =========================================================================
+    // 6. NON-TOUCHING RECTANGULAR ALUMINUM FRAME (STRICTLY VERTICAL IN XY)
+    // =========================================================================
+    function createAluminumFrame() {
+      const group = new THREE.Group();
+      const outerShape = new THREE.Shape();
+      const rOut = 0.14;
+      const w = FRAME_OUT_X;
+      const h = FRAME_OUT_Y;
+
+      outerShape.moveTo(-w + rOut, -h);
+      outerShape.lineTo(w - rOut, -h);
+      outerShape.quadraticCurveTo(w, -h, w, -h + rOut);
+      outerShape.lineTo(w, h - rOut);
+      outerShape.quadraticCurveTo(w, h, w - rOut, h);
+      outerShape.lineTo(-w + rOut, h);
+      outerShape.quadraticCurveTo(-w, h, -w, h - rOut);
+      outerShape.lineTo(-w, -h + rOut);
+      outerShape.quadraticCurveTo(-w, -h, -w + rOut, -h);
+
+      // Inner cutout leaving clear 0.23 air gap all around the stationary cylinder
+      const hole = new THREE.Path();
+      const rIn = 0.08;
+      const wi = FRAME_IN_X;
+      const hi = FRAME_IN_Y;
+      hole.moveTo(-wi + rIn, -hi);
+      hole.lineTo(wi - rIn, -hi);
+      hole.quadraticCurveTo(wi, -hi, wi, -hi + rIn);
+      hole.lineTo(wi, hi - rIn);
+      hole.quadraticCurveTo(wi, hi, wi - rIn, hi);
+      hole.lineTo(-wi + rIn, hi);
+      hole.quadraticCurveTo(-wi, hi, -wi, hi - rIn);
+      hole.lineTo(-wi, -hi + rIn);
+      hole.quadraticCurveTo(-wi, -hi, -wi + rIn, -hi);
+      outerShape.holes.push(hole);
+
+      const frameGeo = new THREE.ExtrudeGeometry(outerShape, {
+        depth: FRAME_DEPTH,
+        bevelEnabled: false
+      });
+      frameGeo.translate(0, 0, -FRAME_DEPTH / 2);
+      const frameMesh = new THREE.Mesh(frameGeo, matAluminum);
+      frameMesh.castShadow = true;
+      group.add(frameMesh);
+
+      // Front and Back thin aluminum flanges so frame is unmistakably visible
+      const flangeShape = outerShape.clone();
+      const flangeGeo = new THREE.ExtrudeGeometry(flangeShape, {
+        depth: 0.04,
+        bevelEnabled: false
+      });
+      const frontFlange = new THREE.Mesh(flangeGeo, matAluminum);
+      frontFlange.position.z = FRAME_DEPTH / 2;
+      const backFlange = new THREE.Mesh(flangeGeo, matAluminum);
+      backFlange.position.z = -FRAME_DEPTH / 2 - 0.04;
+      group.add(frontFlange, backFlange);
+
+      return group;
+    }
+    coilGroup.add(createAluminumFrame());
+
+    // =========================================================================
+    // 7. CONTINUOUS CLOSED RECTANGULAR COPPER COIL (ALL 4 SIDES UNBROKEN)
+    // =========================================================================
+    function createContinuousCopperCoil() {
+      const group = new THREE.Group();
+      const numTurns = 9;
+      const wireRadius = 0.025;
+      const zSpan = FRAME_DEPTH - 0.08;
+
+      // Closed rounded-rectangle path wrapping strictly around the vertical perimeter
+      const wx = FRAME_OUT_X + 0.022;
+      const wy = FRAME_OUT_Y + 0.022;
+      const r = 0.14;
+
+      const pts2D = [];
+      const segs = 6;
+      // Helper to add quarter-circle corner
+      function addCorner(cx, cy, startAng, endAng) {
+        for (let i = 0; i <= segs; i++) {
+          const a = startAng + (endAng - startAng) * (i / segs);
+          pts2D.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+        }
+      }
+      addCorner(wx - r, wy - r, 0, Math.PI / 2);             // Top-Right
+      addCorner(-wx + r, wy - r, Math.PI / 2, Math.PI);      // Top-Left
+      addCorner(-wx + r, -wy + r, Math.PI, 1.5 * Math.PI);   // Bottom-Left
+      addCorner(wx - r, -wy + r, 1.5 * Math.PI, 2 * Math.PI);// Bottom-Right
+
+      for (let t = 0; t < numTurns; t++) {
+        const z = -zSpan / 2 + (t / (numTurns - 1)) * zSpan;
+        const pts3D = pts2D.map(p => new THREE.Vector3(p[0], p[1], z));
+        const curve = new THREE.CatmullRomCurve3(pts3D, true, 'catmullrom', 0.1);
+        const tubeGeo = new THREE.TubeGeometry(curve, 96, wireRadius, 8, true);
+        const wireMesh = new THREE.Mesh(tubeGeo, matCopper);
+        wireMesh.castShadow = true;
+        group.add(wireMesh);
+      }
+      return group;
+    }
+    coilGroup.add(createContinuousCopperCoil());
+
+    // =========================================================================
+    // 8. PIVOT SHAFTS (OUTER ONLY — NEVER TOUCHING IRON CORE) & RUBY BEARINGS
+    // =========================================================================
+    // Upper pivot: starts at y = FRAME_OUT_Y (+1.72) and goes UPWARD to +2.50
+    const upperPivot = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.78, 20), matBrass);
+    upperPivot.position.set(0, FRAME_OUT_Y + 0.39, 0);
+    coilGroup.add(upperPivot);
+
+    // Lower pivot: starts at y = -FRAME_OUT_Y (-1.72) and goes DOWNWARD to -2.50
+    const lowerPivot = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.78, 20), matBrass);
+    lowerPivot.position.set(0, -FRAME_OUT_Y - 0.39, 0);
+    coilGroup.add(lowerPivot);
+
+    // Ruby Jewel Bearings (mounted on the stationary upper & lower arms)
+    const upperJewel = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.09, 24), matRuby);
+    upperJewel.position.set(0, 2.47, 0);
+    staticGroup.add(upperJewel);
+
+    const lowerJewel = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.09, 24), matRuby);
+    lowerJewel.position.set(0, -2.47, 0);
+    staticGroup.add(lowerJewel);
+
+    // =========================================================================
+    // 9. DYNAMIC COUNTER-WOUND PHOSPHOR-BRONZE HAIRSPRINGS + TERMINAL POSTS
+    // =========================================================================
+    const SPRING_TURNS = 3.5;
+    const SPRING_R_IN = 0.08;
+    const SPRING_R_OUT = 0.62;
+    const SPRING_SEGS = 120;
+
+    function buildSpiralCurve(yPos, direction, currentPhi) {
+      // direction = +1 (clockwise outward) or -1 (counterclockwise outward)
+      const pts = [];
+      const totalAngle = SPRING_TURNS * Math.PI * 2;
+      const outerFixedAngle = direction > 0 ? -Math.PI / 4 : -3 * Math.PI / 4;
+
+      for (let i = 0; i <= SPRING_SEGS; i++) {
+        const u = i / SPRING_SEGS; // 0 = inner pivot, 1 = outer fixed post
+        const r = SPRING_R_IN + (SPRING_R_OUT - SPRING_R_IN) * u;
+        // Inner end rotates by -currentPhi with the pivot; outer end stays anchored!
+        const twistOffset = -(1 - u) * currentPhi;
+        const theta = outerFixedAngle - direction * (1 - u) * totalAngle + twistOffset;
+        pts.push(new THREE.Vector3(r * Math.cos(theta), yPos, r * Math.sin(theta)));
+      }
+      return new THREE.CatmullRomCurve3(pts);
+    }
+
+    let upperSpringMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(buildSpiralCurve(Y_UPPER_SPRING, 1, 0), 100, 0.018, 6, false),
+      matSpring
+    );
+    let lowerSpringMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(buildSpiralCurve(Y_LOWER_SPRING, -1, 0), 100, 0.018, 6, false),
+      matSpring
+    );
+    staticGroup.add(upperSpringMesh, lowerSpringMesh);
+
+    // Fixed Brass Binding / Terminal Posts for both springs
+    function createTerminalPost(x, y, z) {
+      const g = new THREE.Group();
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.32, 16), matBrass);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 16), matBrass);
+      cap.position.y = 0.16;
+      g.add(post, cap);
+      g.position.set(x, y, z);
+      return g;
+    }
+    const upPostAngle = -Math.PI / 4;
+    const loPostAngle = -3 * Math.PI / 4;
+    staticGroup.add(createTerminalPost(SPRING_R_OUT * Math.cos(upPostAngle), Y_UPPER_SPRING, SPRING_R_OUT * Math.sin(upPostAngle)));
+    staticGroup.add(createTerminalPost(SPRING_R_OUT * Math.cos(loPostAngle), Y_LOWER_SPRING, SPRING_R_OUT * Math.sin(loPostAngle)));
+
+    function updateHairsprings(phiRad) {
+      upperSpringMesh.geometry.dispose();
+      upperSpringMesh.geometry = new THREE.TubeGeometry(buildSpiralCurve(Y_UPPER_SPRING, 1, phiRad), 96, 0.018, 6, false);
+      lowerSpringMesh.geometry.dispose();
+      lowerSpringMesh.geometry = new THREE.TubeGeometry(buildSpiralCurve(Y_LOWER_SPRING, -1, phiRad), 96, 0.018, 6, false);
+    }
+
+    // =========================================================================
+    // 10. POINTER NEEDLE & UNIFORM CENTER-ZERO GRADUATED SCALE
+    // =========================================================================
+    const pointerGroup = new THREE.Group();
+    pointerGroup.position.set(0, Y_POINTER, 0);
+
+    // Pointer hub
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 20), matPointer);
+    pointerGroup.add(hub);
+
+    // Long sharp needle extending strictly toward -Z
+    const needleGeo = new THREE.ConeGeometry(0.032, 4.18, 8);
+    needleGeo.rotateX(-Math.PI / 2); // Tip points toward -Z
+    const needle = new THREE.Mesh(needleGeo, matPointer);
+    needle.position.set(0, 0, -2.09);
+    pointerGroup.add(needle);
+
+    // Small rear counterweight tail extending toward +Z
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.03, 0.65), matPointer);
+    tail.position.set(0, 0, 0.36);
+    pointerGroup.add(tail);
+
+    coilGroup.add(pointerGroup);
+
+    // Curved Graduated Scale Arc centered strictly on Y-axis on the -Z side
+    function createGraduatedScale() {
+      const arcSpanRad = 104 * (Math.PI / 180); // ±52° (ticks cover ±45° for ±30 μA)
+      const scaleW = 0.95;
+      const rIn = R_SCALE - scaleW / 2;
+      const rOut = R_SCALE + scaleW / 2;
+
+      // High-res CanvasTexture for crisp graduations
+      const cw = 2048;
+      const ch = 400;
+      const canvas = document.createElement('canvas');
+      canvas.width = cw;
+      canvas.height = ch;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Subtle border
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, cw - 8, ch - 8);
+
+      // Map angle in [-52°, +52°] to x in [0, cw]
+      // Note: -45° is -30 μA (LEFT, -X), +45° is +30 μA (RIGHT, +X)
+      function degToX(deg) {
+        return ((deg + 52) / 104) * cw;
+      }
+
+      // Draw baseline arc
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(degToX(-45), 245);
+      ctx.lineTo(degToX(45), 245);
+      ctx.stroke();
+
+      // Draw ticks from -30 to +30 μA (each 1 μA = 1.5°)
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let val = -30; val <= 30; val++) {
+        const deg = val * 1.5;
+        const x = degToX(deg);
+        const isMajor = val % 10 === 0;
+        const isMed = val % 5 === 0;
+        const tickH = isMajor ? 85 : isMed ? 55 : 32;
+
+        ctx.strokeStyle = val === 0 ? '#dc2626' : '#0f172a';
+        ctx.lineWidth = isMajor ? 6 : isMed ? 4 : 2.5;
+        ctx.beginPath();
+        ctx.moveTo(x, 245);
+        ctx.lineTo(x, 245 - tickH);
+        ctx.stroke();
+
+        if (isMajor) {
+          ctx.fillStyle = val === 0 ? '#dc2626' : '#0f172a';
+          ctx.font = 'bold 58px Cairo, sans-serif';
+          const lbl = val > 0 ? `+${val}` : `${val}`;
+          ctx.fillText(lbl, x, 105);
+        }
+      }
+
+      // "G" and "μA" labels
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 68px Cairo, sans-serif';
+      ctx.fillText('G', cw / 2, 325);
+      ctx.font = 'bold 46px Cairo, sans-serif';
+      ctx.fillStyle = '#475569';
+      ctx.fillText('μA', degToX(37), 325);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+      // Build flat curved ring segment geometry in XZ plane on -Z side
+      const segs = 64;
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs; // 0 = -52° (-X), 1 = +52° (+X)
+        const angle = -arcSpanRad / 2 + u * arcSpanRad;
+        // On -Z side: x = R * sin(angle), z = -R * cos(angle)
+        const sinA = Math.sin(angle);
+        const cosA = Math.cos(angle);
+
+        positions.push(rIn * sinA, 0, -rIn * cosA);
+        uvs.push(u, 0);
+
+        positions.push(rOut * sinA, 0, -rOut * cosA);
+        uvs.push(u, 1);
+
+        if (i < segs) {
+          const a = i * 2;
+          const b = a + 1;
+          const c = a + 2;
+          const d = a + 3;
+          indices.push(a, b, d, a, d, c);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+
+      const scaleMat = new THREE.MeshStandardMaterial({
+        map: tex,
+        roughness: 0.65,
+        metalness: 0.05,
+        side: THREE.DoubleSide
+      });
+      const scaleMesh = new THREE.Mesh(geo, scaleMat);
+      scaleMesh.position.y = Y_POINTER - 0.08;
+      scaleMesh.receiveShadow = true;
+      return scaleMesh;
+    }
+    staticGroup.add(createGraduatedScale());
+
+    // =========================================================================
+    // 11. RADIAL MAGNETIC FIELD LINES (AIR GAP + INTERNAL X-RAY)
+    // =========================================================================
+    const fluxGroup = new THREE.Group();
+    const internalFluxGroup = new THREE.Group();
+    staticGroup.add(fluxGroup, internalFluxGroup);
+
+    const matFlux = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.35, roughness: 0.3
+    });
+
+    function createRadialArrow(angleRad, yPos, inward) {
+      const rStart = inward ? R_POLE_IN - 0.06 : R_CORE + 0.06;
+      const rEnd = inward ? R_CORE + 0.08 : R_POLE_IN - 0.08;
+      const dir = new THREE.Vector3(Math.cos(angleRad), 0, Math.sin(angleRad));
+      if (inward) dir.negate();
+
+      const origin = new THREE.Vector3(rStart * Math.cos(angleRad), yPos, rStart * Math.sin(angleRad));
+      const len = Math.abs(rEnd - rStart);
+      const arrow = new THREE.ArrowHelper(dir, origin, len, 0xf59e0b, 0.2, 0.11);
+      return arrow;
+    }
+
+    const degToRad = Math.PI / 180;
+    const fluxHeights = [-0.95, 0, 0.95];
+    const anglesN = [135, 157.5, 180, 202.5, 225];
+    const anglesS = [-45, -22.5, 0, 22.5, 45];
+
+    fluxHeights.forEach(y => {
+      anglesN.forEach(a => fluxGroup.add(createRadialArrow(a * degToRad, y, true)));
+      anglesS.forEach(a => fluxGroup.add(createRadialArrow(a * degToRad, y, false)));
+    });
+
+    // Subtle internal flux lines inside iron core (visible in X-Ray mode)
+    const internalMat = new THREE.LineDashedMaterial({ color: 0xfbbf24, dashSize: 0.15, gapSize: 0.1 });
+    [-0.95, 0, 0.95].forEach(y => {
+      [-35, -18, 0, 18, 35].forEach(deg => {
+        const rad = deg * degToRad;
+        const p1 = new THREE.Vector3(-R_CORE * Math.cos(rad), y, R_CORE * Math.sin(rad));
+        const pMid = new THREE.Vector3(0, y, R_CORE * 0.45 * Math.sin(rad));
+        const p2 = new THREE.Vector3(R_CORE * Math.cos(rad), y, R_CORE * Math.sin(rad));
+        const curve = new THREE.QuadraticBezierCurve3(p1, pMid, p2);
+        const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(24));
+        const line = new THREE.Line(geo, internalMat);
+        line.computeLineDistances();
+        internalFluxGroup.add(line);
+      });
+    });
+    internalFluxGroup.visible = false;
+
+    // =========================================================================
+    // 12. CURRENT FLOW PARTICLES & MAGNETIC FORCE VECTORS (F1, F2)
+    // =========================================================================
+    const currentForceGroup = new THREE.Group();
+    coilGroup.add(currentForceGroup);
+
+    // Current particles traveling around the closed rectangular loop
+    const particleCount = 16;
+    const currentParticles = [];
+    const particleGeo = new THREE.SphereGeometry(0.055, 10, 10);
+    const particleMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+    // Closed rectangular path for current particles
+    const loopPts = [
+      new THREE.Vector3(-FRAME_OUT_X - 0.04, -FRAME_OUT_Y - 0.04, 0),
+      new THREE.Vector3(-FRAME_OUT_X - 0.04, FRAME_OUT_Y + 0.04, 0),
+      new THREE.Vector3(FRAME_OUT_X + 0.04, FRAME_OUT_Y + 0.04, 0),
+      new THREE.Vector3(FRAME_OUT_X + 0.04, -FRAME_OUT_Y - 0.04, 0)
+    ];
+    const currentPath = new THREE.CatmullRomCurve3(loopPts, true, 'catmullrom', 0.05);
+
+    for (let i = 0; i < particleCount; i++) {
+      const m = new THREE.Mesh(particleGeo, particleMat);
+      m.userData.u = i / particleCount;
+      currentParticles.push(m);
+      currentForceGroup.add(m);
+    }
+
+    // 3D Force Vector Arrows (F1 on left leg, F2 on right leg) tangent to rotation circle
+    const forceLeft = new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-FRAME_OUT_X - 0.06, 0, 0), 0.01, 0xf43f5e, 0.28, 0.16);
+    const forceRight = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(FRAME_OUT_X + 0.06, 0, 0), 0.01, 0xf43f5e, 0.28, 0.16);
+    currentForceGroup.add(forceLeft, forceRight);
+
+    // =========================================================================
+    // 13. 3D CURVED TORQUE ARROWS AROUND UPPER PIVOT (τ_d BLUE, τ_r GREEN)
+    // =========================================================================
+    const torqueGroup = new THREE.Group();
+    staticGroup.add(torqueGroup);
+
+    let tdArcMesh = null;
+    let trArcMesh = null;
+
+    function createTorqueArc(radius, yPos, startAng, sweepAng, colorHex) {
+      if (Math.abs(sweepAng) < 0.05) return null;
+      const g = new THREE.Group();
+      const segs = 28;
+      const pts = [];
+      for (let i = 0; i <= segs; i++) {
+        const a = startAng + sweepAng * (i / segs);
+        pts.push(new THREE.Vector3(radius * Math.cos(a), yPos, radius * Math.sin(a)));
+      }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.032, 8, false), mat);
+      g.add(tube);
+
+      // Arrowhead cone at the tip
+      const tipPos = pts[pts.length - 1];
+      const prevPos = pts[pts.length - 2];
+      const dir = new THREE.Vector3().subVectors(tipPos, prevPos).normalize();
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.22, 12), mat);
+      cone.position.copy(tipPos);
+      cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      g.add(cone);
+      return g;
+    }
+
+    function updateTorqueArrows(tdNorm, trNorm) {
+      if (tdArcMesh) { torqueGroup.remove(tdArcMesh); tdArcMesh = null; }
+      if (trArcMesh) { torqueGroup.remove(trArcMesh); trArcMesh = null; }
+
+      const maxSweep = 1.65;
+      // Magnetic deflecting torque (Blue): clockwise (+sweep in XZ when viewed from +Y) for I > 0
+      if (Math.abs(tdNorm) > 0.02) {
+        tdArcMesh = createTorqueArc(0.92, Y_UPPER_SPRING + 0.14, Math.PI * 0.25, tdNorm * maxSweep, 0x38bdf8);
+        if (tdArcMesh) torqueGroup.add(tdArcMesh);
+      }
+      // Spring restoring torque (Green): opposite direction to td
+      if (Math.abs(trNorm) > 0.02) {
+        trArcMesh = createTorqueArc(1.12, Y_UPPER_SPRING + 0.14, Math.PI * 1.25, -trNorm * maxSweep, 0x10b981);
+        if (trArcMesh) torqueGroup.add(trArcMesh);
+      }
+    }
+
+    // =========================================================================
+    // 14. 3D HTML OVERLAY CALLOUT LABELS
+    // =========================================================================
+    const labelsLayer = document.getElementById('labels-layer');
+    const calloutDefs = [
+      { text: 'قطب شمالي مقعر (N)', pos: new THREE.Vector3(-2.9, 1.8, 0.5) },
+      { text: 'قطب جنوبي مقعر (S)', pos: new THREE.Vector3(2.9, 1.8, 0.5) },
+      { text: 'أسطوانة حديد مطاوع ثابتة', pos: new THREE.Vector3(0, 0.2, 1.3) },
+      { text: 'إطار ألومنيوم غير ملامس', pos: new THREE.Vector3(-1.55, 1.75, 0.35) },
+      { text: 'ملف نحاسي معزول مغلق', pos: new THREE.Vector3(1.65, -0.5, 0.3) },
+      { text: 'فجوة هوائية (عدم تلامس)', pos: new THREE.Vector3(-1.36, -1.45, 0.4) },
+      { text: 'ملفان زنبركيان متعاكسا اللف', pos: new THREE.Vector3(0.65, Y_UPPER_SPRING + 0.1, 0.3) },
+      { text: 'حامل عقيقي علوي', pos: new THREE.Vector3(0, 2.65, 0) },
+      { text: 'مؤشر خفيف وتدريج منتظم', pos: new THREE.Vector3(0, Y_POINTER + 0.35, -3.7) }
+    ];
+
+    const calloutElements = calloutDefs.map(def => {
+      const el = document.createElement('div');
+      el.className = 'callout-label';
+      el.textContent = def.text;
+      el.style.display = 'none';
+      labelsLayer.appendChild(el);
+      return { el, pos: def.pos };
+    });
+
+    let showLabels = false;
+    function updateLabels() {
+      if (!showLabels) return;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      calloutElements.forEach(item => {
+        const v = item.pos.clone().project(camera);
+        if (v.z > 1) {
+          item.el.style.opacity = '0';
+        } else {
+          item.el.style.opacity = '1';
+          item.el.style.left = `${(v.x * 0.5 + 0.5) * w}px`;
+          item.el.style.top = `${(-v.y * 0.5 + 0.5) * h}px`;
+        }
+      });
+    }
+
+    // =========================================================================
+    // 15. REALISTIC DAMPED HARMONIC PHYSICS ENGINE
+    // =========================================================================
+    const physics = {
+      current: 0,       // I in μA [-30, +30]
+      phi: 0,           // Deflection angle in radians [-π/4, +π/4]
+      omega: 0,         // Angular velocity dφ/dt
+      J: 1.0,           // Moment of inertia
+      k: 16.0,          // Torsional spring constant
+      cDamped: 6.8,     // Near-critical damping (Aluminum eddy currents ON)
+      cUndamped: 0.75,  // Low damping (Aluminum damping OFF -> oscillates!)
+      dampingEnabled: true
+    };
+
+    // UI Elements
+    const slider = document.getElementById('current-slider');
+    const badgeCurr = document.getElementById('current-value-badge');
+    const compactReadout = document.getElementById('compact-readout');
+    const telPhi = document.getElementById('tel-phi');
+    const telReading = document.getElementById('tel-reading');
+    const telTd = document.getElementById('tel-td');
+    const telTr = document.getElementById('tel-tr');
+    const barTd = document.getElementById('bar-td');
+    const barTr = document.getElementById('bar-tr');
+    const eqBadge = document.getElementById('eq-status-badge');
+
+    function setTargetCurrent(val) {
+      physics.current = parseFloat(val);
+      slider.value = physics.current;
+      const sign = physics.current > 0 ? '+' : '';
+      badgeCurr.textContent = `${sign}${physics.current.toFixed(1)} μA`;
+    }
+
+    slider.addEventListener('input', e => setTargetCurrent(e.target.value));
+    document.querySelectorAll('.preset-curr').forEach(btn => {
+      btn.addEventListener('click', () => setTargetCurrent(btn.dataset.current));
+    });
+
+    // =========================================================================
+    // 16. SMOOTH CAMERA PRESETS & INTERACTIVE CONTROLS
+    // =========================================================================
+    const camPresets = {
+      iso:    { pos: new THREE.Vector3(5.6, 4.4, 7.6),   target: new THREE.Vector3(0, 0.4, -0.4) },
+      top:    { pos: new THREE.Vector3(0, 9.8, 0.05),    target: new THREE.Vector3(0, 0, -0.6) },
+      gap:    { pos: new THREE.Vector3(-2.3, 0.8, 3.8),  target: new THREE.Vector3(-1.3, 0.1, 0) },
+      spring: { pos: new THREE.Vector3(2.2, 3.2, 2.4),   target: new THREE.Vector3(0, 2.15, -0.1) }
+    };
+
+    let camAnim = null;
+    function moveCameraTo(key) {
+      const p = camPresets[key];
+      if (!p) return;
+      camAnim = {
+        startPos: camera.position.clone(),
+        endPos: p.pos.clone(),
+        startTarget: controls.target.clone(),
+        endTarget: p.target.clone(),
+        t: 0
+      };
+      document.querySelectorAll('.cam-btn').forEach(b => {
+        const active = b.dataset.cam === key;
+        b.classList.toggle('bg-blue-600', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('bg-slate-700/80', !active);
+      });
+    }
+
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      btn.addEventListener('click', () => moveCameraTo(btn.dataset.cam));
+    });
+
+    // Visual Toggles
+    document.getElementById('chk-flux').addEventListener('change', e => {
+      fluxGroup.visible = e.target.checked;
+    });
+    document.getElementById('chk-current-force').addEventListener('change', e => {
+      currentForceGroup.visible = e.target.checked;
+    });
+    document.getElementById('chk-torques').addEventListener('change', e => {
+      torqueGroup.visible = e.target.checked;
+    });
+    document.getElementById('chk-damping').addEventListener('change', e => {
+      physics.dampingEnabled = e.target.checked;
+    });
+    document.getElementById('chk-xray').addEventListener('change', e => {
+      const xray = e.target.checked;
+      matPoleN.opacity = xray ? 0.32 : 1.0;
+      matPoleS.opacity = xray ? 0.32 : 1.0;
+      matCore.opacity = xray ? 0.35 : 1.0;
+      matYoke.opacity = xray ? 0.25 : 1.0;
+      internalFluxGroup.visible = xray;
+    });
+    document.getElementById('chk-labels').addEventListener('change', e => {
+      showLabels = e.target.checked;
+      calloutElements.forEach(item => {
+        item.el.style.display = showLabels ? 'block' : 'none';
+      });
+    });
+
+    // Collapsible Panel
+    const panel = document.getElementById('control-panel');
+    const compactBadge = document.getElementById('compact-badge');
+    const toggleText = document.getElementById('toggle-panel-text');
+    let panelOpen = true;
+    document.getElementById('btn-toggle-panel').addEventListener('click', () => {
+      panelOpen = !panelOpen;
+      panel.style.transform = panelOpen ? 'translateX(0)' : 'translateX(105%)';
+      compactBadge.classList.toggle('hidden', panelOpen);
+      toggleText.textContent = panelOpen ? 'إخفاء اللوحة' : 'إظهار اللوحة';
+    });
+
+    // Theme Toggle (White for Notes / Dark Studio for Teaching)
+    let isLightTheme = false;
+    const btnTheme = document.getElementById('btn-theme');
+    btnTheme.addEventListener('click', () => {
+      isLightTheme = !isLightTheme;
+      document.body.classList.toggle('theme-light', isLightTheme);
+      document.body.classList.toggle('theme-dark', !isLightTheme);
+      scene.background = new THREE.Color(isLightTheme ? 0xf8fafc : 0x0f172a);
+      floorMat.opacity = isLightTheme ? 0.12 : 0.25;
+      btnTheme.textContent = isLightTheme ? '🌙 خلفية داكنة (للشرح)' : '☀️ خلفية بيضاء (للمذكرات)';
+    });
+
+    // High-Res PNG Screenshot Capture
+    const toast = document.getElementById('toast');
+    function capturePNG() {
+      try {
+        renderer.render(scene, camera);
+        const dataURL = renderer.domElement.toDataURL('image/png');
+        const link = document.createElement('a');
+        link.download = `galvanometer_3d_${Date.now()}.png`;
+        link.href = dataURL;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        toast.classList.remove('opacity-0');
+        setTimeout(() => toast.classList.add('opacity-0'), 2400);
+      } catch (err) {
+        console.error('Screenshot failed:', err);
+      }
+    }
+    document.getElementById('btn-screenshot').addEventListener('click', capturePNG);
+    document.getElementById('btn-screenshot-quick').addEventListener('click', capturePNG);
+
+    // Responsive Resize
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 17. MAIN 60FPS ANIMATION & PHYSICS LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      // 1. Rotational Dynamics: J * d²φ/dt² + c * dφ/dt + k * φ = τ_d(I)
+      // At equilibrium: k * φ_eq = τ_d  =>  τ_d = k * (I / 30) * MAX_PHI_RAD
+      const tauD = physics.k * (physics.current / 30) * MAX_PHI_RAD;
+      const tauR = physics.k * physics.phi;
+      const c = physics.dampingEnabled ? physics.cDamped : physics.cUndamped;
+      const alpha = (tauD - tauR - c * physics.omega) / physics.J;
+
+      physics.omega += alpha * dt;
+      physics.phi += physics.omega * dt;
+
+      // Apply rotation strictly around Y-axis (-phi moves -Z pointer to +X for I > 0)
+      coilGroup.rotation.y = -physics.phi;
+
+      // 2. Dynamically twist both phosphor-bronze hairsprings
+      updateHairsprings(physics.phi);
+
+      // 3. Animate current particles & magnetic force vectors
+      const iNorm = physics.current / 30; // [-1, +1]
+      const hasCurrent = Math.abs(physics.current) > 0.1;
+      currentParticles.forEach(p => {
+        p.visible = hasCurrent;
+        if (hasCurrent) {
+          p.userData.u = (p.userData.u + dt * 0.45 * iNorm + 1) % 1;
+          p.position.copy(currentPath.getPointAt(p.userData.u));
+        }
+      });
+
+      if (hasCurrent) {
+        const fLen = 0.25 + Math.abs(iNorm) * 1.15;
+        const dirSign = iNorm > 0 ? 1 : -1;
+        forceLeft.visible = true;
+        forceRight.visible = true;
+        forceLeft.setDirection(new THREE.Vector3(0, 0, -dirSign));
+        forceLeft.setLength(fLen, 0.25, 0.14);
+        forceRight.setDirection(new THREE.Vector3(0, 0, dirSign));
+        forceRight.setLength(fLen, 0.25, 0.14);
+      } else {
+        forceLeft.visible = false;
+        forceRight.visible = false;
+      }
+
+      // 4. Update 3D Curved Torque Arrows
+      const maxTau = physics.k * MAX_PHI_RAD;
+      const tdNorm = tauD / maxTau;
+      const trNorm = tauR / maxTau;
+      updateTorqueArrows(tdNorm, trNorm);
+
+      // 5. Update Telemetry UI
+      const phiDeg = physics.phi * (180 / Math.PI);
+      const reading = (physics.phi / MAX_PHI_RAD) * 30;
+      telPhi.textContent = `${phiDeg >= 0 ? '+' : ''}${phiDeg.toFixed(1)}°`;
+      telReading.textContent = `${reading >= 0 ? '+' : ''}${reading.toFixed(1)} μA`;
+      compactReadout.textContent = `I = ${physics.current.toFixed(1)} μA | φ = ${phiDeg.toFixed(1)}°`;
+
+      telTd.textContent = Math.abs(tdNorm * 100).toFixed(0) + '%';
+      telTr.textContent = Math.abs(trNorm * 100).toFixed(0) + '%';
+      barTd.style.width = `${Math.min(100, Math.abs(tdNorm) * 100)}%`;
+      barTr.style.width = `${Math.min(100, Math.abs(trNorm) * 100)}%`;
+
+      if (Math.abs(physics.current) < 0.1 && Math.abs(phiDeg) < 0.2 && Math.abs(physics.omega) < 0.05) {
+        eqBadge.textContent = 'سكون عند الصفر';
+        eqBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-700 text-slate-200';
+      } else if (Math.abs(tauD - tauR) < 0.25 && Math.abs(physics.omega) < 0.08) {
+        eqBadge.textContent = 'اتزان وثبات: τ_d = τ_r';
+        eqBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600/30 text-emerald-300 border border-emerald-500/40';
+      } else {
+        eqBadge.textContent = 'حركة دورانية: τ_d ≠ τ_r';
+        eqBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-600/30 text-amber-300 border border-amber-500/40';
+      }
+
+      // 6. Smooth Camera Transition
+      if (camAnim) {
+        camAnim.t += dt * 2.2;
+        const ease = 1 - Math.pow(1 - Math.min(camAnim.t, 1), 3);
+        camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+        if (camAnim.t >= 1) camAnim = null;
+      }
+
+      controls.update();
+      updateLabels();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      animate(performance.now());
+    };
+  </script>
+</body>
+</html>

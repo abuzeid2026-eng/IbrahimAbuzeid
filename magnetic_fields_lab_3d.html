@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>معمل المجالات المغناطيسية 3D — برادة الحديد والفيض</title>
+
+  <!-- Google Fonts: Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { cairo: ['Cairo', 'Tajawal', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+      user-select: none;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    .panel-scroll::-webkit-scrollbar { width: 5px; }
+    .panel-scroll::-webkit-scrollbar-track { background: transparent; }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 7px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+    .ltr-num {
+      direction: ltr;
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Theme-adaptive UI classes */
+    .theme-dark .ui-panel {
+      background: rgba(15, 23, 42, 0.90);
+      color: #f8fafc;
+      border-color: rgba(148, 163, 184, 0.22);
+    }
+    .theme-dark .ui-card {
+      background: rgba(30, 41, 59, 0.72);
+      border-color: rgba(148, 163, 184, 0.18);
+    }
+    .theme-dark .ui-btn {
+      background: rgba(51, 65, 85, 0.85);
+      color: #f1f5f9;
+    }
+    .theme-dark .ui-btn:hover { background: rgba(71, 85, 105, 0.95); }
+    .theme-dark .ui-float {
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc;
+      border-color: rgba(148, 163, 184, 0.28);
+    }
+
+    .theme-light .ui-panel {
+      background: rgba(255, 255, 255, 0.94);
+      color: #0f172a;
+      border-color: rgba(15, 23, 42, 0.14);
+    }
+    .theme-light .ui-card {
+      background: rgba(241, 245, 249, 0.92);
+      border-color: rgba(15, 23, 42, 0.10);
+    }
+    .theme-light .ui-btn {
+      background: rgba(226, 232, 240, 0.92);
+      color: #0f172a;
+    }
+    .theme-light .ui-btn:hover { background: #cbd5e1; }
+    .theme-light .ui-float {
+      background: rgba(255, 255, 255, 0.93);
+      color: #0f172a;
+      border-color: rgba(15, 23, 42, 0.16);
+    }
+  </style>
+</head>
+<body class="theme-dark bg-slate-950 text-slate-100">
+
+  <!-- 3D WebGL Canvas -->
+  <div id="canvas-container"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full text-sm font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-300 bg-emerald-600 text-white">
+    تم حفظ اللقطة بنجاح!
+  </div>
+
+  <!-- Top-Center Experiment Tab Switcher -->
+  <div class="fixed top-3 left-1/2 -translate-x-1/2 z-30 ui-float p-1 rounded-2xl border shadow-xl backdrop-blur-xl flex items-center gap-1 max-w-[94vw]">
+    <button data-tab="wire" class="exp-tab px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-blue-600 text-white shadow">
+      1. السلك المستقيم
+    </button>
+    <button data-tab="coil" class="exp-tab px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition opacity-80 hover:opacity-100">
+      2. الملف الدائري
+    </button>
+    <button data-tab="solenoid" class="exp-tab px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition opacity-80 hover:opacity-100">
+      3. الملف اللولبي
+    </button>
+  </div>
+
+  <!-- Top-Left Floating Action Toolbar -->
+  <div class="fixed top-16 sm:top-3 left-3 z-30 flex flex-wrap items-center gap-1.5">
+    <button id="btn-toggle-panel" class="ui-float px-3 py-2 rounded-xl font-bold text-xs shadow-lg backdrop-blur-md border transition flex items-center gap-1.5">
+      <span>☰</span>
+      <span id="toggle-panel-text" class="hidden sm:inline">إخفاء اللوحة</span>
+    </button>
+    <button id="btn-theme" class="ui-float px-3 py-2 rounded-xl font-bold text-xs shadow-lg backdrop-blur-md border transition" title="تبديل خلفية المذكرة البيضاء">
+      ☀️ وضع المذكرة
+    </button>
+    <button id="btn-screenshot" class="px-3 py-2 rounded-xl font-bold text-xs shadow-lg backdrop-blur-md bg-emerald-600 text-white hover:bg-emerald-500 transition flex items-center gap-1">
+      <span>📸</span>
+      <span class="hidden md:inline">حفظ PNG</span>
+    </button>
+  </div>
+
+  <!-- Bottom-Left Floating Camera Presets & Compass Hint -->
+  <div class="fixed bottom-3 left-3 z-20 flex flex-col gap-1.5 max-w-[calc(100vw-24px)]">
+    <div class="ui-float px-3 py-1 rounded-xl border text-[11px] font-bold opacity-90 backdrop-blur-md inline-flex items-center gap-1.5 w-fit">
+      <span>🧭</span>
+      <span>اضغط على الورق المقوى لتحريك البوصلة لأي نقطة</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5">
+      <button data-cam="iso" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md bg-blue-600 text-white transition">منظور 3D</button>
+      <button data-cam="top" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md transition">منظور علوي (Top)</button>
+      <button data-cam="side" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md transition">منظور جانبي</button>
+      <button data-cam="reset" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md transition">↺ إعادة ضبط</button>
+    </div>
+  </div>
+
+  <!-- Collapsible Right Control Panel (RTL) -->
+  <aside id="control-panel"
+    class="ui-panel fixed top-0 right-0 h-full w-80 sm:w-[345px] max-w-[92vw] z-20 transition-transform duration-300 ease-in-out flex flex-col backdrop-blur-xl border-l shadow-2xl">
+
+    <!-- Panel Header -->
+    <div class="p-3.5 border-b border-slate-500/20 flex items-center justify-between">
+      <div>
+        <h1 class="text-base font-extrabold leading-tight">معمل المجالات المغناطيسية 3D</h1>
+        <p class="text-[11px] opacity-70">برادة الحديد والفيض — فيزياء الثانوية العامة</p>
+      </div>
+      <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-blue-600/20 text-blue-400 border border-blue-500/30">الفصل 2</span>
+    </div>
+
+    <!-- Scrollable Controls -->
+    <div class="flex-1 overflow-y-auto panel-scroll p-3.5 space-y-3">
+
+      <!-- 1. Iron Filings & Tap Cardboard Controls (Shared) -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-extrabold opacity-85">برادة الحديد والورق المقوى</h2>
+          <span id="align-badge" class="ltr-num px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600/25 text-emerald-400 border border-emerald-500/40">محاذاة: 100%</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-tap" class="py-2 px-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow transition active:scale-95">
+            🔨 طرق الورقة
+          </button>
+          <button id="btn-scatter" class="ui-btn py-2 px-2 rounded-xl text-xs font-extrabold transition active:scale-95">
+            ✨ بعثرة البرادة
+          </button>
+        </div>
+
+        <label class="flex items-center justify-between cursor-pointer text-xs font-bold pt-1">
+          <span>محاذاة تلقائية فورية مع تغيير التيار</span>
+          <input id="chk-auto-align" type="checkbox" checked class="w-4 h-4 accent-blue-500" />
+        </label>
+      </section>
+
+      <!-- 2. Live Physics Telemetry & Formula Card -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold opacity-80">القانون الفيزيائي</span>
+          <span id="rule-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-600/25 text-sky-300 border border-sky-500/40">عكس عقارب الساعة</span>
+        </div>
+
+        <div id="formula-box" class="text-xs font-extrabold ltr-num text-center py-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15 text-emerald-400">
+          B = (μ · I) / (2π · d)
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-center">
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div id="lbl-b-main" class="text-[10px] opacity-75">كثافة الفيض عند البوصلة</div>
+            <div id="val-b-main" class="text-sm font-extrabold text-emerald-400 ltr-num">10.0 μT</div>
+          </div>
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[10px] opacity-75">بُعد البوصلة عن المركز</div>
+            <div id="val-comp-d" class="text-sm font-extrabold text-amber-400 ltr-num">10.0 cm</div>
+          </div>
+        </div>
+
+        <p id="takeaway-text" class="text-[11px] leading-relaxed opacity-85 pt-1 border-t border-slate-500/20">
+          تتزاحم الدوائر بالقرب من السلك وتتقارب أكثر كلما زادت شدة التيار (I).
+        </p>
+      </section>
+
+      <!-- 3. Experiment-Specific Parameters -->
+      <section class="ui-card p-3 rounded-2xl border space-y-3">
+        <h2 class="text-xs font-extrabold opacity-85">متغيرات التجربة</h2>
+
+        <!-- Shared Current I -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center text-xs font-bold">
+            <span>شدة التيار الكهربي (<span class="ltr-num">I</span>)</span>
+            <span id="val-i" class="ltr-num px-2 py-0.5 rounded bg-rose-600 text-white font-extrabold">5.0 A</span>
+          </div>
+          <input id="sl-i" type="range" min="0" max="10" step="0.5" value="5" class="w-full bg-rose-500/40" />
+          <button id="btn-rev-i" class="ui-btn w-full py-1.5 rounded-xl text-xs font-extrabold transition">
+            ⇄ عكس اتجاه التيار (<span id="lbl-i-dir">لأعلى ⬆️</span>)
+          </button>
+        </div>
+
+        <!-- TAB 1 ONLY: Distance d slider -->
+        <div id="ctrl-wire" class="space-y-1.5 pt-2 border-t border-slate-500/20">
+          <div class="flex justify-between items-center text-xs font-bold">
+            <span>بُعد البوصلة عن السلك (<span class="ltr-num">d</span>)</span>
+            <span id="val-d" class="ltr-num text-amber-400">10 cm</span>
+          </div>
+          <input id="sl-d" type="range" min="3" max="22" step="1" value="10" class="w-full bg-amber-500/40" />
+        </div>
+
+        <!-- TAB 2 ONLY: Circular Coil N, r, Iron Core, Short Magnet -->
+        <div id="ctrl-coil" class="hidden space-y-2.5 pt-2 border-t border-slate-500/20">
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-bold">
+              <span>عدد اللفات (<span class="ltr-num">N</span>)</span>
+              <span id="val-coil-n" class="ltr-num text-sky-400">4 لفات</span>
+            </div>
+            <input id="sl-coil-n" type="range" min="1" max="10" step="1" value="4" class="w-full bg-sky-500/40" />
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-bold">
+              <span>نصف قطر الملف (<span class="ltr-num">r</span>)</span>
+              <span id="val-coil-r" class="ltr-num text-purple-400">10 cm</span>
+            </div>
+            <input id="sl-coil-r" type="range" min="6" max="16" step="1" value="10" class="w-full bg-purple-500/40" />
+          </div>
+          <label class="flex items-center justify-between cursor-pointer text-xs font-bold pt-1">
+            <span>إدخال قلب من الحديد المطاوع (μ)</span>
+            <input id="chk-coil-core" type="checkbox" class="w-4 h-4 accent-amber-500" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer text-xs font-bold">
+            <span>مقارنة بمغناطيس قرصي قصير</span>
+            <input id="chk-coil-mag" type="checkbox" class="w-4 h-4 accent-rose-500" />
+          </label>
+        </div>
+
+        <!-- TAB 3 ONLY: Solenoid N, L, Iron Core, Bar Magnet -->
+        <div id="ctrl-solenoid" class="hidden space-y-2.5 pt-2 border-t border-slate-500/20">
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-bold">
+              <span>عدد اللفات (<span class="ltr-num">N</span>)</span>
+              <span id="val-sol-n" class="ltr-num text-sky-400">8 لفات</span>
+            </div>
+            <input id="sl-sol-n" type="range" min="4" max="14" step="1" value="8" class="w-full bg-sky-500/40" />
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-bold">
+              <span>طول الملف (<span class="ltr-num">L</span>)</span>
+              <span id="val-sol-l" class="ltr-num text-purple-400">24 cm</span>
+            </div>
+            <input id="sl-sol-l" type="range" min="14" max="36" step="2" value="24" class="w-full bg-purple-500/40" />
+          </div>
+          <label class="flex items-center justify-between cursor-pointer text-xs font-bold pt-1">
+            <span>إدخال أسطوانة حديد مطاوع (μ)</span>
+            <input id="chk-sol-core" type="checkbox" class="w-4 h-4 accent-amber-500" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer text-xs font-bold">
+            <span>مقارنة بقضيب مغناطيسي</span>
+            <input id="chk-sol-mag" type="checkbox" class="w-4 h-4 accent-rose-500" />
+          </label>
+        </div>
+      </section>
+
+      <!-- 4. Visual Layers Toggles -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2">
+        <h2 class="text-xs font-extrabold opacity-85">طبقات العرض التوضيحية</h2>
+
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+          <span>برادة الحديد (3,200 حبيبة)</span>
+          <input id="chk-filings" type="checkbox" checked class="w-4 h-4 accent-amber-500" />
+        </label>
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+          <span>خطوط الفيض 3D والأسهم</span>
+          <input id="chk-flux3d" type="checkbox" class="w-4 h-4 accent-sky-500" />
+        </label>
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+          <span>أسهم اتجاه التيار (<span class="ltr-num">I</span>)</span>
+          <input id="chk-curr-arrows" type="checkbox" checked class="w-4 h-4 accent-rose-500" />
+        </label>
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+          <span>البوصلة المغناطيسية التفاعلية</span>
+          <input id="chk-compass" type="checkbox" checked class="w-4 h-4 accent-emerald-500" />
+        </label>
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+          <span>مجموعة بوصلات حول المجال (8)</span>
+          <input id="chk-comp-array" type="checkbox" class="w-4 h-4 accent-purple-500" />
+        </label>
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+          <span>الأقطاب المغناطيسية (<span class="ltr-num">N / S</span>)</span>
+          <input id="chk-poles" type="checkbox" checked class="w-4 h-4 accent-blue-500" />
+        </label>
+      </section>
+
+    </div>
+  </aside>
+
+  <script>
+    // =========================================================================
+    // 1. GLOBAL STATE & CONSTANTS
+    // =========================================================================
+    const BOARD_W = 12.0;
+    const BOARD_D = 8.8;
+    const BOARD_H = 0.14;
+    const BOARD_TOP_Y = BOARD_H / 2; // +0.07
+
+    const state = {
+      tab: 'wire',       // 'wire' | 'coil' | 'solenoid'
+      I: 5.0,            // Current magnitude (0..10 A)
+      iDir: 1,           // +1 or -1
+      // Wire
+      wireD: 10,         // cm (visual compass radius)
+      // Circular Coil
+      coilN: 4,
+      coilRcm: 10,       // cm (6..16) -> visual radius 1.15..2.75
+      coilCore: false,
+      coilMag: false,
+      // Solenoid
+      solN: 8,
+      solLcm: 24,        // cm (14..36) -> visual length 3.2..7.2
+      solCore: false,
+      solMag: false,
+      // Iron filings mechanics
+      alignment: 1.0,    // 0 (scattered) -> 1.0 (fully aligned)
+      targetAlignment: 1.0,
+      autoAlign: true,
+      tapShake: 0,       // vertical bounce amplitude
+      // Visual layers
+      showFilings: true,
+      showFlux3D: false,
+      showCurrArrows: true,
+      showCompass: true,
+      showCompArray: false,
+      showPoles: true,
+      isLightTheme: false,
+      // Main compass position on cardboard (x, z)
+      compX: 2.0,
+      compZ: 0.0
+    };
+
+    // =========================================================================
+    // 2. THREE.JS SCENE, CAMERA, RENDERER & LIGHTING
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 120);
+    camera.position.set(6.5, 7.8, 9.2);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      preserveDrawingBuffer: true // Required for PNG export
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.target.set(0, 0, 0);
+    controls.minDistance = 4.0;
+    controls.maxDistance = 26.0;
+    controls.maxPolarAngle = Math.PI / 2 + 0.15;
+
+    // Studio Lighting
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 0.9));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.1);
+    keyLight.position.set(7, 14, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.left = -10;
+    keyLight.shadow.camera.right = 10;
+    keyLight.shadow.camera.top = 10;
+    keyLight.shadow.camera.bottom = -10;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.45);
+    fillLight.position.set(-8, 6, -6);
+    scene.add(fillLight);
+
+    // Helper: Crisp 3D Canvas Sprite Label
+    function createLabelSprite(text, bgColor, textColor = '#ffffff', fontSize = 60, w = 140, h = 110, scale = 0.72) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+      if (bgColor !== 'transparent') {
+        ctx.fillStyle = bgColor;
+        ctx.beginPath();
+        ctx.roundRect(8, 8, w - 16, h - 16, 22);
+        ctx.fill();
+      }
+      ctx.fillStyle = textColor;
+      ctx.font = `bold ${fontSize}px Cairo, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, w / 2, h / 2 + 2);
+      const tex = new THREE.CanvasTexture(c);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+      sp.scale.set((w / h) * scale, scale, 1);
+      return sp;
+    }
+
+    // Shared Materials
+    const matCardboardDark = new THREE.MeshStandardMaterial({ color: 0xe6d7be, roughness: 0.85, metalness: 0.02 });
+    const matCardboardLight = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9, metalness: 0.0 });
+    const matLabBase = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.25 });
+    const matPost = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.8 });
+    const matCopper = new THREE.MeshStandardMaterial({ color: 0xd97736, roughness: 0.22, metalness: 0.88 });
+    const matIronCore = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.3, metalness: 0.85 });
+    const matHole = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+    const matGhostN = new THREE.MeshStandardMaterial({ color: 0xdc2626, transparent: true, opacity: 0.35, roughness: 0.4 });
+    const matGhostS = new THREE.MeshStandardMaterial({ color: 0x2563eb, transparent: true, opacity: 0.35, roughness: 0.4 });
+    const matLeadWire = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.4 });
+
+    // =========================================================================
+    // 3. SHARED 3D LAB WORKBENCH & CARDBOARD SHEET
+    // =========================================================================
+    const workbenchGroup = new THREE.Group();
+    scene.add(workbenchGroup);
+
+    // Lower Lab Base Table
+    const labBase = new THREE.Mesh(new THREE.BoxGeometry(13.6, 0.35, 10.2), matLabBase);
+    labBase.position.y = -3.15;
+    labBase.receiveShadow = true;
+    workbenchGroup.add(labBase);
+
+    // 4 Corner Support Posts
+    const postGeo = new THREE.CylinderGeometry(0.14, 0.16, 3.0, 16);
+    [[-5.5, -3.9], [5.5, -3.9], [-5.5, 3.9], [5.5, 3.9]].forEach(([px, pz]) => {
+      const p = new THREE.Mesh(postGeo, matPost);
+      p.position.set(px, -1.55, pz);
+      p.castShadow = true;
+      workbenchGroup.add(p);
+    });
+
+    // DC Power Supply Box on the lab base
+    const psuGroup = new THREE.Group();
+    psuGroup.position.set(-4.2, -2.55, 3.2);
+    const psuBody = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.9, 1.3), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.4 }));
+    const psuRed = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.18, 12), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+    psuRed.position.set(0.55, 0.52, 0.25);
+    const psuBlk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.18, 12), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+    psuBlk.position.set(-0.55, 0.52, 0.25);
+    const psuLbl = createLabelSprite('مصدر تيار DC', 'transparent', '#38bdf8', 38, 260, 80, 0.38);
+    psuLbl.position.set(0, 0.05, 0.68);
+    psuGroup.add(psuBody, psuRed, psuBlk, psuLbl);
+    workbenchGroup.add(psuGroup);
+
+    // Elevated Horizontal Cardboard Sheet (shakes vertically on "Tap Cardboard"!)
+    const boardGroup = new THREE.Group();
+    scene.add(boardGroup);
+
+    const cardboardMesh = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W, BOARD_H, BOARD_D), matCardboardDark);
+    cardboardMesh.receiveShadow = true;
+    cardboardMesh.castShadow = true;
+    boardGroup.add(cardboardMesh);
+
+    // Subtle border trim on cardboard
+    const borderEdges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(BOARD_W + 0.01, BOARD_H + 0.01, BOARD_D + 0.01)),
+      new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.45 })
+    );
+    boardGroup.add(borderEdges);
+
+    // =========================================================================
+    // 4. 3,200 INSTANCED IRON FILINGS (THREE.InstancedMesh)
+    // =========================================================================
+    const NUM_FILINGS = 3200;
+    const filingGeo = new THREE.BoxGeometry(0.15, 0.026, 0.032);
+    const filingMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.78 });
+    const filingsMesh = new THREE.InstancedMesh(filingGeo, filingMat, NUM_FILINGS);
+    filingsMesh.receiveShadow = true;
+    boardGroup.add(filingsMesh);
+
+    const fData = {
+      rx: new Float32Array(NUM_FILINGS),
+      rz: new Float32Array(NUM_FILINGS),
+      rRot: new Float32Array(NUM_FILINGS),
+      cx: new Float32Array(NUM_FILINGS),
+      cz: new Float32Array(NUM_FILINGS),
+      cRot: new Float32Array(NUM_FILINGS),
+      tx: new Float32Array(NUM_FILINGS),
+      tz: new Float32Array(NUM_FILINGS),
+      tRot: new Float32Array(NUM_FILINGS),
+      scaleX: new Float32Array(NUM_FILINGS),
+      jitter: new Float32Array(NUM_FILINGS)
+    };
+
+    function initRandomFilings() {
+      const marginX = BOARD_W / 2 - 0.35;
+      const marginZ = BOARD_D / 2 - 0.35;
+      for (let i = 0; i < NUM_FILINGS; i++) {
+        const x = (Math.random() * 2 - 1) * marginX;
+        const z = (Math.random() * 2 - 1) * marginZ;
+        const rot = Math.random() * Math.PI;
+        fData.rx[i] = fData.cx[i] = fData.tx[i] = x;
+        fData.rz[i] = fData.cz[i] = fData.tz[i] = z;
+        fData.rRot[i] = fData.cRot[i] = fData.tRot[i] = rot;
+        fData.scaleX[i] = 0.75 + Math.random() * 0.65;
+        fData.jitter[i] = (Math.random() - 0.5) * 0.09;
+      }
+    }
+    initRandomFilings();
+
+    // =========================================================================
+    // 5. FAST 2D BIOT-SAVART FIELD & STREAMFUNCTION SOLVER (64x48 GRID)
+    // =========================================================================
+    const NX = 64, NZ = 48;
+    const GX_MIN = -5.8, GX_MAX = 5.8;
+    const GZ_MIN = -4.2, GZ_MAX = 4.2;
+    const DX = (GX_MAX - GX_MIN) / (NX - 1);
+    const DZ = (GZ_MAX - GZ_MIN) / (NZ - 1);
+
+    const gridBx = new Float32Array(NX * NZ);
+    const gridBz = new Float32Array(NX * NZ);
+    const gridPsi = new Float32Array(NX * NZ);
+
+    function getVisualCoilR() {
+      return 0.55 + (state.coilRcm / 16) * 2.15; // 1.35..2.70
+    }
+    function getVisualSolL() {
+      return 1.6 + (state.solLcm / 36) * 5.6;    // 3.78..7.20
+    }
+    const SOL_R = 1.15;
+
+    // Exact field vector (Bx, Bz) at any (x, z) in cardboard plane y = 0
+    function evaluateFieldAt(x, z) {
+      const Ieff = state.I * state.iDir;
+      if (Math.abs(Ieff) < 0.01) return { bx: 0, bz: 0 };
+
+      if (state.tab === 'wire') {
+        const r2 = x * x + z * z + 0.03;
+        // Ampère Right-Hand Rule: I along +Y => B is counter-clockwise from +Y:
+        // At (+x, 0), B points toward -z! At (0, +z), B points toward +x!
+        // Vector: (z, -x) / r^2
+        const fac = (2.0 * Ieff) / r2;
+        return { bx: fac * z, bz: -fac * x };
+      } else if (state.tab === 'coil') {
+        // Interpolate from precomputed Biot-Savart grid
+        return sampleGridField(x, z);
+      } else {
+        return sampleGridField(x, z);
+      }
+    }
+
+    function sampleGridField(x, z) {
+      const fx = Math.max(0, Math.min(NX - 1.001, (x - GX_MIN) / DX));
+      const fz = Math.max(0, Math.min(NZ - 1.001, (z - GZ_MIN) / DZ));
+      const ix = Math.floor(fx), iz = Math.floor(fz);
+      const tx = fx - ix, tz = fz - iz;
+      const i00 = iz * NX + ix;
+      const i10 = i00 + 1;
+      const i01 = i00 + NX;
+      const i11 = i01 + 1;
+      const bx = (1 - tz) * ((1 - tx) * gridBx[i00] + tx * gridBx[i10]) + tz * ((1 - tx) * gridBx[i01] + tx * gridBx[i11]);
+      const bz = (1 - tz) * ((1 - tx) * gridBz[i00] + tx * gridBz[i10]) + tz * ((1 - tx) * gridBz[i01] + tx * gridBz[i11]);
+      return { bx, bz };
+    }
+
+    function sampleGridPsi(x, z) {
+      const fx = Math.max(0, Math.min(NX - 1.001, (x - GX_MIN) / DX));
+      const fz = Math.max(0, Math.min(NZ - 1.001, (z - GZ_MIN) / DZ));
+      const ix = Math.floor(fx), iz = Math.floor(fz);
+      const tx = fx - ix, tz = fz - iz;
+      const i00 = iz * NX + ix;
+      return (1 - tz) * ((1 - tx) * gridPsi[i00] + tx * gridPsi[i00 + 1]) +
+             tz * ((1 - tx) * gridPsi[i00 + NX] + tx * gridPsi[i00 + NX + 1]);
+    }
+
+    function recomputeFieldGrid() {
+      const Ieff = state.I * state.iDir;
+      if (state.tab === 'wire' || Math.abs(Ieff) < 0.01) {
+        updateFilingTargets();
+        return;
+      }
+
+      if (state.tab === 'coil') {
+        const R = getVisualCoilR();
+        const mu = state.coilCore ? 2.2 : 1.0;
+        const scale = state.coilN * Ieff * mu * 0.14;
+        const segs = 28;
+        const dPhi = (Math.PI * 2) / segs;
+        const cosA = new Float32Array(segs);
+        const sinA = new Float32Array(segs);
+        for (let s = 0; s < segs; s++) {
+          const a = (s + 0.5) * dPhi;
+          cosA[s] = Math.cos(a);
+          sinA[s] = Math.sin(a);
+        }
+
+        // Biot-Savart for circular loop in X-Y plane at y = 0
+        for (let iz = 0; iz < NZ; iz++) {
+          const z = GZ_MIN + iz * DZ;
+          for (let ix = 0; ix < NX; ix++) {
+            const x = GX_MIN + ix * DX;
+            let bx = 0, bz = 0;
+            for (let s = 0; s < segs; s++) {
+              const rx = x - R * cosA[s];
+              const ry = -R * sinA[s];
+              const r2 = rx * rx + ry * ry + z * z + 0.08;
+              const invR3 = 1.0 / (r2 * Math.sqrt(r2));
+              // dl = (-R sin, R cos, 0) dPhi
+              // dl x r = (R cos * z, R sin * z, R^2 - R x cos) dPhi
+              bx += (R * cosA[s] * z) * invR3;
+              bz += (R * R - R * x * cosA[s]) * invR3;
+            }
+            const idx = iz * NX + ix;
+            gridBx[idx] = bx * dPhi * scale;
+            gridBz[idx] = bz * dPhi * scale;
+          }
+        }
+
+        // Streamfunction ψ(x, z) by integrating Bz along x from center (x=0)
+        // Since dψ/dx = Bz and dψ/dz = -Bx, contours ψ = const are tangent to (Bx, Bz)!
+        const midX = Math.floor(NX / 2);
+        for (let iz = 0; iz < NZ; iz++) {
+          const row = iz * NX;
+          gridPsi[row + midX] = 0;
+          for (let ix = midX + 1; ix < NX; ix++) {
+            gridPsi[row + ix] = gridPsi[row + ix - 1] + 0.5 * (gridBz[row + ix - 1] + gridBz[row + ix]) * DX;
+          }
+          for (let ix = midX - 1; ix >= 0; ix--) {
+            gridPsi[row + ix] = gridPsi[row + ix + 1] - 0.5 * (gridBz[row + ix] + gridBz[row + ix + 1]) * DX;
+          }
+        }
+      } else if (state.tab === 'solenoid') {
+        const L = getVisualSolL();
+        const N = state.solN;
+        const R = SOL_R;
+        const mu = state.solCore ? 2.2 : 1.0;
+        const scale = Ieff * mu * 0.22;
+        const segs = 20;
+        const dPhi = (Math.PI * 2) / segs;
+        const cosA = new Float32Array(segs);
+        const sinA = new Float32Array(segs);
+        for (let s = 0; s < segs; s++) {
+          const a = (s + 0.5) * dPhi;
+          cosA[s] = Math.cos(a);
+          sinA[s] = Math.sin(a);
+        }
+
+        // Superpose N loops in Y-Z plane spaced along x ∈ [-L/2, +L/2]
+        for (let iz = 0; iz < NZ; iz++) {
+          const z = GZ_MIN + iz * DZ;
+          for (let ix = 0; ix < NX; ix++) {
+            const x = GX_MIN + ix * DX;
+            let bx = 0, bz = 0;
+            for (let k = 0; k < N; k++) {
+              const x0 = -L / 2 + (k / (N - 1)) * L;
+              const rx = x - x0;
+              for (let s = 0; s < segs; s++) {
+                // Loop in Y-Z plane: (x0, R cos, R sin), dl = (0, -R sin, R cos)
+                const ry = -R * cosA[s];
+                const rz = z - R * sinA[s];
+                const r2 = rx * rx + ry * ry + rz * rz + 0.09;
+                const invR3 = 1.0 / (r2 * Math.sqrt(r2));
+                // dl x r:
+                // x: (-R sin)*rz - (R cos)*ry = R^2 - R z sin
+                // z: 0 - (-R sin)*rx = R rx sin
+                bx += (R * R - R * z * sinA[s]) * invR3;
+                bz += (R * rx * sinA[s]) * invR3;
+              }
+            }
+            const idx = iz * NX + ix;
+            gridBx[idx] = bx * dPhi * scale;
+            gridBz[idx] = bz * dPhi * scale;
+          }
+        }
+
+        // Streamfunction ψ(x, z) by integrating Bx along z from axis (z=0)
+        // dψ/dz = Bx, dψ/dx = -Bz
+        const midZ = Math.floor(NZ / 2);
+        for (let ix = 0; ix < NX; ix++) {
+          gridPsi[midZ * NX + ix] = 0;
+          for (let iz = midZ + 1; iz < NZ; iz++) {
+            gridPsi[iz * NX + ix] = gridPsi[(iz - 1) * NX + ix] + 0.5 * (gridBx[(iz - 1) * NX + ix] + gridBx[iz * NX + ix]) * DZ;
+          }
+          for (let iz = midZ - 1; iz >= 0; iz--) {
+            gridPsi[iz * NX + ix] = gridPsi[(iz + 1) * NX + ix] - 0.5 * (gridBx[iz * NX + ix] + gridBx[(iz + 1) * NX + ix]) * DZ;
+          }
+        }
+      }
+
+      updateFilingTargets();
+    }
+
+    // Compute target aligned position & tangent angle for all 3,200 iron filings!
+    function updateFilingTargets() {
+      const absI = Math.abs(state.I);
+      const marginX = BOARD_W / 2 - 0.3;
+      const marginZ = BOARD_D / 2 - 0.3;
+
+      if (absI < 0.05) {
+        // No current => filings stay scattered
+        for (let i = 0; i < NUM_FILINGS; i++) {
+          fData.tx[i] = fData.rx[i];
+          fData.tz[i] = fData.rz[i];
+          fData.tRot[i] = fData.rRot[i];
+        }
+        return;
+      }
+
+      if (state.tab === 'wire') {
+        // CRITICAL: Logarithmic iso-flux quantization: r_k = r_min * exp(k * c / |I|)
+        // As I increases, step shrinks => concentric rings visibly tighten & multiply!
+        const rMin = 0.42;
+        const step = 0.85 / Math.max(0.6, absI * 0.48);
+
+        for (let i = 0; i < NUM_FILINGS; i++) {
+          const x0 = fData.rx[i];
+          const z0 = fData.rz[i];
+          const r0 = Math.max(rMin, Math.hypot(x0, z0));
+          const ang = Math.atan2(z0, x0);
+
+          const k = Math.max(0, Math.round(Math.log(r0 / rMin) / step));
+          let rT = rMin * Math.exp(k * step) + fData.jitter[i] * 0.45;
+          let tx = rT * Math.cos(ang);
+          let tz = rT * Math.sin(ang);
+
+          // Keep strictly inside cardboard
+          if (Math.abs(tx) > marginX || Math.abs(tz) > marginZ) {
+            tx = Math.max(-marginX, Math.min(marginX, tx));
+            tz = Math.max(-marginZ, Math.min(marginZ, tz));
+          }
+          fData.tx[i] = tx;
+          fData.tz[i] = tz;
+          // Strictly tangent to circle (in XZ plane, BoxGeometry length is along local X)
+          fData.tRot[i] = -ang + Math.PI / 2;
+        }
+      } else {
+        // Tab 2 (Coil) & Tab 3 (Solenoid): Snap particles to quantized iso-ψ contours!
+        // Because gridPsi is ALREADY proportional to (N * I * mu), a fixed base contour step
+        // automatically makes contours pack closer together as I, N, mu increase or r, L decrease!
+        const deltaPsi = state.tab === 'coil' ? 1.45 : 3.2;
+
+        for (let i = 0; i < NUM_FILINGS; i++) {
+          let x = fData.rx[i];
+          let z = fData.rz[i];
+
+          // 3 fast Newton-like projection steps onto nearest iso-ψ contour
+          for (let step = 0; step < 3; step++) {
+            const psi = sampleGridPsi(x, z);
+            const targetPsi = Math.round(psi / deltaPsi) * deltaPsi;
+            const err = targetPsi - psi;
+            const { bx, bz } = sampleGridField(x, z);
+            // Gradient of ψ:
+            // Coil: dψ/dx = Bz, dψ/dz = -Bx
+            // Solenoid: dψ/dz = Bx, dψ/dx = -Bz
+            const gx = state.tab === 'coil' ? bz : -bz;
+            const gz = state.tab === 'coil' ? -bx : bx;
+            const g2 = gx * gx + gz * gz + 0.08;
+            const move = Math.max(-0.35, Math.min(0.35, err / g2));
+            x += gx * move * 0.72;
+            z += gz * move * 0.72;
+          }
+
+          x = Math.max(-marginX, Math.min(marginX, x + fData.jitter[i] * 0.35));
+          z = Math.max(-marginZ, Math.min(marginZ, z + fData.jitter[i] * 0.35));
+
+          const { bx, bz } = sampleGridField(x, z);
+          fData.tx[i] = x;
+          fData.tz[i] = z;
+          // In Three.js, rotating around Y by rot aligns local +X with (cos(rot), 0, -sin(rot))
+          // So rot = atan2(-bz, bx) aligns the grain strictly with (bx, bz)!
+          fData.tRot[i] = Math.atan2(-bz, bx);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. EXPERIMENT 3D MODELS (WIRE, CIRCULAR COIL, SOLENOID)
+    // =========================================================================
+    const wireGroup = new THREE.Group();
+    const coilGroup = new THREE.Group();
+    const solGroup = new THREE.Group();
+    const flux3DGroup = new THREE.Group();
+    const polesGroup = new THREE.Group();
+    scene.add(wireGroup, coilGroup, solGroup, flux3DGroup, polesGroup);
+
+    // --- TAB 1: STRAIGHT WIRE ---
+    const straightWireMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 6.2, 24), matCopper);
+    straightWireMesh.castShadow = true;
+    wireGroup.add(straightWireMesh);
+
+    const wireHole = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, BOARD_H + 0.02, 24), matHole);
+    wireGroup.add(wireHole);
+
+    // Circuit return loop under board
+    const wireLoopCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, -3.0, 0),
+      new THREE.Vector3(-4.2, -3.0, 0),
+      new THREE.Vector3(-4.2, -2.55, 3.2)
+    ]);
+    wireGroup.add(new THREE.Mesh(new THREE.TubeGeometry(wireLoopCurve, 24, 0.05, 8, false), matLeadWire));
+
+    // Current particles along straight wire
+    const wireCurrParts = [];
+    const coneCurrGeo = new THREE.ConeGeometry(0.15, 0.36, 12);
+    const matCurrArrow = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
+    for (let i = 0; i < 6; i++) {
+      const m = new THREE.Mesh(coneCurrGeo, matCurrArrow);
+      m.userData.u = i / 6;
+      wireCurrParts.push(m);
+      wireGroup.add(m);
+    }
+
+    // --- TAB 2: CIRCULAR COIL (Dynamic N & R) ---
+    const coilTurnsGroup = new THREE.Group();
+    const coilHolesGroup = new THREE.Group();
+    coilGroup.add(coilTurnsGroup, coilHolesGroup);
+
+    const coilCoreMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 1.4, 36), matIronCore);
+    coilCoreMesh.rotation.x = Math.PI / 2; // Axis along Z
+    coilCoreMesh.visible = false;
+    coilGroup.add(coilCoreMesh);
+
+    // Ghostly Short Disk Magnet Comparison
+    const coilGhostMag = new THREE.Group();
+    const cgN = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.35, 32), matGhostN);
+    cgN.rotation.x = Math.PI / 2; cgN.position.z = 0.18;
+    const cgS = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.35, 32), matGhostS);
+    cgS.rotation.x = Math.PI / 2; cgS.position.z = -0.18;
+    coilGhostMag.add(cgN, cgS);
+    coilGhostMag.visible = false;
+    coilGroup.add(coilGhostMag);
+
+    const coilCurrParts = [];
+    for (let i = 0; i < 8; i++) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 10), matCurrArrow);
+      m.userData.u = i / 8;
+      coilCurrParts.push(m);
+      coilGroup.add(m);
+    }
+
+    function rebuildCircularCoil() {
+      while (coilTurnsGroup.children.length > 0) coilTurnsGroup.remove(coilTurnsGroup.children[0]);
+      while (coilHolesGroup.children.length > 0) coilHolesGroup.remove(coilHolesGroup.children[0]);
+
+      const R = getVisualCoilR();
+      const N = state.coilN;
+      const zSpan = Math.min(0.65, (N - 1) * 0.085);
+
+      for (let t = 0; t < N; t++) {
+        const z = N === 1 ? 0 : -zSpan / 2 + (t / (N - 1)) * zSpan;
+        const torus = new THREE.Mesh(new THREE.TorusGeometry(R, 0.055, 14, 64), matCopper);
+        torus.position.z = z;
+        torus.castShadow = true;
+        coilTurnsGroup.add(torus);
+      }
+
+      // Two neat piercing slots at x = -R and x = +R
+      const slotGeo = new THREE.BoxGeometry(0.28, BOARD_H + 0.02, zSpan + 0.32);
+      const slotL = new THREE.Mesh(slotGeo, matHole); slotL.position.set(-R, 0, 0);
+      const slotR = new THREE.Mesh(slotGeo, matHole); slotR.position.set(R, 0, 0);
+      coilHolesGroup.add(slotL, slotR);
+    }
+
+    // --- TAB 3: SOLENOID (Dynamic N & L, true smooth Helix) ---
+    const solHelixGroup = new THREE.Group();
+    solGroup.add(solHelixGroup);
+
+    const solCoreMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 5.2, 36), matIronCore);
+    solCoreMesh.rotation.z = Math.PI / 2; // Axis along X
+    solCoreMesh.visible = false;
+    solGroup.add(solCoreMesh);
+
+    // Ghostly Bar Magnet Comparison
+    const solGhostMag = new THREE.Group();
+    const sgN = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.65, 0.65), matGhostN);
+    sgN.position.x = 1.2;
+    const sgS = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.65, 0.65), matGhostS);
+    sgS.position.x = -1.2;
+    solGhostMag.add(sgN, sgS);
+    solGhostMag.visible = false;
+    solGroup.add(solGhostMag);
+
+    let solCurve = null;
+    const solCurrParts = [];
+    for (let i = 0; i < 14; i++) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 10), matCurrArrow);
+      m.userData.u = i / 14;
+      solCurrParts.push(m);
+      solGroup.add(m);
+    }
+
+    function rebuildSolenoid() {
+      while (solHelixGroup.children.length > 0) solHelixGroup.remove(solHelixGroup.children[0]);
+
+      const L = getVisualSolL();
+      const N = state.solN;
+      const pts = [];
+      const totalSegs = N * 24;
+      for (let i = 0; i <= totalSegs; i++) {
+        const u = i / totalSegs;
+        const x = -L / 2 + u * L;
+        const ang = u * N * Math.PI * 2;
+        // Helix around X-axis: y = R*sin(ang), z = R*cos(ang)
+        pts.push(new THREE.Vector3(x, SOL_R * Math.sin(ang), SOL_R * Math.cos(ang)));
+      }
+      solCurve = new THREE.CatmullRomCurve3(pts);
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(solCurve, totalSegs, 0.055, 10, false), matCopper);
+      tube.castShadow = true;
+      solHelixGroup.add(tube);
+
+      // Two neat piercing slot tracks along z = ±SOL_R
+      const trackGeo = new THREE.BoxGeometry(L + 0.3, BOARD_H + 0.02, 0.24);
+      const tFront = new THREE.Mesh(trackGeo, matHole); tFront.position.set(0, 0, SOL_R);
+      const tBack = new THREE.Mesh(trackGeo, matHole); tBack.position.set(0, 0, -SOL_R);
+      solHelixGroup.add(tFront, tBack);
+
+      solCoreMesh.scale.y = (L + 0.6) / 5.2;
+      solGhostMag.scale.x = L / 4.8;
+    }
+
+    // --- 3D TRANSLUCENT FLUX LINES & POLES (N / S) ---
+    const poleNLabel = createLabelSprite('N', 'rgba(220,38,38,0.92)', '#ffffff', 68, 120, 110, 0.78);
+    const poleSLabel = createLabelSprite('S', 'rgba(37,99,235,0.92)', '#ffffff', 68, 120, 110, 0.78);
+    polesGroup.add(poleNLabel, poleSLabel);
+
+    function rebuildFlux3D() {
+      while (flux3DGroup.children.length > 0) flux3DGroup.remove(flux3DGroup.children[0]);
+      if (Math.abs(state.I) < 0.05) return;
+
+      const matRing = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 });
+      if (state.tab === 'wire') {
+        [0.9, 1.8, 2.8, 3.8].forEach(r => {
+          const torus = new THREE.Mesh(new THREE.TorusGeometry(r, 0.022, 8, 64), matRing);
+          torus.rotation.x = Math.PI / 2;
+          torus.position.y = BOARD_TOP_Y + 0.08;
+          flux3DGroup.add(torus);
+
+          // Directional arrow on ring
+          const dirZ = -state.iDir;
+          const arr = new THREE.ArrowHelper(new THREE.Vector3(0, 0, dirZ), new THREE.Vector3(r, BOARD_TOP_Y + 0.08, 0), 0.55, 0x38bdf8, 0.26, 0.16);
+          flux3DGroup.add(arr);
+        });
+      } else if (state.tab === 'coil') {
+        // Central straight axis arrow + 2 outer loops
+        const dirZ = state.iDir;
+        flux3DGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0, 0, dirZ), new THREE.Vector3(0, BOARD_TOP_Y + 0.1, -2.5 * dirZ), 5.0, 0x38bdf8, 0.4, 0.22));
+      } else {
+        const L = getVisualSolL();
+        const dirX = state.iDir;
+        [-0.4, 0, 0.4].forEach(z => {
+          flux3DGroup.add(new THREE.ArrowHelper(new THREE.Vector3(dirX, 0, 0), new THREE.Vector3(-dirX * (L / 2 + 0.4), BOARD_TOP_Y + 0.12, z), L + 0.8, 0x38bdf8, 0.38, 0.2));
+        });
+      }
+    }
+
+    function updatePolesVisual() {
+      const hasI = Math.abs(state.I) > 0.05;
+      if (state.tab === 'wire' || !state.showPoles || !hasI) {
+        polesGroup.visible = false;
+        return;
+      }
+      polesGroup.visible = true;
+      if (state.tab === 'coil') {
+        const d = state.iDir;
+        poleNLabel.position.set(0, 0.85, 1.6 * d);
+        poleSLabel.position.set(0, 0.85, -1.6 * d);
+        coilGhostMag.rotation.y = d > 0 ? 0 : Math.PI;
+      } else {
+        const L = getVisualSolL();
+        const d = state.iDir;
+        poleNLabel.position.set((L / 2 + 0.65) * d, 0.85, 0);
+        poleSLabel.position.set(-(L / 2 + 0.65) * d, 0.85, 0);
+        solGhostMag.rotation.y = d > 0 ? 0 : Math.PI;
+      }
+    }
+
+    // =========================================================================
+    // 7. INTERACTIVE 3D MAGNETIC COMPASS & 8-COMPASS ARRAY
+    // =========================================================================
+    function createCompassModel(scale = 1.0) {
+      const grp = new THREE.Group();
+      const rim = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.46 * scale, 0.48 * scale, 0.14 * scale, 28),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.8 })
+      );
+      const face = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.41 * scale, 0.41 * scale, 0.15 * scale, 28),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 })
+      );
+      const needlePivot = new THREE.Group();
+      needlePivot.position.y = 0.095 * scale;
+
+      // Red North half pointing along +Z in local space
+      const nGeo = new THREE.ConeGeometry(0.075 * scale, 0.34 * scale, 4);
+      nGeo.rotateX(Math.PI / 2);
+      const nTip = new THREE.Mesh(nGeo, new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3 }));
+      nTip.position.z = 0.17 * scale;
+
+      // White/Silver South half pointing along -Z
+      const sGeo = new THREE.ConeGeometry(0.075 * scale, 0.34 * scale, 4);
+      sGeo.rotateX(-Math.PI / 2);
+      const sTip = new THREE.Mesh(sGeo, new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3 }));
+      sTip.position.z = -0.17 * scale;
+
+      needlePivot.add(nTip, sTip);
+      grp.add(rim, face, needlePivot);
+      grp.userData.needle = needlePivot;
+      return grp;
+    }
+
+    const mainCompass = createCompassModel(1.0);
+    mainCompass.position.set(state.compX, BOARD_TOP_Y + 0.08, state.compZ);
+    boardGroup.add(mainCompass);
+
+    // 8-Compass Array
+    const compArrayGroup = new THREE.Group();
+    const miniCompasses = [];
+    for (let i = 0; i < 8; i++) {
+      const c = createCompassModel(0.62);
+      miniCompasses.push(c);
+      compArrayGroup.add(c);
+    }
+    compArrayGroup.visible = false;
+    boardGroup.add(compArrayGroup);
+
+    function positionCompassArray() {
+      const r = state.tab === 'solenoid' ? 2.5 : 2.3;
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const x = (state.tab === 'solenoid' ? 3.8 : r) * Math.cos(a);
+        const z = (state.tab === 'solenoid' ? 2.4 : r) * Math.sin(a);
+        miniCompasses[i].position.set(x, BOARD_TOP_Y + 0.05, z);
+      }
+    }
+    positionCompassArray();
+
+    // Raycaster: Click directly on cardboard to place the main compass!
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', e => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+    renderer.domElement.addEventListener('pointerup', e => {
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 6 || !state.showCompass) return; // Ignore orbit drags
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObject(cardboardMesh);
+      if (hits.length > 0) {
+        const pt = hits[0].point;
+        state.compX = Math.max(-BOARD_W / 2 + 0.55, Math.min(BOARD_W / 2 - 0.55, pt.x));
+        state.compZ = Math.max(-BOARD_D / 2 + 0.55, Math.min(BOARD_D / 2 - 0.55, pt.z));
+        mainCompass.position.set(state.compX, BOARD_TOP_Y + 0.08, state.compZ);
+        updateTelemetry();
+      }
+    });
+
+    // =========================================================================
+    // 8. LIVE PHYSICS TELEMETRY & UI SYNC
+    // =========================================================================
+    function updateTelemetry() {
+      const mu0 = 4 * Math.PI * 1e-7;
+      const dCm = Math.max(1.5, Math.hypot(state.compX, state.compZ) * 5.0);
+      document.getElementById('val-comp-d').textContent = `${dCm.toFixed(1)} cm`;
+
+      const fBox = document.getElementById('formula-box');
+      const rBadge = document.getElementById('rule-badge');
+      const lblB = document.getElementById('lbl-b-main');
+      const valB = document.getElementById('val-b-main');
+      const take = document.getElementById('takeaway-text');
+
+      if (state.tab === 'wire') {
+        fBox.textContent = 'B = (μ · I) / (2π · d)';
+        lblB.textContent = 'كثافة الفيض عند البوصلة';
+        const B_T = (mu0 * state.I) / (2 * Math.PI * (dCm / 100));
+        valB.textContent = `${(B_T * 1e6).toFixed(1)} μT`;
+        rBadge.textContent = state.iDir > 0 ? 'عكس عقارب الساعة ↺' : 'مع عقارب الساعة ↻';
+        take.textContent = 'دوائر متحدة المركز تتزاحم بالقرب من السلك، وتتقارب أكثر كلما زادت شدة التيار (I).';
+      } else if (state.tab === 'coil') {
+        fBox.textContent = 'B_center = (μ · N · I) / (2 · r)';
+        lblB.textContent = 'كثافة الفيض عند المركز';
+        const muRel = state.coilCore ? 200 : 1;
+        const B_T = (mu0 * muRel * state.coilN * state.I) / (2 * (state.coilRcm / 100));
+        valB.textContent = B_T >= 1e-3 ? `${(B_T * 1e3).toFixed(2)} mT` : `${(B_T * 1e6).toFixed(1)} μT`;
+        rBadge.textContent = state.iDir > 0 ? 'الوجه الأمامي: شمالي (N)' : 'الوجه الأمامي: جنوبي (S)';
+        take.textContent = 'دوائر حول طرفي السلك، ثم بيضاوية، وتصبح خطوطاً مستقيمة متوازية عمودية على مستوى الملف عند المركز.';
+      } else {
+        fBox.textContent = 'B_axis = (μ · N · I) / L';
+        lblB.textContent = 'كثافة الفيض عند المحور';
+        const muRel = state.solCore ? 200 : 1;
+        const B_T = (mu0 * muRel * state.solN * state.I) / (state.solLcm / 100);
+        valB.textContent = B_T >= 1e-3 ? `${(B_T * 1e3).toFixed(2)} mT` : `${(B_T * 1e6).toFixed(1)} μT`;
+        rBadge.textContent = state.iDir > 0 ? 'القطب الأيمن: N | الأيسر: S' : 'القطب الأيسر: N | الأيمن: S';
+        take.textContent = 'خطوط مستقيمة متوازية وموازية للمحور داخل الملف (مجال منتظم)، ومسارات مغلقة بالخارج تشبه قضيب مغناطيسي.';
+      }
+    }
+
+    function refreshAll() {
+      wireGroup.visible = state.tab === 'wire';
+      coilGroup.visible = state.tab === 'coil';
+      solGroup.visible = state.tab === 'solenoid';
+
+      if (state.tab === 'coil') rebuildCircularCoil();
+      if (state.tab === 'solenoid') rebuildSolenoid();
+      recomputeFieldGrid();
+      rebuildFlux3D();
+      updatePolesVisual();
+      positionCompassArray();
+      updateTelemetry();
+    }
+
+    // =========================================================================
+    // 9. UI EVENT LISTENERS
+    // =========================================================================
+    // Experiment Tabs
+    document.querySelectorAll('.exp-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.tab = btn.dataset.tab;
+        document.querySelectorAll('.exp-tab').forEach(b => {
+          const act = b.dataset.tab === state.tab;
+          b.className = act
+            ? 'exp-tab px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-blue-600 text-white shadow'
+            : 'exp-tab px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition opacity-80 hover:opacity-100';
+        });
+        document.getElementById('ctrl-wire').classList.toggle('hidden', state.tab !== 'wire');
+        document.getElementById('ctrl-coil').classList.toggle('hidden', state.tab !== 'coil');
+        document.getElementById('ctrl-solenoid').classList.toggle('hidden', state.tab !== 'solenoid');
+        refreshAll();
+      });
+    });
+
+    // Tap Cardboard & Scatter Buttons
+    document.getElementById('btn-tap').addEventListener('click', () => {
+      state.tapShake = 0.22;
+      state.targetAlignment = Math.min(1.0, state.targetAlignment + 0.35);
+      document.getElementById('align-badge').textContent = `محاذاة: ${Math.round(state.targetAlignment * 100)}%`;
+    });
+
+    document.getElementById('btn-scatter').addEventListener('click', () => {
+      state.autoAlign = false;
+      document.getElementById('chk-auto-align').checked = false;
+      state.targetAlignment = 0;
+      initRandomFilings();
+      recomputeFieldGrid();
+      document.getElementById('align-badge').textContent = 'محاذاة: 0%';
+    });
+
+    document.getElementById('chk-auto-align').addEventListener('change', e => {
+      state.autoAlign = e.target.checked;
+      if (state.autoAlign) {
+        state.targetAlignment = 1.0;
+        document.getElementById('align-badge').textContent = 'محاذاة: 100%';
+      }
+    });
+
+    // Shared Current Slider & Reverse
+    document.getElementById('sl-i').addEventListener('input', e => {
+      state.I = parseFloat(e.target.value);
+      document.getElementById('val-i').textContent = `${state.I.toFixed(1)} A`;
+      recomputeFieldGrid();
+      rebuildFlux3D();
+      updatePolesVisual();
+      updateTelemetry();
+    });
+    document.getElementById('btn-rev-i').addEventListener('click', () => {
+      state.iDir *= -1;
+      document.getElementById('lbl-i-dir').textContent = state.iDir > 0 ? 'لأعلى ⬆️' : 'لأسفل ⬇️';
+      recomputeFieldGrid();
+      rebuildFlux3D();
+      updatePolesVisual();
+      updateTelemetry();
+    });
+
+    // Tab 1: Wire d slider
+    document.getElementById('sl-d').addEventListener('input', e => {
+      state.wireD = parseInt(e.target.value, 10);
+      document.getElementById('val-d').textContent = `${state.wireD} cm`;
+      const ang = Math.atan2(state.compZ, state.compX);
+      const rVis = state.wireD / 5.0;
+      state.compX = rVis * Math.cos(ang);
+      state.compZ = rVis * Math.sin(ang);
+      mainCompass.position.set(state.compX, BOARD_TOP_Y + 0.08, state.compZ);
+      updateTelemetry();
+    });
+
+    // Tab 2: Coil Controls
+    document.getElementById('sl-coil-n').addEventListener('input', e => {
+      state.coilN = parseInt(e.target.value, 10);
+      document.getElementById('val-coil-n').textContent = `${state.coilN} لفات`;
+      refreshAll();
+    });
+    document.getElementById('sl-coil-r').addEventListener('input', e => {
+      state.coilRcm = parseInt(e.target.value, 10);
+      document.getElementById('val-coil-r').textContent = `${state.coilRcm} cm`;
+      refreshAll();
+    });
+    document.getElementById('chk-coil-core').addEventListener('change', e => {
+      state.coilCore = e.target.checked;
+      coilCoreMesh.visible = state.coilCore;
+      recomputeFieldGrid();
+      updateTelemetry();
+    });
+    document.getElementById('chk-coil-mag').addEventListener('change', e => {
+      state.coilMag = e.target.checked;
+      coilGhostMag.visible = state.coilMag;
+    });
+
+    // Tab 3: Solenoid Controls
+    document.getElementById('sl-sol-n').addEventListener('input', e => {
+      state.solN = parseInt(e.target.value, 10);
+      document.getElementById('val-sol-n').textContent = `${state.solN} لفات`;
+      refreshAll();
+    });
+    document.getElementById('sl-sol-l').addEventListener('input', e => {
+      state.solLcm = parseInt(e.target.value, 10);
+      document.getElementById('val-sol-l').textContent = `${state.solLcm} cm`;
+      refreshAll();
+    });
+    document.getElementById('chk-sol-core').addEventListener('change', e => {
+      state.solCore = e.target.checked;
+      solCoreMesh.visible = state.solCore;
+      recomputeFieldGrid();
+      updateTelemetry();
+    });
+    document.getElementById('chk-sol-mag').addEventListener('change', e => {
+      state.solMag = e.target.checked;
+      solGhostMag.visible = state.solMag;
+    });
+
+    // Visual Layers Toggles
+    document.getElementById('chk-filings').addEventListener('change', e => {
+      state.showFilings = e.target.checked;
+      filingsMesh.visible = state.showFilings;
+    });
+    document.getElementById('chk-flux3d').addEventListener('change', e => {
+      state.showFlux3D = e.target.checked;
+      flux3DGroup.visible = state.showFlux3D;
+    });
+    document.getElementById('chk-curr-arrows').addEventListener('change', e => {
+      state.showCurrArrows = e.target.checked;
+    });
+    document.getElementById('chk-compass').addEventListener('change', e => {
+      state.showCompass = e.target.checked;
+      mainCompass.visible = state.showCompass;
+    });
+    document.getElementById('chk-comp-array').addEventListener('change', e => {
+      state.showCompArray = e.target.checked;
+      compArrayGroup.visible = state.showCompArray;
+    });
+    document.getElementById('chk-poles').addEventListener('change', e => {
+      state.showPoles = e.target.checked;
+      updatePolesVisual();
+    });
+
+    // Camera Presets
+    let camAnim = null;
+    const camPresets = {
+      iso:   { pos: new THREE.Vector3(6.5, 7.8, 9.2),  target: new THREE.Vector3(0, 0, 0) },
+      top:   { pos: new THREE.Vector3(0, 14.2, 0.05),  target: new THREE.Vector3(0, 0, 0) },
+      side:  { pos: new THREE.Vector3(0, 2.2, 13.5),   target: new THREE.Vector3(0, 0, 0) },
+      reset: { pos: new THREE.Vector3(6.5, 7.8, 9.2),  target: new THREE.Vector3(0, 0, 0) }
+    };
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = camPresets[btn.dataset.cam];
+        if (!p) return;
+        camAnim = { sPos: camera.position.clone(), ePos: p.pos.clone(), sTgt: controls.target.clone(), eTgt: p.target.clone(), t: 0 };
+      });
+    });
+
+    // Panel Toggle, White Notes Theme, PNG Export
+    let panelOpen = true;
+    const panel = document.getElementById('control-panel');
+    document.getElementById('btn-toggle-panel').addEventListener('click', () => {
+      panelOpen = !panelOpen;
+      panel.style.transform = panelOpen ? 'translateX(0)' : 'translateX(105%)';
+      document.getElementById('toggle-panel-text').textContent = panelOpen ? 'إخفاء اللوحة' : 'إظهار اللوحة';
+    });
+
+    const btnTheme = document.getElementById('btn-theme');
+    btnTheme.addEventListener('click', () => {
+      state.isLightTheme = !state.isLightTheme;
+      document.body.classList.toggle('theme-light', state.isLightTheme);
+      document.body.classList.toggle('theme-dark', !state.isLightTheme);
+      scene.background = new THREE.Color(state.isLightTheme ? 0xffffff : 0x0f172a);
+      cardboardMesh.material = state.isLightTheme ? matCardboardLight : matCardboardDark;
+      btnTheme.textContent = state.isLightTheme ? '🌙 الوضع الداكن' : '☀️ وضع المذكرة';
+    });
+
+    const toast = document.getElementById('toast');
+    document.getElementById('btn-screenshot').addEventListener('click', () => {
+      try {
+        renderer.render(scene, camera);
+        const link = document.createElement('a');
+        link.download = `magnetic_field_${state.tab}_${Date.now()}.png`;
+        link.href = renderer.domElement.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        toast.classList.remove('opacity-0');
+        setTimeout(() => toast.classList.add('opacity-0'), 2200);
+      } catch (err) { console.error(err); }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 10. MAIN 60FPS ANIMATION LOOP
+    // =========================================================================
+    const dummy = new THREE.Object3D();
+    let lastTime = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      // 1. Tap Cardboard Damped Vibration
+      if (state.tapShake > 0.002) {
+        state.tapShake *= Math.pow(0.04, dt);
+        boardGroup.position.y = Math.sin(now * 0.07) * state.tapShake;
+      } else {
+        state.tapShake = 0;
+        boardGroup.position.y = 0;
+      }
+
+      // 2. Smoothly update 3,200 Instanced Iron Filings
+      const effTarget = Math.abs(state.I) < 0.05 ? 0 : (state.autoAlign ? 1.0 : state.targetAlignment);
+      state.alignment += (effTarget - state.alignment) * Math.min(1, dt * 6.5);
+
+      if (state.showFilings) {
+        const lerpRate = Math.min(1, dt * 8.5);
+        const yGrain = BOARD_TOP_Y + 0.016 + state.tapShake * 0.35;
+        for (let i = 0; i < NUM_FILINGS; i++) {
+          const goalX = fData.rx[i] + (fData.tx[i] - fData.rx[i]) * state.alignment;
+          const goalZ = fData.rz[i] + (fData.tz[i] - fData.rz[i]) * state.alignment;
+          const goalR = fData.rRot[i] + (fData.tRot[i] - fData.rRot[i]) * state.alignment;
+
+          fData.cx[i] += (goalX - fData.cx[i]) * lerpRate;
+          fData.cz[i] += (goalZ - fData.cz[i]) * lerpRate;
+          fData.cRot[i] += (goalR - fData.cRot[i]) * lerpRate;
+
+          dummy.position.set(fData.cx[i], yGrain, fData.cz[i]);
+          dummy.rotation.set(0, fData.cRot[i], 0);
+          dummy.scale.set(fData.scaleX[i], 1, 1);
+          dummy.updateMatrix();
+          filingsMesh.setMatrixAt(i, dummy.matrix);
+        }
+        filingsMesh.instanceMatrix.needsUpdate = true;
+      }
+
+      // 3. Rotate Main Compass & Compass Array Needles to exact local B(x, z)
+      function orientCompass(comp) {
+        const { bx, bz } = evaluateFieldAt(comp.position.x, comp.position.z);
+        if (Math.hypot(bx, bz) > 1e-4) {
+          const targetYaw = Math.atan2(bx, bz);
+          const needle = comp.userData.needle;
+          let diff = targetYaw - needle.rotation.y;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          needle.rotation.y += diff * Math.min(1, dt * 10);
+        }
+      }
+      if (state.showCompass) orientCompass(mainCompass);
+      if (state.showCompArray) miniCompasses.forEach(orientCompass);
+
+      // 4. Animate Current Direction Arrows / Particles
+      const hasI = Math.abs(state.I) > 0.05 && state.showCurrArrows;
+      const spd = (0.18 + state.I * 0.06) * state.iDir;
+
+      if (state.tab === 'wire') {
+        wireCurrParts.forEach(p => {
+          p.visible = hasI;
+          if (hasI) {
+            p.userData.u = (p.userData.u + dt * spd + 10) % 1;
+            p.position.set(0, -2.8 + p.userData.u * 5.6, 0);
+            p.rotation.z = state.iDir > 0 ? 0 : Math.PI;
+          }
+        });
+      } else if (state.tab === 'coil') {
+        const R = getVisualCoilR();
+        coilCurrParts.forEach(p => {
+          p.visible = hasI;
+          if (hasI) {
+            p.userData.u = (p.userData.u + dt * spd * 0.65 + 10) % 1;
+            const a = p.userData.u * Math.PI * 2;
+            p.position.set(R * Math.cos(a), R * Math.sin(a), 0);
+          }
+        });
+      } else if (state.tab === 'solenoid' && solCurve) {
+        solCurrParts.forEach(p => {
+          p.visible = hasI;
+          if (hasI) {
+            p.userData.u = (p.userData.u + dt * spd * 0.25 + 10) % 1;
+            p.position.copy(solCurve.getPointAt(p.userData.u));
+          }
+        });
+      }
+
+      // 5. Smooth Camera Transitions
+      if (camAnim) {
+        camAnim.t += dt * 2.4;
+        const ease = 1 - Math.pow(1 - Math.min(camAnim.t, 1), 3);
+        camera.position.lerpVectors(camAnim.sPos, camAnim.ePos, ease);
+        controls.target.lerpVectors(camAnim.sTgt, camAnim.eTgt, ease);
+        if (camAnim.t >= 1) camAnim = null;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      flux3DGroup.visible = state.showFlux3D;
+      refreshAll();
+      animate(performance.now());
+    };
+  </script>
+</body>
+</html>
