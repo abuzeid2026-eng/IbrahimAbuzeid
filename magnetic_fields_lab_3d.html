@@ -4,1254 +4,1121 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0b1120" />
-  <title>معمل المجالات المغناطيسية وبرادة الحديد 3D — Physics Fuel</title>
+  <title>معمل المجالات المغناطيسية وبرادة الحديد والفيض — 3D | Physics Fuel</title>
+
+  <!-- Google Fonts: Cairo -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            cairo: ['Cairo', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Three.js & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
   <style>
-    :root {
-      --bg-page: #0b1120;
-      --bg-panel: #111827;
-      --bg-card: #162033;
-      --bg-input: #1e293b;
-      --border: rgba(148, 163, 184, 0.18);
-      --border-active: rgba(6, 182, 212, 0.55);
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --cyan: #06b6d4;
-      --cyan-soft: rgba(6, 182, 212, 0.16);
-      --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.16);
-      --red: #ef4444;
-      --green: #10b981;
-    }
-
-    body.light-mode {
-      --bg-page: #f8fafc;
-      --bg-panel: #ffffff;
-      --bg-card: #f1f5f9;
-      --bg-input: #e2e8f0;
-      --border: rgba(15, 23, 42, 0.14);
-      --border-active: rgba(2, 132, 199, 0.55);
-      --text-main: #0f172a;
-      --text-muted: #475569;
-      --cyan: #0284c7;
-      --cyan-soft: rgba(2, 132, 199, 0.12);
-      --amber: #d97706;
-      --amber-soft: rgba(217, 119, 6, 0.14);
-      --red: #dc2626;
-      --green: #059669;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    html, body {
-      height: 100%;
-      font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
-      background: var(--bg-page);
-      color: var(--text-main);
-      overflow-x: hidden;
+    * {
+      box-sizing: border-box;
+      font-family: 'Cairo', sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
 
-    .app-shell {
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
-    }
-
-    .lab-header {
-      background: var(--bg-panel);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .lab-title-box {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .lab-badge {
-      background: var(--cyan-soft);
-      color: var(--cyan);
-      border: 1px solid var(--border-active);
-      padding: 2px 9px;
-      border-radius: 999px;
-      font-size: 0.72rem;
-      font-weight: 800;
-      direction: ltr;
-    }
-
-    .lab-title-box h1 {
-      font-size: 1.02rem;
-      font-weight: 800;
-    }
-
-    .header-tools {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .icon-btn {
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      padding: 6px 11px;
-      border-radius: 10px;
-      font-family: inherit;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .icon-btn:hover { border-color: var(--border-active); }
-
-    .mode-bar {
-      display: flex;
-      gap: 6px;
-      padding: 10px 14px 0;
-      background: var(--bg-page);
-      flex-wrap: wrap;
-    }
-
-    .mode-tab {
-      flex: 1;
-      min-width: 105px;
-      padding: 9px 10px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--bg-panel);
-      color: var(--text-muted);
-      font-family: inherit;
-      font-size: 0.84rem;
-      font-weight: 800;
-      cursor: pointer;
-      text-align: center;
-      transition: 0.15s ease;
-    }
-
-    .mode-tab.active {
-      background: linear-gradient(135deg, #06b6d4, #2563eb);
-      color: #ffffff;
-      border-color: transparent;
-      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.25);
-    }
-
-    .workspace {
-      display: grid;
-      grid-template-columns: 1fr 340px;
-      gap: 14px;
-      padding: 12px 14px 20px;
-      flex: 1;
-    }
-
-    @media (max-width: 900px) {
-      .workspace {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .stage-card {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      min-height: 410px;
-    }
-
-    .stage-hud-top {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      left: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      pointer-events: none;
-      z-index: 5;
-      flex-wrap: wrap;
-    }
-
-    .hud-pill {
-      pointer-events: auto;
-      background: rgba(15, 23, 42, 0.84);
-      color: #f8fafc;
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      backdrop-filter: blur(6px);
-      padding: 5px 11px;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .dot-status {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--red);
-    }
-
-    .dot-status.on {
-      background: var(--green);
-      box-shadow: 0 0 8px var(--green);
-    }
-
-    #labCanvas {
+    html, body {
+      margin: 0;
+      padding: 0;
       width: 100%;
       height: 100%;
-      min-height: 410px;
-      display: block;
+      overflow: hidden;
+      background-color: #0b1120;
+      color: #f8fafc;
+    }
+
+    body.memo-mode {
+      background-color: #ffffff;
+      color: #0f172a;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
       touch-action: none;
-      cursor: grab;
     }
 
-    #labCanvas:active { cursor: grabbing; }
-
-    .stage-hud-bottom {
-      position: absolute;
-      bottom: 10px;
-      right: 10px;
-      left: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      pointer-events: none;
-      flex-wrap: wrap;
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
     }
-
-    .hint-chip {
-      pointer-events: auto;
-      background: rgba(15, 23, 42, 0.82);
-      color: #cbd5e1;
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      padding: 4px 10px;
-      border-radius: 10px;
-      font-size: 0.74rem;
-      font-weight: 600;
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
     }
-
-    .controls-panel {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .ctrl-box {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px;
-    }
-
-    .ctrl-box h2 {
-      font-size: 0.92rem;
-      font-weight: 800;
-      margin-bottom: 10px;
-      color: var(--cyan);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .switch-btn {
-      width: 100%;
-      padding: 11px 14px;
-      border-radius: 12px;
-      border: 2px solid var(--red);
-      background: rgba(239, 68, 68, 0.14);
-      color: var(--text-main);
-      font-family: inherit;
-      font-size: 0.9rem;
-      font-weight: 800;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      margin-bottom: 12px;
-      transition: 0.18s ease;
-    }
-
-    .switch-btn.closed {
-      border-color: var(--green);
-      background: rgba(16, 185, 129, 0.18);
-    }
-
-    .slider-group {
-      margin-bottom: 12px;
-    }
-
-    .slider-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.82rem;
-      font-weight: 700;
-      margin-bottom: 5px;
-    }
-
-    .mono-val {
-      font-family: 'JetBrains Mono', monospace;
-      color: var(--amber);
-      direction: ltr;
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
     }
 
     input[type="range"] {
-      width: 100%;
-      accent-color: var(--cyan);
-      cursor: pointer;
-      height: 6px;
+      accent-color: #06b6d4;
     }
 
-    .btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 6px;
+    body.memo-mode .glass-panel {
+      background: rgba(255, 255, 255, 0.94) !important;
+      border-color: rgba(15, 23, 42, 0.16) !important;
+      color: #0f172a !important;
+      box-shadow: 0 8px 25px rgba(15, 23, 42, 0.08) !important;
     }
 
-    .action-btn {
-      padding: 8px 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      color: var(--text-main);
-      font-family: inherit;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: center;
+    body.memo-mode .sub-card {
+      background: #f1f5f9 !important;
+      border-color: rgba(15, 23, 42, 0.12) !important;
+      color: #0f172a !important;
     }
 
-    .action-btn:hover { border-color: var(--border-active); }
-    .action-btn.active-toggle {
-      background: var(--cyan-soft);
-      border-color: var(--cyan);
-      color: var(--cyan);
-    }
-
-    .readings-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .reading-item {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 8px 10px;
-    }
-
-    .reading-title {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      font-weight: 700;
-    }
-
-    .reading-num {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.92rem;
-      font-weight: 700;
-      color: var(--text-main);
-      margin-top: 2px;
-      direction: ltr;
-      text-align: right;
-    }
-
-    .neutral-banner {
-      margin-top: 10px;
-      padding: 9px 11px;
-      border-radius: 12px;
-      background: var(--amber-soft);
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      font-size: 0.8rem;
-      line-height: 1.5;
-    }
-
-    .neutral-banner strong { color: var(--amber); }
-
-    .law-box {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      line-height: 1.6;
-    }
-
-    .quiz-opt {
-      display: block;
-      width: 100%;
-      text-align: right;
-      margin-top: 6px;
-      padding: 7px 10px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      color: var(--text-main);
-      font-family: inherit;
-      font-size: 0.79rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .quiz-opt.correct {
-      border-color: var(--green);
-      background: rgba(16, 185, 129, 0.18);
-    }
-
-    .quiz-opt.wrong {
-      border-color: var(--red);
-      background: rgba(239, 68, 68, 0.16);
+    body.memo-mode .muted-text {
+      color: #475569 !important;
     }
   </style>
 </head>
-<body>
-<div class="app-shell">
-  <header class="lab-header">
-    <div class="lab-title-box">
-      <span class="lab-badge">Physics Fuel</span>
-      <h1>معمل المجالات المغناطيسية والبوصلة 3D</h1>
+<body class="font-cairo select-none">
+
+  <!-- 3D WebGL Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- ===================================================================== -->
+  <!-- TOP HEADER & EXPERIMENT SWITCHER                                      -->
+  <!-- ===================================================================== -->
+  <header class="fixed top-0 inset-x-0 z-20 pointer-events-none p-2.5 sm:p-3.5 flex flex-col gap-2">
+    <div class="max-w-7xl mx-auto w-full flex flex-wrap items-center justify-between gap-2">
+
+      <!-- Brand & Title -->
+      <div class="glass-panel pointer-events-auto bg-slate-900/85 backdrop-blur-md border border-slate-700/60 rounded-2xl px-3.5 py-2 flex items-center gap-2.5 shadow-lg">
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-cyan-500/20 text-cyan-400 border border-cyan-400/40" dir="ltr">Physics Fuel</span>
+        <h1 class="text-sm sm:text-base font-extrabold tracking-tight">معمل المجالات المغناطيسية 3D</h1>
+      </div>
+
+      <!-- Experiment Tabs (3 Experiments on One Lab Table) -->
+      <nav class="glass-panel pointer-events-auto bg-slate-900/85 backdrop-blur-md border border-slate-700/60 rounded-2xl p-1 flex items-center gap-1 shadow-lg" aria-label="التجارب الثلاث">
+        <button type="button" data-exp="wire" class="exp-tab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-gradient-to-l from-cyan-500 to-blue-600 text-white shadow">
+          ١. السلك المستقيم
+        </button>
+        <button type="button" data-exp="coil" class="exp-tab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-300 hover:text-white">
+          ٢. الملف الدائري
+        </button>
+        <button type="button" data-exp="solenoid" class="exp-tab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-300 hover:text-white">
+          ٣. الملف اللولبي
+        </button>
+      </nav>
+
+      <!-- Teacher Tools (Memo Mode, Camera View, PNG Export, Toggle Panel) -->
+      <div class="glass-panel pointer-events-auto bg-slate-900/85 backdrop-blur-md border border-slate-700/60 rounded-2xl p-1 flex items-center gap-1 shadow-lg">
+        <button id="btnTopView" type="button" title="مسقط أفقي علوي" class="px-2.5 py-1.5 rounded-xl text-xs font-bold hover:bg-slate-800/80 transition">
+          📐 علوي / 3D
+        </button>
+        <button id="btnMemoMode" type="button" title="وضع المذكرة بالخلفية البيضاء" class="px-2.5 py-1.5 rounded-xl text-xs font-bold hover:bg-slate-800/80 transition">
+          📝 وضع المذكرة
+        </button>
+        <button id="btnSavePng" type="button" title="حفظ لقطة PNG عالية الجودة" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600/90 hover:bg-emerald-500 text-white transition">
+          📸 حفظ PNG
+        </button>
+        <button id="btnToggleDrawer" type="button" title="إخفاء أو إظهار لوحة التحكم" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800/90 text-cyan-300 border border-cyan-500/30">
+          ⚙️ التحكم
+        </button>
+      </div>
     </div>
-    <div class="header-tools">
-      <button id="btnResetView" class="icon-btn" type="button">🎯 ضبط الزاوية</button>
-      <button id="btnTheme" class="icon-btn" type="button">☀️ سبورة بيضاء</button>
+
+    <!-- Live Status Pill -->
+    <div class="max-w-7xl mx-auto w-full flex items-center justify-between gap-2">
+      <div id="statusBanner" class="glass-panel pointer-events-auto bg-slate-900/80 backdrop-blur-md border border-slate-700/60 rounded-full px-3.5 py-1 text-xs font-bold flex items-center gap-2 shadow">
+        <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>
+        <span id="statusText">الدائرة مفتوحة (I = 0 A) — البوصلات تشير نحو الشمال المغناطيسي N</span>
+      </div>
+
+      <div class="hidden md:flex glass-panel pointer-events-auto bg-slate-900/80 backdrop-blur-md border border-slate-700/60 rounded-full px-3.5 py-1 text-xs font-semibold text-slate-300">
+        💡 اضغط على أي نقطة فوق الورق المقوى لنقل البوصلة • اسحب لتدوير الطاولة 3D
+      </div>
     </div>
   </header>
 
-  <nav class="mode-bar" aria-label="اختيار شكل الموصل">
-    <button class="mode-tab active" type="button" data-mode="wire">١. السلك المستقيم</button>
-    <button class="mode-tab" type="button" data-mode="coil">٢. الملف الدائري</button>
-    <button class="mode-tab" type="button" data-mode="solenoid">٣. الملف اللولبي</button>
-  </nav>
+  <!-- ===================================================================== -->
+  <!-- RIGHT SIDEBAR: CONTROLS & LIVE COMPASS SENSOR                         -->
+  <!-- ===================================================================== -->
+  <aside id="controlDrawer" class="fixed top-28 sm:top-24 right-2.5 sm:right-3.5 bottom-2.5 z-20 w-[calc(100vw-20px)] max-w-[350px] pointer-events-none flex flex-col gap-2.5 overflow-y-auto custom-scroll pb-2">
 
-  <main class="workspace">
-    <section class="stage-card">
-      <div class="stage-hud-top">
-        <div class="hud-pill">
-          <span id="circuitDot" class="dot-status"></span>
-          <span id="circuitLabel">الدائرة مفتوحة (I = 0 A) — البوصلات تشير للشمال N</span>
+    <!-- 1. Circuit & Conductor Parameters -->
+    <div class="glass-panel pointer-events-auto bg-slate-900/88 backdrop-blur-md border border-slate-700/70 rounded-2xl p-3.5 shadow-xl">
+      <div class="flex items-center justify-between mb-2.5">
+        <span class="text-sm font-extrabold text-cyan-400">⚡ التحكم في الدائرة والموصل</span>
+        <span id="lawFormula" class="text-xs font-bold px-2 py-0.5 rounded bg-slate-800 text-amber-400" dir="ltr">B = μ₀I / 2πd</span>
+      </div>
+
+      <!-- Main Power Switch -->
+      <button id="btnPower" type="button" class="w-full py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm border-2 border-rose-500/80 bg-rose-500/15 hover:bg-rose-500/25 transition flex items-center justify-center gap-2 mb-3">
+        <span id="powerIcon">🔌</span>
+        <span id="powerLabel">الدائرة مفتوحة (اضغط لتمرير التيار)</span>
+      </button>
+
+      <!-- Current Slider (I) -->
+      <div class="mb-2.5">
+        <div class="flex justify-between text-xs font-bold mb-1">
+          <span>شدة التيار الكهربي (I):</span>
+          <span id="lblCurrent" class="text-amber-400 font-extrabold" dir="ltr">0.0 A</span>
         </div>
-        <div class="hud-pill" id="ruleBadge">قاعدة أمبير لليد اليمنى</div>
+        <input id="rngCurrent" type="range" min="0" max="10" step="0.5" value="0" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
       </div>
 
-      <canvas id="labCanvas"></canvas>
-
-      <div class="stage-hud-bottom">
-        <span class="hint-chip">🧭 اسحب البوصلة الصفراء (الاختبارية) لأي نقطة على اللوح، أو اسحب الخلفية لتدوير المنظور</span>
-        <button id="btnTapBoard" class="icon-btn" type="button" style="pointer-events:auto;">🔨 طرق اللوح (ترتيب البرادة)</button>
+      <!-- Turns Slider (N) - Coil & Solenoid -->
+      <div id="grpTurns" class="mb-2.5 hidden">
+        <div class="flex justify-between text-xs font-bold mb-1">
+          <span>عدد اللفات (N):</span>
+          <span id="lblTurns" class="text-amber-400 font-extrabold" dir="ltr">10 لفات</span>
+        </div>
+        <input id="rngTurns" type="range" min="4" max="30" step="2" value="10" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
       </div>
-    </section>
 
-    <aside class="controls-panel">
-      <div class="ctrl-box">
-        <h2>
-          <span>لوحة التحكم في الدائرة</span>
-          <span style="font-size:0.75rem; color:var(--text-muted);">الفصل الثاني</span>
-        </h2>
+      <!-- Radius Slider (r) - Coil & Solenoid -->
+      <div id="grpRadius" class="mb-2.5 hidden">
+        <div class="flex justify-between text-xs font-bold mb-1">
+          <span>نصف قطر الملف (r):</span>
+          <span id="lblRadius" class="text-amber-400 font-extrabold" dir="ltr">4.0 cm</span>
+        </div>
+        <input id="rngRadius" type="range" min="2.5" max="6.0" step="0.5" value="4.0" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
+      </div>
 
-        <button id="btnSwitch" class="switch-btn" type="button">
-          <span id="switchIcon">🔌</span>
-          <span id="switchText">الدائرة مفتوحة (اضغط لغلق المفتاح)</span>
+      <!-- Length Slider (L) - Solenoid only -->
+      <div id="grpLength" class="mb-2.5 hidden">
+        <div class="flex justify-between text-xs font-bold mb-1">
+          <span>طول الملف اللولبي (L):</span>
+          <span id="lblLength" class="text-amber-400 font-extrabold" dir="ltr">10.0 cm</span>
+        </div>
+        <input id="rngLength" type="range" min="6.0" max="16.0" step="1.0" value="10.0" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
+      </div>
+
+      <!-- Action Buttons Row -->
+      <div class="grid grid-cols-2 gap-1.5 mt-2">
+        <button id="btnReverse" type="button" class="sub-card bg-slate-800/90 hover:bg-slate-700 border border-slate-700 rounded-xl py-2 px-2 text-xs font-bold transition">
+          🔄 عكس التيار
         </button>
+        <button id="btnIronCore" type="button" class="sub-card hidden bg-slate-800/90 hover:bg-slate-700 border border-slate-700 rounded-xl py-2 px-2 text-xs font-bold transition">
+          🧲 قلب حديد مطاوع
+        </button>
+      </div>
+    </div>
 
-        <div class="slider-group">
-          <div class="slider-label">
-            <span>شدة التيار الكهربي (I):</span>
-            <span class="mono-val" id="valCurrent">0.0 A</span>
-          </div>
-          <input id="sliderCurrent" type="range" min="0" max="10" step="0.5" value="0" />
+    <!-- 2. Iron Filings (3,200) & Tapping Controls -->
+    <div class="glass-panel pointer-events-auto bg-slate-900/88 backdrop-blur-md border border-slate-700/70 rounded-2xl p-3.5 shadow-xl">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-sm font-extrabold text-amber-400">✨ برادة الحديد (3,200 حبيبة)</span>
+        <span id="tapCounter" class="text-[11px] font-bold muted-text text-slate-400">جاهزة للطرق</span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 mb-2">
+        <button id="btnTapCardboard" type="button" class="py-2 px-2.5 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow transition flex items-center justify-center gap-1">
+          <span>🔨</span>
+          <span>طرق الورقة</span>
+        </button>
+        <button id="btnScatter" type="button" class="sub-card bg-slate-800/90 hover:bg-slate-700 border border-slate-700 rounded-xl py-2 px-2.5 text-xs font-bold transition">
+          🌬️ بعثرة البرادة
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="btnToggleFilings" type="button" class="sub-card bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 rounded-xl py-1.5 px-2 text-xs font-bold transition">
+          👁️ البرادة: ظاهرة
+        </button>
+        <button id="btnToggleLines" type="button" class="sub-card bg-slate-800/90 border border-slate-700 rounded-xl py-1.5 px-2 text-xs font-bold transition">
+          ➰ خطوط الفيض: مخفية
+        </button>
+      </div>
+    </div>
+
+    <!-- 3. Interactive Compass & 8-Compass Array -->
+    <div class="glass-panel pointer-events-auto bg-slate-900/88 backdrop-blur-md border border-slate-700/70 rounded-2xl p-3.5 shadow-xl">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-sm font-extrabold text-cyan-400">🧭 البوصلة التفاعلية والفيض</span>
+        <button id="btnEightCompasses" type="button" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 border border-slate-600 hover:border-cyan-400 transition">
+          مجموعة البوصلات (8): إيقاف
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 text-xs mb-2">
+        <div class="sub-card bg-slate-800/80 border border-slate-700/70 rounded-xl p-2">
+          <div class="muted-text text-slate-400 text-[11px] font-bold">فيض الموصل (B)</div>
+          <div id="valBWire" class="font-extrabold text-sm text-cyan-400 mt-0.5" dir="ltr">0.0 µT</div>
         </div>
-
-        <div class="slider-group" id="turnsGroup" style="display:none;">
-          <div class="slider-label">
-            <span>عدد اللفات (N):</span>
-            <span class="mono-val" id="valTurns">20 لفة</span>
-          </div>
-          <input id="sliderTurns" type="range" min="5" max="50" step="5" value="20" />
+        <div class="sub-card bg-slate-800/80 border border-slate-700/70 rounded-xl p-2">
+          <div class="muted-text text-slate-400 text-[11px] font-bold">فيض الأرض (Be)</div>
+          <div id="valBEarth" class="font-extrabold text-sm text-emerald-400 mt-0.5" dir="ltr">20.0 µT ↑N</div>
         </div>
-
-        <div class="btn-row">
-          <button id="btnReverse" class="action-btn" type="button">🔄 عكس اتجاه التيار</button>
-          <button id="btnEarth" class="action-btn active-toggle" type="button">🌍 مجال الأرض: 20 µT</button>
+        <div class="sub-card bg-slate-800/80 border border-slate-700/70 rounded-xl p-2">
+          <div class="muted-text text-slate-400 text-[11px] font-bold">المحصلة (Bnet)</div>
+          <div id="valBNet" class="font-extrabold text-sm text-amber-400 mt-0.5" dir="ltr">20.0 µT</div>
         </div>
-
-        <div class="btn-row">
-          <button id="btnFilings" class="action-btn active-toggle" type="button">✨ برادة الحديد: ظاهرة</button>
-          <button id="btnFieldLines" class="action-btn active-toggle" type="button">➰ خطوط المجال: ظاهرة</button>
+        <div class="sub-card bg-slate-800/80 border border-slate-700/70 rounded-xl p-2">
+          <div class="muted-text text-slate-400 text-[11px] font-bold">موقع البوصلة / الانحراف</div>
+          <div id="valPosAngle" class="font-extrabold text-xs mt-0.5" dir="ltr">(4.0, 0.0) cm | 0°</div>
         </div>
       </div>
 
-      <div class="ctrl-box">
-        <h2>
-          <span>قراءات البوصلة الاختبارية</span>
-          <span style="font-size:0.74rem; color:var(--amber);">مباشر</span>
-        </h2>
-        <div class="readings-grid">
-          <div class="reading-item">
-            <div class="reading-title">مجال الموصل (B)</div>
-            <div class="reading-num" id="readBSource">0.0 µT</div>
-          </div>
-          <div class="reading-item">
-            <div class="reading-title">مجال الأرض (Be)</div>
-            <div class="reading-num" id="readBEarth">20.0 µT ↑N</div>
-          </div>
-          <div class="reading-item">
-            <div class="reading-title">المجال المحصل (Bnet)</div>
-            <div class="reading-num" id="readBNet">20.0 µT</div>
-          </div>
-          <div class="reading-item">
-            <div class="reading-title">انحراف الإبرة عن N</div>
-            <div class="reading-num" id="readAngle">0.0°</div>
-          </div>
-        </div>
-
-        <div class="neutral-banner" id="neutralInfo">
-          <strong>نقطة التعادل:</strong> عند فتح الدائرة (<span dir="ltr">I = 0</span>) ينعدم مجال السلك وتُشير جميع البوصلات نحو <strong>الشمال (N)</strong> بتأثير مجال الأرض فقط.
-        </div>
+      <div id="physicsNote" class="sub-card bg-amber-500/10 border border-amber-500/30 rounded-xl p-2 text-xs leading-relaxed">
+        <strong>حالة انعدام التيار (I = 0):</strong> ينعدم مجال الموصل وتُشير إبرة البوصلة (وجميع البوصلات الثماني) نحو <strong>الشمال (N)</strong> بتأثير المجال المغناطيسي للأرض فقط.
       </div>
+    </div>
 
-      <div class="ctrl-box">
-        <h2>اختبر فهمك (سؤال ثانوية عامة)</h2>
-        <p class="law-box" id="quizQuestion">
-          في تجربة السلك المستقيم العمودي، عند فتح مفتاح الدائرة وانعدام التيار الكهربي، فإن إبر البوصلات الموضوعة حول السلك:
-        </p>
-        <div id="quizOptions">
-          <button class="quiz-opt" type="button" data-correct="true">تتجه جميعها في اتجاه واحد نحو الشمال المغناطيسي للأرض</button>
-          <button class="quiz-opt" type="button" data-correct="false">تظل مرسومة على شكل دوائر متحدة المركز حول السلك</button>
-          <button class="quiz-opt" type="button" data-correct="false">تنحرف بزاوية 90° نحو الشرق</button>
-        </div>
-      </div>
-    </aside>
-  </main>
-</div>
+  </aside>
 
-<script>
-(function () {
-  try {
-    if (localStorage.getItem('physics_fuel_theme') === 'light') {
-      document.body.classList.add('light-mode');
+  <script>
+  (function () {
+    // =========================================================================
+    // 1. PHYSICS & LAB STATE
+    // =========================================================================
+    const B_EARTH = 20.0; // Earth's horizontal magnetic field in microTesla (pointing North -Z)
+    const FILINGS_COUNT = 3200;
+
+    const state = {
+      exp: 'wire',           // 'wire' | 'coil' | 'solenoid'
+      powerOn: false,        // Starts OFF (I = 0) -> all compasses strictly point North!
+      current: 0.0,          // Amperes (0 to 10)
+      savedCurrent: 5.0,
+      dir: 1,                // +1 or -1
+      turns: 10,             // N (4 to 30)
+      radius: 4.0,           // r in cm (2.5 to 6.0)
+      length: 10.0,          // L in cm (6.0 to 16.0)
+      ironCore: false,       // Soft iron core inside solenoid/coil
+      showFilings: true,
+      showFieldLines: false,
+      eightCompasses: false,
+      memoMode: false,
+      topView: false,
+      tapCount: 0,
+      cardboardVibration: 0,
+      chargePhase: 0,
+      probePos: new THREE.Vector3(4.0, 0, 0)
+    };
+
+    // =========================================================================
+    // 2. THREE.JS SCENE, CAMERA, RENDERER & LIGHTING
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1120);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, 19, 21);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      preserveDrawingBuffer: true
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI * 0.47;
+    controls.minDistance = 9;
+    controls.maxDistance = 42;
+    controls.target.set(0, 1.5, 0);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+    dirLight.position.set(12, 24, 14);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    scene.add(dirLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.35);
+    rimLight.position.set(-14, 10, -12);
+    scene.add(rimLight);
+
+    // =========================================================================
+    // 3. LAB TABLE, ELEVATED CARDBOARD SHEET & NORTH COMPASS ROSE
+    // =========================================================================
+    const tableGeo = new THREE.BoxGeometry(36, 1.2, 30);
+    const tableMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.75,
+      metalness: 0.15
+    });
+    const labTable = new THREE.Mesh(tableGeo, tableMat);
+    labTable.position.y = -3.2;
+    labTable.receiveShadow = true;
+    scene.add(labTable);
+
+    const pillarGeo = new THREE.CylinderGeometry(0.32, 0.38, 2.6, 16);
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.3 });
+    const pillarCoords = [[-10.5, -8.5], [10.5, -8.5], [-10.5, 8.5], [10.5, 8.5]];
+    pillarCoords.forEach(([px, pz]) => {
+      const p = new THREE.Mesh(pillarGeo, pillarMat);
+      p.position.set(px, -1.45, pz);
+      p.castShadow = true;
+      scene.add(p);
+    });
+
+    const boardGroup = new THREE.Group();
+    scene.add(boardGroup);
+
+    const BOARD_W = 24;
+    const BOARD_D = 20;
+    const BOARD_H = 0.24;
+
+    const boardGeo = new THREE.BoxGeometry(BOARD_W, BOARD_H, BOARD_D);
+    const boardMat = new THREE.MeshStandardMaterial({
+      color: 0xd6b88d,
+      roughness: 0.88,
+      metalness: 0.04
+    });
+    const cardboardMesh = new THREE.Mesh(boardGeo, boardMat);
+    cardboardMesh.position.y = -BOARD_H / 2;
+    cardboardMesh.receiveShadow = true;
+    cardboardMesh.castShadow = true;
+    boardGroup.add(cardboardMesh);
+
+    const gridHelper = new THREE.GridHelper(20, 20, 0x785a32, 0x9c7a4c);
+    gridHelper.position.y = 0.005;
+    gridHelper.scale.set(1.15, 1, 0.95);
+    gridHelper.material.opacity = 0.28;
+    gridHelper.material.transparent = true;
+    boardGroup.add(gridHelper);
+
+    function createNorthBadge() {
+      const grp = new THREE.Group();
+      const shaft = new THREE.Mesh(
+        new THREE.BoxGeometry(0.22, 0.02, 2.2),
+        new THREE.MeshBasicMaterial({ color: 0xdc2626 })
+      );
+      shaft.position.z = -1.1;
+      grp.add(shaft);
+
+      const head = new THREE.Mesh(
+        new THREE.ConeGeometry(0.45, 0.9, 12),
+        new THREE.MeshBasicMaterial({ color: 0xdc2626 })
+      );
+      head.rotation.x = -Math.PI / 2;
+      head.position.z = -2.4;
+      grp.add(head);
+
+      const c2d = document.createElement('canvas');
+      c2d.width = 256;
+      c2d.height = 96;
+      const ctx2 = c2d.getContext('2d');
+      ctx2.fillStyle = '#dc2626';
+      ctx2.font = '900 42px Cairo, sans-serif';
+      ctx2.textAlign = 'center';
+      ctx2.fillText('الشمال N', 128, 60);
+      const tex = new THREE.CanvasTexture(c2d);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+      sp.scale.set(3.2, 1.2, 1);
+      sp.position.set(0, 0.45, -3.3);
+      grp.add(sp);
+
+      grp.position.set(-9.6, 0.02, -4.8);
+      return grp;
     }
-  } catch (e) {}
+    boardGroup.add(createNorthBadge());
 
-  const canvas = document.getElementById('labCanvas');
-  const ctx = canvas.getContext('2d');
+    // =========================================================================
+    // 4. CONDUCTORS WITH PRECISION CARDBOARD HOLES
+    // =========================================================================
+    const conductorGroup = new THREE.Group();
+    boardGroup.add(conductorGroup);
 
-  const state = {
-    mode: 'wire',
-    circuitClosed: false,
-    current: 0.0,
-    lastNonZeroCurrent: 5.0,
-    dir: 1,
-    turns: 20,
-    earthEnabled: true,
-    showFilings: true,
-    showLines: true,
-    camYaw: -0.42,
-    camPitch: 0.72,
-    zoom: 1.0,
-    draggingProbe: false,
-    draggingCam: false,
-    lastPointer: { x: 0, y: 0 },
-    tapShake: 0,
-    chargePhase: 0
-  };
+    const copperMat = new THREE.MeshStandardMaterial({
+      color: 0xd97706,
+      metalness: 0.78,
+      roughness: 0.25
+    });
 
-  const B_EARTH_MAG = 20.0;
+    const holeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
 
-  const gridCompasses = [];
-  const positions = [-9, -4.5, 4.5, 9];
-  for (const gx of positions) {
-    for (const gz of positions) {
-      gridCompasses.push({
-        x: gx,
-        z: gz,
-        angle: Math.PI
-      });
+    const currentMarkersGroup = new THREE.Group();
+    scene.add(currentMarkersGroup);
+
+    function makeHoleRing(x, z, r = 0.34) {
+      const ring = new THREE.Mesh(new THREE.CircleGeometry(r, 24), holeMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(x, 0.012, z);
+      return ring;
     }
-  }
 
-  const probeCompass = {
-    x: -5.0,
-    z: 0.0,
-    angle: Math.PI
-  };
+    function rebuildConductorGeometry() {
+      while (conductorGroup.children.length) conductorGroup.remove(conductorGroup.children[0]);
+      while (currentMarkersGroup.children.length) currentMarkersGroup.remove(currentMarkersGroup.children[0]);
 
-  const filings = [];
-  function initFilings() {
-    filings.length = 0;
-    for (let i = 0; i < 360; i++) {
-      const rx = (Math.random() * 2 - 1) * 12.5;
-      const rz = (Math.random() * 2 - 1) * 12.5;
-      if (Math.hypot(rx, rz) < 1.1) continue;
-      filings.push({
-        x: rx,
-        z: rz,
-        randomAngle: Math.random() * Math.PI * 2,
+      if (state.exp === 'wire') {
+        conductorGroup.add(makeHoleRing(0, 0, 0.38));
+
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 11.5, 24), copperMat);
+        rod.position.y = 2.4;
+        rod.castShadow = true;
+        conductorGroup.add(rod);
+
+        if (state.powerOn && state.current > 0) {
+          const arrowGrp = new THREE.Group();
+          const stem = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.08, 0.08, 2.2, 12),
+            new THREE.MeshBasicMaterial({ color: 0xef4444 })
+          );
+          const cone = new THREE.Mesh(
+            new THREE.ConeGeometry(0.26, 0.65, 16),
+            new THREE.MeshBasicMaterial({ color: 0xef4444 })
+          );
+          cone.position.y = 1.3;
+          arrowGrp.add(stem, cone);
+          arrowGrp.position.set(0.95, 4.2, 0);
+          if (state.dir < 0) arrowGrp.rotation.z = Math.PI;
+          currentMarkersGroup.add(arrowGrp);
+        }
+
+      } else if (state.exp === 'coil') {
+        const R = state.radius;
+        conductorGroup.add(makeHoleRing(-R, 0, 0.38));
+        conductorGroup.add(makeHoleRing(R, 0, 0.38));
+
+        const visualTurns = Math.min(8, Math.max(2, Math.round(state.turns / 3)));
+        for (let t = 0; t < visualTurns; t++) {
+          const offsetZ = (t - (visualTurns - 1) / 2) * 0.14;
+          const torus = new THREE.Mesh(new THREE.TorusGeometry(R, 0.14, 16, 64), copperMat);
+          torus.position.set(0, 0.6, offsetZ);
+          torus.castShadow = true;
+          conductorGroup.add(torus);
+        }
+
+        if (state.ironCore) {
+          const core = new THREE.Mesh(
+            new THREE.CylinderGeometry(R * 0.55, R * 0.55, 2.2, 32),
+            new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.25 })
+          );
+          core.rotation.x = Math.PI / 2;
+          core.position.set(0, 0.6, 0);
+          conductorGroup.add(core);
+        }
+
+      } else if (state.exp === 'solenoid') {
+        const R = state.radius * 0.68;
+        const L = state.length;
+        const turnsVis = Math.min(18, Math.max(6, state.turns));
+
+        for (let i = 0; i <= turnsVis; i++) {
+          const xPos = -L / 2 + (i / turnsVis) * L;
+          conductorGroup.add(makeHoleRing(xPos, -R, 0.22));
+          conductorGroup.add(makeHoleRing(xPos, R, 0.22));
+        }
+
+        const pts = [];
+        const samples = turnsVis * 24;
+        for (let i = 0; i <= samples; i++) {
+          const u = i / samples;
+          const x = -L / 2 + u * L;
+          const ang = u * turnsVis * Math.PI * 2;
+          pts.push(new THREE.Vector3(x, Math.sin(ang) * R + 0.35, Math.cos(ang) * R));
+        }
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const tubeGeo = new THREE.TubeGeometry(curve, samples, 0.12, 10, false);
+        const helix = new THREE.Mesh(tubeGeo, copperMat);
+        helix.castShadow = true;
+        conductorGroup.add(helix);
+
+        if (state.ironCore) {
+          const bar = new THREE.Mesh(
+            new THREE.CylinderGeometry(R * 0.68, R * 0.68, L + 2.4, 32),
+            new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.88, roughness: 0.22 })
+          );
+          bar.rotation.z = Math.PI / 2;
+          bar.position.set(0, 0.35, 0);
+          bar.castShadow = true;
+          conductorGroup.add(bar);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 5. MAGNETIC FIELD CALCULATION (EXACT CURRICULUM VECTOR SUM)
+    // =========================================================================
+    function getMagneticFieldAt(x, z) {
+      const activeI = state.powerOn ? state.current * state.dir : 0;
+      const muMult = state.ironCore ? 3.2 : 1.0;
+
+      let Bx = 0;
+      let Bz = 0;
+
+      if (Math.abs(activeI) > 0.001) {
+        if (state.exp === 'wire') {
+          const r2 = x * x + z * z;
+          const r = Math.max(0.55, Math.sqrt(r2));
+          const Bmag = (20.0 * activeI) / r;
+          Bx = Bmag * (z / r);
+          Bz = Bmag * (-x / r);
+
+        } else if (state.exp === 'coil') {
+          const r = state.radius;
+          const B0 = (2.2 * state.turns * activeI * muMult) / r;
+          const d2 = x * x + z * z + r * r;
+          const factor = (B0 * Math.pow(r, 3)) / Math.pow(d2, 1.5);
+          Bz = factor * (2 * z * z - x * x + r * r * 0.5) / (r * r + 1);
+          Bx = factor * (3 * x * z) / (r * r + 1);
+
+        } else if (state.exp === 'solenoid') {
+          const halfL = state.length * 0.5;
+          const rad = state.radius * 0.68;
+          const B0 = (16.0 * state.turns * activeI * muMult) / state.length;
+          if (Math.abs(x) <= halfL && Math.abs(z) <= rad * 1.15) {
+            Bx = B0;
+            Bz = 0;
+          } else {
+            const r2 = Math.max(4.5, x * x + z * z);
+            const m = B0 * halfL * rad * 1.6;
+            const denom = Math.pow(r2, 2.0);
+            Bx = (m * (2 * x * x - z * z)) / denom;
+            Bz = (m * (3 * x * z)) / denom;
+          }
+        }
+      }
+
+      const BeZ = -B_EARTH;
+      const BnetX = Bx;
+      const BnetZ = Bz + BeZ;
+
+      return {
+        BsourceX: Bx,
+        BsourceZ: Bz,
+        BsourceMag: Math.hypot(Bx, Bz),
+        BnetX,
+        BnetZ,
+        BnetMag: Math.hypot(BnetX, BnetZ)
+      };
+    }
+
+    // =========================================================================
+    // 6. 3,200 REALISTIC IRON FILINGS (INSTANCED MESH + RADIAL CROWDING)
+    // =========================================================================
+    const filingGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.34, 5);
+    filingGeo.rotateZ(Math.PI / 2);
+    const filingMat = new THREE.MeshStandardMaterial({
+      color: 0x334155,
+      metalness: 0.85,
+      roughness: 0.35
+    });
+
+    const filingsMesh = new THREE.InstancedMesh(filingGeo, filingMat, FILINGS_COUNT);
+    filingsMesh.position.y = 0.025;
+    boardGroup.add(filingsMesh);
+
+    const filingsData = [];
+    for (let i = 0; i < FILINGS_COUNT; i++) {
+      const x = (Math.random() - 0.5) * (BOARD_W - 1.6);
+      const z = (Math.random() - 0.5) * (BOARD_D - 1.6);
+      filingsData.push({
+        baseX: x,
+        baseZ: z,
+        x,
+        z,
         angle: Math.random() * Math.PI * 2,
-        len: 0.42 + Math.random() * 0.25
+        targetAngle: Math.random() * Math.PI * 2,
+        aligned: 0
       });
     }
-  }
-  initFilings();
 
-  function computeFieldAt(x, z) {
-    const I = state.circuitClosed ? state.current * state.dir : 0;
-    let Bx = 0;
-    let Bz = 0;
-    const Be_z = state.earthEnabled ? -B_EARTH_MAG : 0;
+    const dummyObj = new THREE.Object3D();
 
-    if (Math.abs(I) > 0.001) {
-      if (state.mode === 'wire') {
-        const r2 = x * x + z * z;
-        const r = Math.max(0.8, Math.sqrt(r2));
-        const Bmag = (20.0 * I) / r;
-        Bx = Bmag * (z / r);
-        Bz = Bmag * (-x / r);
-      } else if (state.mode === 'coil') {
-        const R = 5.0;
-        const B0 = (0.45 * state.turns * I) / R;
-        const dx = x;
-        const dz = z;
-        const r2 = dx * dx + dz * dz + R * R;
-        const r3 = Math.pow(r2, 1.5);
-        const scale = B0 * Math.pow(R, 3);
-        Bx = scale * (2 * dx * dx - dz * dz + R * R * 0.6) / r3;
-        Bz = scale * (3 * dx * dz) / r3;
-      } else if (state.mode === 'solenoid') {
-        const halfL = 6.0;
-        const rad = 2.6;
-        const B0 = 0.25 * state.turns * I;
-        if (Math.abs(x) <= halfL && Math.abs(z) <= rad) {
-          Bx = B0;
-          Bz = 0;
+    function updateFilingsInstances(dt) {
+      filingsMesh.visible = state.showFilings;
+      if (!state.showFilings) return;
+
+      for (let i = 0; i < FILINGS_COUNT; i++) {
+        const p = filingsData[i];
+        p.angle += (p.targetAngle - p.angle) * Math.min(1, dt * 10);
+
+        dummyObj.position.set(p.x, 0, p.z);
+        dummyObj.rotation.set(0, p.angle, 0);
+        dummyObj.updateMatrix();
+        filingsMesh.setMatrixAt(i, dummyObj.matrix);
+      }
+      filingsMesh.instanceMatrix.needsUpdate = true;
+    }
+
+    function scatterFilings() {
+      state.tapCount = 0;
+      document.getElementById('tapCounter').textContent = 'مبعثرة عشوائياً';
+      for (let i = 0; i < FILINGS_COUNT; i++) {
+        const p = filingsData[i];
+        p.baseX = (Math.random() - 0.5) * (BOARD_W - 1.6);
+        p.baseZ = (Math.random() - 0.5) * (BOARD_D - 1.6);
+        p.x = p.baseX;
+        p.z = p.baseZ;
+        p.targetAngle = Math.random() * Math.PI * 2;
+        p.aligned = 0;
+      }
+    }
+
+    function tapCardboard() {
+      state.tapCount++;
+      state.cardboardVibration = 1.0;
+      const activeI = state.powerOn ? state.current : 0;
+      document.getElementById('tapCounter').textContent = `تم الطرق (${state.tapCount}×)`;
+
+      let strengthFactor = 0;
+      if (activeI > 0.05) {
+        if (state.exp === 'wire') {
+          strengthFactor = activeI / 5.0;
+        } else if (state.exp === 'coil') {
+          strengthFactor = (activeI * state.turns * (state.ironCore ? 2.5 : 1)) / (state.radius * 12);
         } else {
-          const r2 = Math.max(6.0, x * x + z * z);
-          const r5 = Math.pow(r2, 2.5);
-          const m = B0 * 48.0;
-          Bx = m * (2 * x * x - z * z) / r5;
-          Bz = m * (3 * x * z) / r5;
+          strengthFactor = (activeI * state.turns * (state.ironCore ? 2.8 : 1)) / (state.length * 4.5);
+        }
+      }
+
+      for (let i = 0; i < FILINGS_COUNT; i++) {
+        const p = filingsData[i];
+        const f = getMagneticFieldAt(p.x, p.z);
+
+        if (activeI > 0.05 && f.BsourceMag > 0.5) {
+          const fieldAng = Math.atan2(f.BsourceZ, -f.BsourceX);
+          const jitter = (Math.random() - 0.5) * Math.max(0.04, 0.45 / (state.tapCount * Math.max(0.5, strengthFactor)));
+          p.targetAngle = fieldAng + jitter;
+
+          const crowdPull = Math.min(0.28, 0.06 * Math.min(2.2, strengthFactor));
+          if (state.exp === 'wire') {
+            p.x *= (1 - crowdPull * (0.4 + Math.random() * 0.6));
+            p.z *= (1 - crowdPull * (0.4 + Math.random() * 0.6));
+            const r = Math.hypot(p.x, p.z);
+            if (r < 0.6) {
+              const a = Math.atan2(p.z, p.x);
+              p.x = Math.cos(a) * 0.65;
+              p.z = Math.sin(a) * 0.65;
+            }
+          } else if (state.exp === 'coil') {
+            p.z *= (1 - crowdPull * 0.7);
+            p.x += (Math.random() - 0.5) * 0.18;
+          } else if (state.exp === 'solenoid') {
+            if (Math.abs(p.x) < state.length * 0.55) {
+              p.z *= (1 - crowdPull * 0.85);
+            }
+            p.x += (Math.random() - 0.5) * 0.18;
+          }
+        } else {
+          p.x = Math.max(-BOARD_W / 2 + 0.8, Math.min(BOARD_W / 2 - 0.8, p.x + (Math.random() - 0.5) * 0.35));
+          p.z = Math.max(-BOARD_D / 2 + 0.8, Math.min(BOARD_D / 2 - 0.8, p.z + (Math.random() - 0.5) * 0.35));
+          p.targetAngle += (Math.random() - 0.5) * 0.8;
         }
       }
     }
 
-    return {
-      BsourceX: Bx,
-      BsourceZ: Bz,
-      BsourceMag: Math.hypot(Bx, Bz),
-      BeX: 0,
-      BeZ: Be_z,
-      BnetX: Bx,
-      BnetZ: Bz + Be_z,
-      BnetMag: Math.hypot(Bx, Bz + Be_z)
-    };
-  }
+    // =========================================================================
+    // 7. 3D FIELD LINES OVERLAY (OPTIONAL TOGGLE)
+    // =========================================================================
+    const fieldLinesGroup = new THREE.Group();
+    boardGroup.add(fieldLinesGroup);
 
-  function project(x, y, z) {
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    const scale = Math.min(w, h) * 0.031 * state.zoom;
+    function rebuildFieldLines() {
+      while (fieldLinesGroup.children.length) fieldLinesGroup.remove(fieldLinesGroup.children[0]);
+      const activeI = state.powerOn ? state.current : 0;
+      if (!state.showFieldLines || activeI <= 0.05) return;
 
-    const cosY = Math.cos(state.camYaw);
-    const sinY = Math.sin(state.camYaw);
-    const rx = x * cosY - z * sinY;
-    const rz = x * sinY + z * cosY;
+      const lineMat = new THREE.LineBasicMaterial({
+        color: 0x06b6d4,
+        transparent: true,
+        opacity: Math.min(0.9, 0.35 + activeI / 12)
+      });
 
-    const cosP = Math.cos(state.camPitch);
-    const sinP = Math.sin(state.camPitch);
-    const sx = w * 0.5 + rx * scale;
-    const sy = h * 0.54 + (rz * cosP - y * sinP) * scale;
-    return { x: sx, y: sy, scale };
-  }
-
-  function lerpAngle(current, target, alpha) {
-    const diff = Math.atan2(Math.sin(target - current), Math.cos(target - current));
-    return current + diff * alpha;
-  }
-
-  const btnSwitch = document.getElementById('btnSwitch');
-  const switchIcon = document.getElementById('switchIcon');
-  const switchText = document.getElementById('switchText');
-  const circuitDot = document.getElementById('circuitDot');
-  const circuitLabel = document.getElementById('circuitLabel');
-  const sliderCurrent = document.getElementById('sliderCurrent');
-  const valCurrent = document.getElementById('valCurrent');
-  const turnsGroup = document.getElementById('turnsGroup');
-  const sliderTurns = document.getElementById('sliderTurns');
-  const valTurns = document.getElementById('valTurns');
-  const btnReverse = document.getElementById('btnReverse');
-  const btnEarth = document.getElementById('btnEarth');
-  const btnFilings = document.getElementById('btnFilings');
-  const btnFieldLines = document.getElementById('btnFieldLines');
-  const neutralInfo = document.getElementById('neutralInfo');
-
-  function syncUI() {
-    const activeI = state.circuitClosed ? state.current : 0;
-    valCurrent.textContent = `${activeI.toFixed(1)} A`;
-    sliderCurrent.value = activeI;
-    valTurns.textContent = `${state.turns} لفة`;
-
-    if (state.circuitClosed && activeI > 0) {
-      btnSwitch.classList.add('closed');
-      switchIcon.textContent = '⚡';
-      switchText.textContent = 'الدائرة مغلقة — تيار يمر (اضغط لفتح الدائرة)';
-      circuitDot.classList.add('on');
-      const dirTxt = state.dir > 0 ? 'لأعلى ⊙' : 'لأسفل ⊗';
-      circuitLabel.textContent = `الدائرة مغلقة: I = ${activeI.toFixed(1)} A (${dirTxt})`;
-    } else {
-      btnSwitch.classList.remove('closed');
-      switchIcon.textContent = '🔌';
-      switchText.textContent = 'الدائرة مفتوحة (اضغط لغلق المفتاح)';
-      circuitDot.classList.remove('on');
-      circuitLabel.textContent = 'الدائرة مفتوحة (I = 0 A) — البوصلات تشير للشمال N';
-    }
-
-    turnsGroup.style.display = state.mode === 'wire' ? 'none' : 'block';
-    updateReadings();
-  }
-
-  function updateReadings() {
-    const f = computeFieldAt(probeCompass.x, probeCompass.z);
-    document.getElementById('readBSource').textContent = `${f.BsourceMag.toFixed(1)} µT`;
-    document.getElementById('readBEarth').textContent = state.earthEnabled ? '20.0 µT ↑N' : '0.0 µT';
-    document.getElementById('readBNet').textContent = `${f.BnetMag.toFixed(1)} µT`;
-
-    let devDeg = 0;
-    if (f.BnetMag > 0.05) {
-      const angFromNorth = Math.atan2(f.BnetX, -f.BnetZ);
-      devDeg = Math.abs((angFromNorth * 180) / Math.PI);
-    }
-    document.getElementById('readAngle').textContent = `${devDeg.toFixed(1)}°`;
-
-    const activeI = state.circuitClosed ? state.current : 0;
-    if (state.mode === 'wire') {
-      if (activeI === 0) {
-        neutralInfo.innerHTML = `<strong>حالة انعدام التيار (I = 0):</strong> ينعدم مجال السلك تماماً، فتصطف جميع البوصلات نحو <strong>الشمال (N)</strong> بتأثير مجال الأرض فقط.`;
-      } else if (!state.earthEnabled) {
-        neutralInfo.innerHTML = `<strong>تنبيه:</strong> تم إيقاف مجال الأرض؛ الآن البوصلات ترسم دوائر متحدة المركز حول السلك حسب قاعدة أمبير لليد اليمنى.`;
+      if (state.exp === 'wire') {
+        const densityScale = Math.max(0.55, 1.15 - activeI * 0.045);
+        [2.0, 4.0, 6.2, 8.5].forEach((baseR) => {
+          const r = baseR * densityScale;
+          const pts = [];
+          for (let s = 0; s <= 64; s++) {
+            const a = (s / 64) * Math.PI * 2;
+            pts.push(new THREE.Vector3(Math.cos(a) * r, 0.08, Math.sin(a) * r));
+          }
+          fieldLinesGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+        });
       } else {
+        const span = state.exp === 'coil' ? 7.5 : state.length * 0.75;
+        [-2.8, -1.4, 0, 1.4, 2.8].forEach((off) => {
+          const pts = [];
+          for (let s = -span; s <= span; s += 0.5) {
+            const spread = off * (1 + (s * s) / 48);
+            if (state.exp === 'coil') {
+              pts.push(new THREE.Vector3(spread, 0.1, s));
+            } else {
+              pts.push(new THREE.Vector3(s, 0.1, spread));
+            }
+          }
+          fieldLinesGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+        });
+      }
+    }
+
+    // =========================================================================
+    // 8. 3D INTERACTIVE MAGNETIC COMPASS + 8-COMPASS ARRAY
+    // =========================================================================
+    function create3DCompass(scale = 1.0, isMain = true) {
+      const root = new THREE.Group();
+
+      const caseGeo = new THREE.CylinderGeometry(0.92 * scale, 0.98 * scale, 0.24 * scale, 32);
+      const caseMat = new THREE.MeshStandardMaterial({
+        color: isMain ? 0xf59e0b : 0x38bdf8,
+        metalness: 0.75,
+        roughness: 0.28
+      });
+      const casing = new THREE.Mesh(caseGeo, caseMat);
+      casing.position.y = 0.12 * scale;
+      casing.castShadow = true;
+      root.add(casing);
+
+      const dial = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.8 * scale, 0.8 * scale, 0.26 * scale, 32),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 })
+      );
+      dial.position.y = 0.13 * scale;
+      root.add(dial);
+
+      // Rotating Magnetic Needle Group (0 rotation = pointing strictly North -Z!)
+      const needleGroup = new THREE.Group();
+      needleGroup.position.y = 0.30 * scale;
+
+      const northCone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.16 * scale, 0.72 * scale, 4),
+        new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3 })
+      );
+      northCone.rotation.x = -Math.PI / 2;
+      northCone.position.z = -0.36 * scale;
+      needleGroup.add(northCone);
+
+      const southCone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.16 * scale, 0.72 * scale, 4),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3 })
+      );
+      southCone.rotation.x = Math.PI / 2;
+      southCone.position.z = 0.36 * scale;
+      needleGroup.add(southCone);
+
+      const pivot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11 * scale, 16, 16),
+        new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8, roughness: 0.2 })
+      );
+      needleGroup.add(pivot);
+
+      root.add(needleGroup);
+      root.userData.needle = needleGroup;
+      return root;
+    }
+
+    const mainCompass = create3DCompass(1.15, true);
+    mainCompass.position.copy(state.probePos);
+    boardGroup.add(mainCompass);
+
+    const eightCompassesGroup = new THREE.Group();
+    boardGroup.add(eightCompassesGroup);
+    const eightList = [];
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2;
+      const comp = create3DCompass(0.75, false);
+      comp.position.set(Math.cos(ang) * 5.6, 0, Math.sin(ang) * 5.6);
+      eightCompassesGroup.add(comp);
+      eightList.push(comp);
+    }
+    eightCompassesGroup.visible = false;
+
+    function updateCompassOrientations(dt) {
+      function computeTargetYaw(Bx, Bz) {
+        return Math.atan2(-Bx, -Bz);
+      }
+
+      const fMain = getMagneticFieldAt(mainCompass.position.x, mainCompass.position.z);
+      if (fMain.BnetMag > 0.15) {
+        const targetY = computeTargetYaw(fMain.BnetX, fMain.BnetZ);
+        const curY = mainCompass.userData.needle.rotation.y;
+        const diff = Math.atan2(Math.sin(targetY - curY), Math.cos(targetY - curY));
+        mainCompass.userData.needle.rotation.y += diff * Math.min(1, dt * 10);
+      }
+
+      eightCompassesGroup.visible = state.eightCompasses;
+      if (state.eightCompasses) {
+        for (const comp of eightList) {
+          const fc = getMagneticFieldAt(comp.position.x, comp.position.z);
+          if (fc.BnetMag > 0.15) {
+            const targetY = computeTargetYaw(fc.BnetX, fc.BnetZ);
+            const curY = comp.userData.needle.rotation.y;
+            const diff = Math.atan2(Math.sin(targetY - curY), Math.cos(targetY - curY));
+            comp.userData.needle.rotation.y += diff * Math.min(1, dt * 10);
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // 9. CLICK / TAP ON CARDBOARD TO MOVE COMPASS (RAYCASTING)
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    let downXY = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      downXY = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - downXY.x, e.clientY - downXY.y) > 6) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObject(cardboardMesh);
+      if (hits.length > 0) {
+        const pt = hits[0].point;
+        const clampedX = Math.max(-BOARD_W / 2 + 1.2, Math.min(BOARD_W / 2 - 1.2, pt.x));
+        const clampedZ = Math.max(-BOARD_D / 2 + 1.2, Math.min(BOARD_D / 2 - 1.2, pt.z));
+        state.probePos.set(clampedX, 0, clampedZ);
+        mainCompass.position.set(clampedX, 0, clampedZ);
+        updateSensorHUD();
+      }
+    });
+
+    // =========================================================================
+    // 10. UI SYNCHRONIZATION & TEACHER TOOLS
+    // =========================================================================
+    function updateSensorHUD() {
+      const x = mainCompass.position.x;
+      const z = mainCompass.position.z;
+      const f = getMagneticFieldAt(x, z);
+
+      document.getElementById('valBWire').textContent = `${f.BsourceMag.toFixed(1)} µT`;
+      document.getElementById('valBEarth').textContent = `${B_EARTH.toFixed(1)} µT ↑N`;
+      document.getElementById('valBNet').textContent = `${f.BnetMag.toFixed(1)} µT`;
+
+      const devRad = Math.atan2(f.BnetX, -f.BnetZ);
+      const devDeg = Math.abs((devRad * 180) / Math.PI);
+      document.getElementById('valPosAngle').textContent = `(${x.toFixed(1)}, ${z.toFixed(1)}) cm | ${devDeg.toFixed(0)}°`;
+
+      const noteEl = document.getElementById('physicsNote');
+      const activeI = state.powerOn ? state.current : 0;
+
+      if (activeI === 0) {
+        noteEl.innerHTML = `<strong>حالة انعدام التيار (I = 0):</strong> ينعدم مجال الموصل وتُشير إبرة البوصلة (وجميع البوصلات الثماني) نحو <strong>الشمال (N)</strong> بتأثير المجال المغناطيسي للأرض فقط.`;
+      } else if (f.BnetMag < 2.2) {
+        noteEl.innerHTML = `🎯 <strong>نقطة تعادل!</strong> عند هذا الموضع يتساوى مجال الموصل مع مجال الأرض (<span dir="ltr">20 µT</span>) ويعاكسه في الاتجاه فينعدم الفيض المحصل.`;
+      } else if (state.exp === 'wire') {
         const dNeutral = activeI.toFixed(1);
-        const side = state.dir > 0 ? 'غرب السلك (يسار)' : 'شرق السلك (يمين)';
-        neutralInfo.innerHTML = `<strong>موقع نقطة التعادل:</strong> تقع على بُعد <strong dir="ltr">${dNeutral} cm</strong> ${side} حيث يتساوى مجال السلك (<span dir="ltr">20 µT</span>) مع مجال الأرض ويعاكسه في الاتجاه (<span dir="ltr">B<sub>net</sub> = 0</span>).`;
+        const side = state.dir > 0 ? 'يسار السلك (غرب)' : 'يمين السلك (شرق)';
+        noteEl.innerHTML = `<strong>السلك المستقيم:</strong> تقع نقطة التعادل على بُعد <strong dir="ltr">${dNeutral} cm</strong> ${side}. اضغط <strong>طرق الورقة 🔨</strong> لملاحظة تقارب دوائر البرادة.`;
+      } else if (state.exp === 'coil') {
+        noteEl.innerHTML = `<strong>الملف الدائري:</strong> تزداد كثافة الفيض بزيادة التيار <strong>I</strong> أو عدد اللفات <strong>N</strong> أو إدخال قلب حديد، وتقل بزيادة نصف القطر <strong>r</strong>.`;
+      } else {
+        noteEl.innerHTML = `<strong>الملف اللولبي:</strong> خطوط الفيض منتظمة داخل محور الملف، وتزداد كثافتها بزيادة <strong>I</strong> أو <strong>N</strong> أو تقليل طول الملف <strong>L</strong>.`;
       }
-    } else if (state.mode === 'coil') {
-      neutralInfo.innerHTML = activeI === 0
-        ? `<strong>الملف الدائري (I = 0):</strong> لا يوجد مجال للملف، وجميع البوصلات تشير نحو <strong>الشمال (N)</strong>.`
-        : `<strong>قاعدة عقارب الساعة:</strong> الوجه الذي يمر فيه التيار عكس عقارب الساعة يصبح قطباً شمالياً <strong>(N)</strong>، والآخر جنوبياً <strong>(S)</strong>.`;
-    } else {
-      neutralInfo.innerHTML = activeI === 0
-        ? `<strong>الملف اللولبي (I = 0):</strong> ينعدم المجال داخل وخارج الملف، وتشير كل البوصلات نحو <strong>الشمال (N)</strong>.`
-        : `<strong>المجال داخل الملف اللولبي:</strong> خطوط منتظمة ومتوازية وموازية لمحوره، وتنحرف البوصلة حسب محصلة مجال الملف والأرض.`;
     }
-  }
 
-  btnSwitch.addEventListener('click', () => {
-    state.circuitClosed = !state.circuitClosed;
-    if (state.circuitClosed && state.current === 0) {
-      state.current = state.lastNonZeroCurrent || 5.0;
-    } else if (!state.circuitClosed && state.current > 0) {
-      state.lastNonZeroCurrent = state.current;
-      state.current = 0;
+    function syncAllUI() {
+      const activeI = state.powerOn ? state.current : 0;
+      document.getElementById('lblCurrent').textContent = `${activeI.toFixed(1)} A`;
+      document.getElementById('rngCurrent').value = activeI;
+      document.getElementById('lblTurns').textContent = `${state.turns} لفة`;
+      document.getElementById('lblRadius').textContent = `${state.radius.toFixed(1)} cm`;
+      document.getElementById('lblLength').textContent = `${state.length.toFixed(1)} cm`;
+
+      const btnPower = document.getElementById('btnPower');
+      const statusDot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+
+      if (state.powerOn && activeI > 0) {
+        btnPower.className = 'w-full py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm border-2 border-emerald-500 bg-emerald-500/20 hover:bg-emerald-500/30 transition flex items-center justify-center gap-2 mb-3';
+        document.getElementById('powerIcon').textContent = '⚡';
+        document.getElementById('powerLabel').textContent = 'الدائرة مغلقة — تيار يمر (اضغط لفتح الدائرة)';
+        statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow inline-block';
+        statusText.textContent = `الدائرة مغلقة: I = ${activeI.toFixed(1)} A — البوصلات تنحرف حسب محصلة الفيض`;
+      } else {
+        btnPower.className = 'w-full py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm border-2 border-rose-500/80 bg-rose-500/15 hover:bg-rose-500/25 transition flex items-center justify-center gap-2 mb-3';
+        document.getElementById('powerIcon').textContent = '🔌';
+        document.getElementById('powerLabel').textContent = 'الدائرة مفتوحة (اضغط لتمرير التيار)';
+        statusDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 inline-block';
+        statusText.textContent = 'الدائرة مفتوحة (I = 0 A) — البوصلات تشير نحو الشمال المغناطيسي N';
+      }
+
+      document.getElementById('grpTurns').classList.toggle('hidden', state.exp === 'wire');
+      document.getElementById('grpRadius').classList.toggle('hidden', state.exp === 'wire');
+      document.getElementById('grpLength').classList.toggle('hidden', state.exp !== 'solenoid');
+      document.getElementById('btnIronCore').classList.toggle('hidden', state.exp === 'wire');
+
+      const formulaMap = {
+        wire: 'B = μ₀I / 2πd',
+        coil: 'B = μ₀NI / 2r',
+        solenoid: 'B = μ₀NI / L'
+      };
+      document.getElementById('lawFormula').textContent = formulaMap[state.exp];
+
+      rebuildConductorGeometry();
+      rebuildFieldLines();
+      updateSensorHUD();
     }
-    syncUI();
-  });
 
-  sliderCurrent.addEventListener('input', (e) => {
-    const val = parseFloat(e.target.value);
-    state.current = val;
-    if (val > 0) {
-      state.circuitClosed = true;
-      state.lastNonZeroCurrent = val;
-    } else {
-      state.circuitClosed = false;
-    }
-    syncUI();
-  });
-
-  sliderTurns.addEventListener('input', (e) => {
-    state.turns = parseInt(e.target.value, 10);
-    syncUI();
-  });
-
-  btnReverse.addEventListener('click', () => {
-    state.dir *= -1;
-    syncUI();
-  });
-
-  btnEarth.addEventListener('click', () => {
-    state.earthEnabled = !state.earthEnabled;
-    btnEarth.classList.toggle('active-toggle', state.earthEnabled);
-    btnEarth.textContent = state.earthEnabled ? '🌍 مجال الأرض: 20 µT' : '🌍 مجال الأرض: مهمل';
-    syncUI();
-  });
-
-  btnFilings.addEventListener('click', () => {
-    state.showFilings = !state.showFilings;
-    btnFilings.classList.toggle('active-toggle', state.showFilings);
-    btnFilings.textContent = state.showFilings ? '✨ برادة الحديد: ظاهرة' : '✨ برادة الحديد: مخفية';
-  });
-
-  btnFieldLines.addEventListener('click', () => {
-    state.showLines = !state.showLines;
-    btnFieldLines.classList.toggle('active-toggle', state.showLines);
-    btnFieldLines.textContent = state.showLines ? '➰ خطوط المجال: ظاهرة' : '➰ خطوط المجال: مخفية';
-  });
-
-  document.getElementById('btnTapBoard').addEventListener('click', () => {
-    state.tapShake = 1.0;
-    for (const p of filings) {
-      p.randomAngle = Math.random() * Math.PI * 2;
-      p.x = Math.max(-12.5, Math.min(12.5, p.x + (Math.random() - 0.5) * 0.6));
-      p.z = Math.max(-12.5, Math.min(12.5, p.z + (Math.random() - 0.5) * 0.6));
-    }
-  });
-
-  document.querySelectorAll('.mode-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
-      tab.classList.add('active');
-      state.mode = tab.dataset.mode;
-      syncUI();
+    document.querySelectorAll('.exp-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.exp-tab').forEach((b) => {
+          b.className = 'exp-tab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-300 hover:text-white';
+        });
+        btn.className = 'exp-tab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-gradient-to-l from-cyan-500 to-blue-600 text-white shadow';
+        state.exp = btn.dataset.exp;
+        syncAllUI();
+      });
     });
-  });
 
-  document.getElementById('btnResetView').addEventListener('click', () => {
-    state.camYaw = -0.42;
-    state.camPitch = 0.72;
-    state.zoom = 1.0;
-  });
-
-  document.getElementById('btnTheme').addEventListener('click', () => {
-    const isLight = !document.body.classList.contains('light-mode');
-    document.body.classList.toggle('light-mode', isLight);
-    document.getElementById('btnTheme').textContent = isLight ? '🌙 وضع ليلي' : '☀️ سبورة بيضاء';
-    try { localStorage.setItem('physics_fuel_theme', isLight ? 'light' : 'dark'); } catch (e) {}
-  });
-
-  document.querySelectorAll('.quiz-opt').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.quiz-opt').forEach(b => b.classList.remove('correct', 'wrong'));
-      btn.classList.add(btn.dataset.correct === 'true' ? 'correct' : 'wrong');
+    document.getElementById('btnPower').addEventListener('click', () => {
+      state.powerOn = !state.powerOn;
+      if (state.powerOn && state.current === 0) {
+        state.current = state.savedCurrent || 5.0;
+      } else if (!state.powerOn && state.current > 0) {
+        state.savedCurrent = state.current;
+        state.current = 0;
+      }
+      syncAllUI();
     });
-  });
 
-  function screenToBoard(sx, sy) {
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    const scale = Math.min(w, h) * 0.031 * state.zoom;
-    const rx = (sx - w * 0.5) / scale;
-    const rz = (sy - h * 0.54) / (scale * Math.cos(state.camPitch));
-    const cosY = Math.cos(-state.camYaw);
-    const sinY = Math.sin(-state.camYaw);
-    return {
-      x: Math.max(-12.5, Math.min(12.5, rx * cosY - rz * sinY)),
-      z: Math.max(-12.5, Math.min(12.5, rx * sinY + rz * cosY))
-    };
-  }
-
-  canvas.addEventListener('pointerdown', (e) => {
-    const rect = canvas.getBoundingClientRect();
-    const px = e.clientX - rect.left;
-    const py = e.clientY - rect.top;
-    const probeScreen = project(probeCompass.x, 0.4, probeCompass.z);
-    if (Math.hypot(px - probeScreen.x, py - probeScreen.y) < 34) {
-      state.draggingProbe = true;
-    } else {
-      state.draggingCam = true;
-    }
-    state.lastPointer = { x: e.clientX, y: e.clientY };
-    canvas.setPointerCapture(e.pointerId);
-  });
-
-  canvas.addEventListener('pointermove', (e) => {
-    if (!state.draggingProbe && !state.draggingCam) return;
-    const rect = canvas.getBoundingClientRect();
-    if (state.draggingProbe) {
-      const pos = screenToBoard(e.clientX - rect.left, e.clientY - rect.top);
-      probeCompass.x = pos.x;
-      probeCompass.z = pos.z;
-      updateReadings();
-    } else if (state.draggingCam) {
-      const dx = e.clientX - state.lastPointer.x;
-      const dy = e.clientY - state.lastPointer.y;
-      state.camYaw += dx * 0.007;
-      state.camPitch = Math.max(0.35, Math.min(1.35, state.camPitch + dy * 0.006));
-      state.lastPointer = { x: e.clientX, y: e.clientY };
-    }
-  });
-
-  canvas.addEventListener('pointerup', () => {
-    state.draggingProbe = false;
-    state.draggingCam = false;
-  });
-
-  function resizeCanvas() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  window.addEventListener('resize', resizeCanvas);
-  resizeCanvas();
-
-  function drawBoard() {
-    const isLight = document.body.classList.contains('light-mode');
-    const S = 13.5;
-    const c1 = project(-S, 0, -S);
-    const c2 = project(S, 0, -S);
-    const c3 = project(S, 0, S);
-    const c4 = project(-S, 0, S);
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(c1.x, c1.y);
-    ctx.lineTo(c2.x, c2.y);
-    ctx.lineTo(c3.x, c3.y);
-    ctx.lineTo(c4.x, c4.y);
-    ctx.closePath();
-    ctx.fillStyle = isLight ? '#e2e8f0' : '#131d33';
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = isLight ? 'rgba(2,132,199,0.4)' : 'rgba(6,182,212,0.35)';
-    ctx.stroke();
-
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = isLight ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.11)';
-    for (let g = -12; g <= 12; g += 3) {
-      const a = project(g, 0, -S);
-      const b = project(g, 0, S);
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-
-      const c = project(-S, 0, g);
-      const d = project(S, 0, g);
-      ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
-    }
-
-    const nStart = project(-10.5, 0.05, -7.5);
-    const nEnd = project(-10.5, 0.05, -12.2);
-    ctx.beginPath();
-    ctx.moveTo(nStart.x, nStart.y);
-    ctx.lineTo(nEnd.x, nEnd.y);
-    ctx.strokeStyle = '#ef4444';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    ctx.fillStyle = '#ef4444';
-    ctx.font = '800 13px Cairo, sans-serif';
-    ctx.fillText('الشمال N', nEnd.x - 18, nEnd.y - 8);
-    ctx.restore();
-  }
-
-  function drawFieldLines() {
-    const activeI = state.circuitClosed ? state.current : 0;
-    if (!state.showLines || activeI <= 0.05) return;
-
-    ctx.save();
-    const alpha = Math.min(0.85, 0.25 + activeI / 12);
-    ctx.strokeStyle = `rgba(6, 182, 212, ${alpha})`;
-    ctx.lineWidth = 1.8;
-
-    if (state.mode === 'wire') {
-      const radii = [2.5, 5.0, 7.5, 10.2];
-      for (const r of radii) {
-        ctx.beginPath();
-        for (let i = 0; i <= 48; i++) {
-          const a = (i / 48) * Math.PI * 2;
-          const pt = project(Math.cos(a) * r, 0.05, Math.sin(a) * r);
-          if (i === 0) ctx.moveTo(pt.x, pt.y);
-          else ctx.lineTo(pt.x, pt.y);
-        }
-        ctx.stroke();
-
-        const arrowAng = 0.4;
-        const p0 = project(Math.cos(arrowAng) * r, 0.05, Math.sin(arrowAng) * r);
-        const tangent = arrowAng + (state.dir > 0 ? -0.15 : 0.15);
-        const p1 = project(Math.cos(tangent) * r, 0.05, Math.sin(tangent) * r);
-        ctx.beginPath();
-        ctx.moveTo(p0.x, p0.y);
-        ctx.lineTo(p1.x, p1.y);
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-        ctx.strokeStyle = `rgba(6, 182, 212, ${alpha})`;
-        ctx.lineWidth = 1.8;
+    document.getElementById('rngCurrent').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      state.current = v;
+      if (v > 0) {
+        state.powerOn = true;
+        state.savedCurrent = v;
+      } else {
+        state.powerOn = false;
       }
-    } else if (state.mode === 'coil' || state.mode === 'solenoid') {
-      const span = state.mode === 'coil' ? 7 : 9;
-      for (const offset of [-3.2, -1.6, 0, 1.6, 3.2]) {
-        ctx.beginPath();
-        for (let s = -span; s <= span; s += 0.8) {
-          const spread = offset * (1 + (s * s) / 45);
-          const pt = project(s, 0.1, spread);
-          if (s === -span) ctx.moveTo(pt.x, pt.y);
-          else ctx.lineTo(pt.x, pt.y);
-        }
-        ctx.stroke();
+      syncAllUI();
+    });
+
+    document.getElementById('rngTurns').addEventListener('input', (e) => {
+      state.turns = parseInt(e.target.value, 10);
+      syncAllUI();
+    });
+
+    document.getElementById('rngRadius').addEventListener('input', (e) => {
+      state.radius = parseFloat(e.target.value);
+      syncAllUI();
+    });
+
+    document.getElementById('rngLength').addEventListener('input', (e) => {
+      state.length = parseFloat(e.target.value);
+      syncAllUI();
+    });
+
+    document.getElementById('btnReverse').addEventListener('click', () => {
+      state.dir *= -1;
+      syncAllUI();
+    });
+
+    document.getElementById('btnIronCore').addEventListener('click', (e) => {
+      state.ironCore = !state.ironCore;
+      e.currentTarget.classList.toggle('border-amber-400', state.ironCore);
+      e.currentTarget.classList.toggle('text-amber-300', state.ironCore);
+      syncAllUI();
+    });
+
+    document.getElementById('btnTapCardboard').addEventListener('click', tapCardboard);
+    document.getElementById('btnScatter').addEventListener('click', scatterFilings);
+
+    document.getElementById('btnToggleFilings').addEventListener('click', (e) => {
+      state.showFilings = !state.showFilings;
+      e.currentTarget.textContent = state.showFilings ? '👁️ البرادة: ظاهرة' : '👁️ البرادة: مخفية';
+    });
+
+    document.getElementById('btnToggleLines').addEventListener('click', (e) => {
+      state.showFieldLines = !state.showFieldLines;
+      e.currentTarget.textContent = state.showFieldLines ? '➰ خطوط الفيض: ظاهرة' : '➰ خطوط الفيض: مخفية';
+      rebuildFieldLines();
+    });
+
+    document.getElementById('btnEightCompasses').addEventListener('click', (e) => {
+      state.eightCompasses = !state.eightCompasses;
+      e.currentTarget.textContent = state.eightCompasses ? 'مجموعة البوصلات (8): مفعّلة' : 'مجموعة البوصلات (8): إيقاف';
+      e.currentTarget.classList.toggle('border-cyan-400', state.eightCompasses);
+      e.currentTarget.classList.toggle('text-cyan-300', state.eightCompasses);
+    });
+
+    document.getElementById('btnTopView').addEventListener('click', () => {
+      state.topView = !state.topView;
+      if (state.topView) {
+        camera.position.set(0, 27, 0.01);
+        controls.target.set(0, 0, 0);
+      } else {
+        camera.position.set(0, 19, 21);
+        controls.target.set(0, 1.5, 0);
       }
-    }
-    ctx.restore();
-  }
+    });
 
-  function drawNeutralPointMarker() {
-    const activeI = state.circuitClosed ? state.current : 0;
-    if (state.mode !== 'wire' || !state.earthEnabled || activeI <= 0.1) return;
+    document.getElementById('btnMemoMode').addEventListener('click', (e) => {
+      state.memoMode = !state.memoMode;
+      document.body.classList.toggle('memo-mode', state.memoMode);
+      scene.background = new THREE.Color(state.memoMode ? 0xffffff : 0x0b1120);
+      tableMat.color.setHex(state.memoMode ? 0xe2e8f0 : 0x1e293b);
+      e.currentTarget.textContent = state.memoMode ? '🌙 الوضع الليلي' : '📝 وضع المذكرة';
+    });
 
-    const dNeutral = activeI;
-    if (dNeutral > 12.8) return;
+    document.getElementById('btnSavePng').addEventListener('click', () => {
+      renderer.render(scene, camera);
+      const dataURL = renderer.domElement.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.download = `Physics_Fuel_Magnetic_${state.exp}.png`;
+      link.href = dataURL;
+      link.click();
+    });
 
-    const nx = state.dir > 0 ? -dNeutral : dNeutral;
-    const pt = project(nx, 0.15, 0);
+    document.getElementById('btnToggleDrawer').addEventListener('click', () => {
+      document.getElementById('controlDrawer').classList.toggle('hidden');
+    });
 
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, 13, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(245, 158, 11, 0.24)';
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#f59e0b';
-    ctx.setLineDash([4, 3]);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
 
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = '800 11px Cairo, sans-serif';
-    ctx.fillText(`نقطة تعادل (${dNeutral.toFixed(1)}cm)`, pt.x - 36, pt.y - 17);
-    ctx.restore();
-  }
+    // =========================================================================
+    // 11. ANIMATION LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
 
-  function drawFilings(dt) {
-    if (!state.showFilings) return;
-    const activeI = state.circuitClosed ? state.current : 0;
-    const alignStrength = Math.min(1, activeI / 3.0);
-
-    ctx.save();
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = document.body.classList.contains('light-mode')
-      ? 'rgba(51, 65, 85, 0.72)'
-      : 'rgba(203, 213, 225, 0.65)';
-
-    for (const p of filings) {
-      let target = p.randomAngle;
-      if (alignStrength > 0.02) {
-        const f = computeFieldAt(p.x, p.z);
-        if (f.BsourceMag > 0.2) {
-          target = Math.atan2(f.BsourceX, f.BsourceZ);
-        }
+      if (state.cardboardVibration > 0.001) {
+        boardGroup.position.y = Math.sin(now * 0.09) * 0.16 * state.cardboardVibration;
+        state.cardboardVibration *= 0.86;
+      } else {
+        boardGroup.position.y = 0;
       }
-      const diff = Math.atan2(Math.sin(2 * (target - p.angle)), Math.cos(2 * (target - p.angle))) * 0.5;
-      p.angle += diff * Math.min(1, dt * (2 + alignStrength * 8));
 
-      const dx = Math.sin(p.angle) * p.len * 0.5;
-      const dz = Math.cos(p.angle) * p.len * 0.5;
-      const a = project(p.x - dx, 0.03, p.z - dz);
-      const b = project(p.x + dx, 0.03, p.z + dz);
-
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  function drawConductor() {
-    const activeI = state.circuitClosed ? state.current : 0;
-    ctx.save();
-
-    if (state.mode === 'wire') {
-      const bot = project(0, -3.5, 0);
-      const mid = project(0, 0, 0);
-      const top = project(0, 6.5, 0);
-
-      ctx.beginPath();
-      ctx.moveTo(bot.x, bot.y);
-      ctx.lineTo(mid.x, mid.y);
-      ctx.strokeStyle = '#b45309';
-      ctx.lineWidth = 7;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(mid.x, mid.y);
-      ctx.lineTo(top.x, top.y);
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 7;
-      ctx.lineCap = 'round';
-      ctx.stroke();
-
-      if (activeI > 0) {
-        ctx.fillStyle = '#38bdf8';
-        for (let k = 0; k < 5; k++) {
-          let t = ((k / 5) + state.chargePhase * state.dir) % 1;
-          if (t < 0) t += 1;
-          const yPos = -3.0 + t * 9.0;
-          const cp = project(0, yPos, 0);
-          ctx.beginPath();
-          ctx.arc(cp.x, cp.y, 4, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        const arrY1 = state.dir > 0 ? 2.2 : 5.2;
-        const arrY2 = state.dir > 0 ? 5.2 : 2.2;
-        const a1 = project(1.1, arrY1, 0);
-        const a2 = project(1.1, arrY2, 0);
-        ctx.beginPath();
-        ctx.moveTo(a1.x, a1.y);
-        ctx.lineTo(a2.x, a2.y);
-        ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-        ctx.fillStyle = '#ef4444';
-        ctx.font = '800 12px Cairo, sans-serif';
-        ctx.fillText('I', a2.x + 6, a2.y);
-      }
-    } else if (state.mode === 'coil') {
-      const R = 4.6;
-      ctx.beginPath();
-      for (let i = 0; i <= 48; i++) {
-        const ang = (i / 48) * Math.PI * 2;
-        const pt = project(0, Math.sin(ang) * R + 1.2, Math.cos(ang) * R);
-        if (i === 0) ctx.moveTo(pt.x, pt.y);
-        else ctx.lineTo(pt.x, pt.y);
-      }
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 6;
-      ctx.stroke();
-
-      if (activeI > 0) {
-        const rightP = project(2.5, 2.2, 0);
-        const leftP = project(-2.5, 2.2, 0);
-        ctx.font = '800 14px Cairo, sans-serif';
-        ctx.fillStyle = state.dir > 0 ? '#ef4444' : '#3b82f6';
-        ctx.fillText(state.dir > 0 ? 'قطب N' : 'قطب S', rightP.x, rightP.y);
-        ctx.fillStyle = state.dir > 0 ? '#3b82f6' : '#ef4444';
-        ctx.fillText(state.dir > 0 ? 'قطب S' : 'قطب N', leftP.x - 32, leftP.y);
-      }
-    } else if (state.mode === 'solenoid') {
-      const turnsDraw = 14;
-      const rad = 2.4;
-      ctx.beginPath();
-      for (let i = 0; i <= 140; i++) {
-        const t = i / 140;
-        const x = -5.8 + t * 11.6;
-        const ang = t * turnsDraw * Math.PI * 2;
-        const pt = project(x, Math.sin(ang) * rad + 2.4, Math.cos(ang) * rad);
-        if (i === 0) ctx.moveTo(pt.x, pt.y);
-        else ctx.lineTo(pt.x, pt.y);
-      }
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 4.5;
-      ctx.stroke();
-
-      if (activeI > 0) {
-        const pRight = project(7.0, 2.6, 0);
-        const pLeft = project(-7.2, 2.6, 0);
-        ctx.font = '800 14px Cairo, sans-serif';
-        ctx.fillStyle = state.dir > 0 ? '#ef4444' : '#3b82f6';
-        ctx.fillText(state.dir > 0 ? 'N' : 'S', pRight.x, pRight.y);
-        ctx.fillStyle = state.dir > 0 ? '#3b82f6' : '#ef4444';
-        ctx.fillText(state.dir > 0 ? 'S' : 'N', pLeft.x, pLeft.y);
-      }
-    }
-    ctx.restore();
-  }
-
-  function drawSingleCompass(comp, isProbe, dt) {
-    const f = computeFieldAt(comp.x, comp.z);
-    if (f.BnetMag > 0.15) {
-      const targetAngle = Math.atan2(f.BnetX, f.BnetZ);
-      comp.angle = lerpAngle(comp.angle, targetAngle, Math.min(1, dt * 9));
+      updateFilingsInstances(dt);
+      updateCompassOrientations(dt);
+      controls.update();
+      renderer.render(scene, camera);
     }
 
-    const center = project(comp.x, isProbe ? 0.45 : 0.22, comp.z);
-    const radius = isProbe ? 19 : 12;
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(center.x, center.y, radius, 0, Math.PI * 2);
-    ctx.fillStyle = isProbe ? '#0f172a' : 'rgba(15, 23, 42, 0.9)';
-    ctx.fill();
-    ctx.lineWidth = isProbe ? 2.6 : 1.6;
-    ctx.strokeStyle = isProbe ? '#f59e0b' : '#38bdf8';
-    ctx.stroke();
-
-    const nLen = isProbe ? 1.15 : 0.72;
-    const nx = comp.x + Math.sin(comp.angle) * nLen;
-    const nz = comp.z + Math.cos(comp.angle) * nLen;
-    const sx = comp.x - Math.sin(comp.angle) * nLen;
-    const sz = comp.z - Math.cos(comp.angle) * nLen;
-
-    const pN = project(nx, isProbe ? 0.5 : 0.25, nz);
-    const pS = project(sx, isProbe ? 0.5 : 0.25, sz);
-
-    ctx.beginPath();
-    ctx.moveTo(center.x, center.y);
-    ctx.lineTo(pN.x, pN.y);
-    ctx.strokeStyle = '#ef4444';
-    ctx.lineWidth = isProbe ? 3.6 : 2.5;
-    ctx.lineCap = 'round';
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(center.x, center.y);
-    ctx.lineTo(pS.x, pS.y);
-    ctx.strokeStyle = '#e2e8f0';
-    ctx.lineWidth = isProbe ? 3.2 : 2.2;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(center.x, center.y, isProbe ? 3 : 2, 0, Math.PI * 2);
-    ctx.fillStyle = '#fbbf24';
-    ctx.fill();
-
-    if (isProbe) {
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = '800 10px Cairo, sans-serif';
-      ctx.fillText('بوصلة اختبارية', center.x - 26, center.y + radius + 13);
-    }
-    ctx.restore();
-  }
-
-  let lastTime = performance.now();
-  function animate(now) {
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
-    lastTime = now;
-
-    const activeI = state.circuitClosed ? state.current : 0;
-    state.chargePhase += dt * (0.3 + activeI * 0.14);
-
-    ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
-    drawBoard();
-    drawFieldLines();
-    drawFilings(dt);
-    drawNeutralPointMarker();
-    drawConductor();
-
-    for (const c of gridCompasses) {
-      drawSingleCompass(c, false, dt);
-    }
-    drawSingleCompass(probeCompass, true, dt);
-
+    syncAllUI();
     requestAnimationFrame(animate);
-  }
-
-  syncUI();
-  requestAnimationFrame(animate);
-})();
-</script>
+  })();
+  </script>
 </body>
 </html>
