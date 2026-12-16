@@ -138,7 +138,7 @@
   <!-- 3D WebGL Canvas Container -->
   <div id="canvas-container"></div>
 
-  <!-- Diagnostic Error Banner (hidden unless Three.js/WebGL fails) -->
+  <!-- Diagnostic Error Banner -->
   <div id="error-box" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 hidden max-w-md px-5 py-4 rounded-2xl bg-slate-900/95 border border-rose-500/60 text-rose-200 text-xs sm:text-sm font-bold text-center shadow-2xl">
     تعذر تحميل محرك العرض ثلاثي الأبعاد — تأكد من الاتصال بالإنترنت وأعد تحديث الصفحة.
   </div>
@@ -148,7 +148,7 @@
     تم حفظ اللقطة بنجاح!
   </div>
 
-  <!-- Overload Warning Banner (Top-Center) -->
+  <!-- Overload Warning Banner -->
   <div id="overload-banner" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 hidden max-w-[90vw] sm:max-w-xl px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold shadow-2xl backdrop-blur-md bg-rose-600/95 text-white border-2 border-rose-300 text-center animate-pulse">
     🔥 خطر انصهار ملف الجلفانومتر! التيار المسحوب للفولتميتر (<span id="banner-iv" class="ltr-num">0 mA</span>) تجاوز أقصى تحمل (<span id="banner-ig" class="ltr-num">2 mA</span>) — كبّر مضاعف الجهد <span class="ltr-num">R_m</span> لحماية الملف!
   </div>
@@ -197,7 +197,7 @@
     <div class="p-3.5 border-b border-slate-500/20 flex items-center justify-between">
       <div>
         <h1 class="text-base sm:text-lg font-extrabold leading-tight">الفولتميتر ودقة القياس 3D</h1>
-        <p class="text-[11px] opacity-70">مضاعف الجهد وأثر مقاومة الفولتميتر على الدائرة — 3ث</p>
+        <p class="text-[11px] opacity-70">مضاعف الجهد توالي مع G وتوازي مع R — فيزياء 3ث</p>
       </div>
       <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-indigo-600/20 text-indigo-400 border border-indigo-500/30">الفصل 2</span>
     </div>
@@ -207,7 +207,7 @@
       <!-- 1. Voltmeter Connection Switch & Live Accuracy Comparison -->
       <section class="ui-card p-3 rounded-2xl border space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-extrabold">توصيل الفولتميتر على التوازي (<span class="ltr-num">K_v</span>)</span>
+          <span class="text-xs font-extrabold">مفتاح توصيل الفولتميتر (<span class="ltr-num">K_v</span>)</span>
           <button id="btn-kv-switch" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow transition">
             ⚡ متصل على R
           </button>
@@ -242,7 +242,7 @@
           </div>
 
           <div class="flex justify-between text-[11px] font-bold pt-0.5">
-            <span class="text-cyan-400">التيار المسحوب للفولتميتر (<span class="ltr-num">I_V</span>)</span>
+            <span class="text-cyan-400">تيار فرع الفولتميتر (<span class="ltr-num">I_V</span>)</span>
             <span id="tel-iv" class="ltr-num text-cyan-300">1.14 mA (9.1%)</span>
           </div>
           <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
@@ -374,9 +374,9 @@
         <h2 class="text-xs font-extrabold opacity-85">زوايا الكاميرا وخيارات العرض</h2>
         <div class="grid grid-cols-2 gap-1.5">
           <button data-cam="iso" class="cam-btn py-1.5 px-2 rounded-xl text-[11px] font-bold bg-blue-600 text-white transition">منظور شامل (3D)</button>
-          <button data-cam="branch" class="cam-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">المقاومة R والتفرع</button>
+          <button data-cam="circuit" class="cam-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">دائرة التوصيل (R و Rm)</button>
           <button data-cam="scale" class="cam-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">التدريج والمؤشر</button>
-          <button data-cam="top" class="cam-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">منظور علوي (قطري)</button>
+          <button data-cam="top" class="cam-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">منظور علوي (مخطط)</button>
         </div>
 
         <div class="space-y-1.5 pt-2 border-t border-slate-500/20">
@@ -403,7 +403,7 @@
 
   <script>
     // =========================================================================
-    // 1. STATE & PHYSICS MODEL (RUNS IMMEDIATELY, INDEPENDENT OF 3D ENGINE)
+    // 1. STATE & PHYSICS MODEL
     // =========================================================================
     const state = {
       kvClosed: true,
@@ -487,7 +487,7 @@
     }
 
     // =========================================================================
-    // 2. TOAST & 2D EXAM GRAPH (ALWAYS ACTIVE)
+    // 2. TOAST & 2D EXAM GRAPH
     // =========================================================================
     const toast = document.getElementById('toast');
     let toastTimer = null;
@@ -624,7 +624,7 @@
     }
 
     // =========================================================================
-    // 3. UI SYNC & CONTROLS (BOUND IMMEDIATELY)
+    // 3. UI SYNC & CONTROLS
     // =========================================================================
     function syncAllUI() {
       const phys = computePhysics();
@@ -703,7 +703,7 @@
       if (threeApp) threeApp.sync3D(phys);
     }
 
-    // Bind UI Event Listeners immediately
+    // Bind UI Event Listeners
     document.getElementById('btn-kv-switch').addEventListener('click', () => {
       state.kvClosed = !state.kvClosed;
       syncAllUI();
@@ -765,7 +765,7 @@
         } else if (d === 'high_rv') {
           state.Ig_max = 0.2;
           state.Rm = 49900;
-          showToast('فولتميتر عالي الدقة Rv = 100 R: سحب 1% فقط والقراءة 5.97 V!');
+          showToast('فولتميتر عالي الدقة Rv = 100 R: يسحب 1% فقط (تيار بطيء) والقراءة 5.97 V!');
         } else if (d === 'no_rm') {
           state.Ig_max = 2.0;
           state.Rm = 0;
@@ -853,11 +853,10 @@
       if (threeApp) threeApp.saveScreenshot();
     });
 
-    // Run initial UI & Graph sync right now
     syncAllUI();
 
     // =========================================================================
-    // 4. LOAD THREE.JS WITH MULTI-CDN FALLBACK + BUILT-IN TOUCH ORBIT ENGINE
+    // 4. LOAD THREE.JS WITH MULTI-CDN FALLBACK + CRISP ORTHOGONAL 3D CIRCUIT
     // =========================================================================
     const THREE_CDNS = [
       'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
@@ -884,6 +883,36 @@
       document.head.appendChild(s);
     }
 
+    // Crisp Right-Angle Polyline Builder (ZERO floppy spline bends!)
+    function buildCrispWirePath(points) {
+      const path = new THREE.CurvePath();
+      for (let i = 0; i < points.length - 1; i++) {
+        path.add(new THREE.LineCurve3(points[i], points[i + 1]));
+      }
+      return path;
+    }
+
+    function createWireMeshFromPoints(points, radius, material) {
+      const grp = new THREE.Group();
+      const sphereGeo = new THREE.SphereGeometry(radius * 1.06, 10, 10);
+      for (let i = 0; i < points.length - 1; i++) {
+        const a = points[i], b = points[i + 1];
+        const dir = new THREE.Vector3().subVectors(b, a);
+        const len = dir.length();
+        if (len < 0.001) continue;
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 12), material);
+        cyl.position.copy(a).addScaledVector(dir, 0.5);
+        cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+        grp.add(cyl);
+      }
+      for (let i = 1; i < points.length - 1; i++) {
+        const joint = new THREE.Mesh(sphereGeo, material);
+        joint.position.copy(points[i]);
+        grp.add(joint);
+      }
+      return grp;
+    }
+
     function start3DScene() {
       try {
         const container = document.getElementById('canvas-container');
@@ -891,7 +920,7 @@
         scene.background = new THREE.Color(state.isLightTheme ? 0xffffff : 0x0f172a);
 
         const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
-        camera.position.set(5.8, 5.8, 10.2);
+        camera.position.set(5.6, 6.4, 11.4);
 
         const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
@@ -902,8 +931,8 @@
         renderer.toneMappingExposure = 1.12;
         container.appendChild(renderer.domElement);
 
-        // Built-in Zero-Dependency Mouse + Touch + Pinch Orbit Controller
-        const orbitTarget = new THREE.Vector3(0, -0.1, 1.3);
+        // Built-in Mouse + Touch + Pinch Orbit Controller
+        const orbitTarget = new THREE.Vector3(0, -0.35, 1.35);
         const spherical = new THREE.Spherical();
         const targetSpherical = new THREE.Spherical();
         function syncSphericalFromCam() {
@@ -919,71 +948,59 @@
 
         const dom = renderer.domElement;
         dom.addEventListener('mousedown', e => {
-          isDragging = true;
-          camAnim = null;
-          lastX = e.clientX;
-          lastY = e.clientY;
+          isDragging = true; camAnim = null;
+          lastX = e.clientX; lastY = e.clientY;
         });
         window.addEventListener('mousemove', e => {
           if (!isDragging) return;
-          const dx = e.clientX - lastX;
-          const dy = e.clientY - lastY;
-          lastX = e.clientX;
-          lastY = e.clientY;
+          const dx = e.clientX - lastX, dy = e.clientY - lastY;
+          lastX = e.clientX; lastY = e.clientY;
           targetSpherical.theta -= dx * 0.007;
-          targetSpherical.phi = Math.max(0.14, Math.min(Math.PI / 2 - 0.04, targetSpherical.phi - dy * 0.007));
+          targetSpherical.phi = Math.max(0.12, Math.min(Math.PI / 2 - 0.04, targetSpherical.phi - dy * 0.007));
         });
         window.addEventListener('mouseup', () => { isDragging = false; });
         dom.addEventListener('wheel', e => {
-          e.preventDefault();
-          camAnim = null;
-          targetSpherical.radius = Math.max(3.2, Math.min(24, targetSpherical.radius * (1 + e.deltaY * 0.001)));
+          e.preventDefault(); camAnim = null;
+          targetSpherical.radius = Math.max(3.5, Math.min(25, targetSpherical.radius * (1 + e.deltaY * 0.001)));
         }, { passive: false });
 
         dom.addEventListener('touchstart', e => {
           camAnim = null;
           if (e.touches.length === 1) {
             isDragging = true;
-            lastX = e.touches[0].clientX;
-            lastY = e.touches[0].clientY;
+            lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
           } else if (e.touches.length === 2) {
             isDragging = false;
-            const dx = e.touches[0].clientX - e.touches[1].clientX;
-            const dy = e.touches[0].clientY - e.touches[1].clientY;
-            pinchDist = Math.hypot(dx, dy);
+            pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
           }
         }, { passive: true });
         dom.addEventListener('touchmove', e => {
           e.preventDefault();
           if (e.touches.length === 1 && isDragging) {
-            const dx = e.touches[0].clientX - lastX;
-            const dy = e.touches[0].clientY - lastY;
-            lastX = e.touches[0].clientX;
-            lastY = e.touches[0].clientY;
+            const dx = e.touches[0].clientX - lastX, dy = e.touches[0].clientY - lastY;
+            lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
             targetSpherical.theta -= dx * 0.008;
-            targetSpherical.phi = Math.max(0.14, Math.min(Math.PI / 2 - 0.04, targetSpherical.phi - dy * 0.008));
+            targetSpherical.phi = Math.max(0.12, Math.min(Math.PI / 2 - 0.04, targetSpherical.phi - dy * 0.008));
           } else if (e.touches.length === 2 && pinchDist > 0) {
-            const dx = e.touches[0].clientX - e.touches[1].clientX;
-            const dy = e.touches[0].clientY - e.touches[1].clientY;
-            const d = Math.hypot(dx, dy);
-            targetSpherical.radius = Math.max(3.2, Math.min(24, targetSpherical.radius * (pinchDist / Math.max(10, d))));
+            const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+            targetSpherical.radius = Math.max(3.5, Math.min(25, targetSpherical.radius * (pinchDist / Math.max(10, d))));
             pinchDist = d;
           }
         }, { passive: false });
         dom.addEventListener('touchend', () => { isDragging = false; pinchDist = 0; });
 
         // Studio Lighting
-        scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 0.85));
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 0.88));
         const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
-        keyLight.position.set(7, 12, 9);
+        keyLight.position.set(7, 13, 10);
         keyLight.castShadow = true;
         keyLight.shadow.mapSize.set(1024, 1024);
         scene.add(keyLight);
-        const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.5);
-        fillLight.position.set(-8, 5, 5);
+        const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.52);
+        fillLight.position.set(-8, 6, 5);
         scene.add(fillLight);
 
-        function createLabelSprite(text, bgColor, textColor = '#ffffff', fontSize = 38, w = 380, h = 92, scale = 0.44) {
+        function createLabelSprite(text, bgColor, textColor = '#ffffff', fontSize = 36, w = 400, h = 86, scale = 0.40) {
           const c = document.createElement('canvas');
           c.width = w; c.height = h;
           const tex = new THREE.CanvasTexture(c);
@@ -1012,7 +1029,7 @@
           return sp;
         }
 
-        // Materials
+        // PBR Materials
         const matBase = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.25 });
         const matPoleN = new THREE.MeshStandardMaterial({ color: 0xc82333, roughness: 0.42, metalness: 0.18 });
         const matPoleS = new THREE.MeshStandardMaterial({ color: 0x1d5bbf, roughness: 0.42, metalness: 0.18 });
@@ -1024,33 +1041,43 @@
         const matRuby = new THREE.MeshStandardMaterial({ color: 0xe0115f, emissive: 0x550022, roughness: 0.12 });
         const matPointer = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3, metalness: 0.4 });
         const matWireBus = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.3, metalness: 0.85 });
-        const matWireVolt = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35, metalness: 0.65 });
+        const matWireVolt = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3, metalness: 0.65 });
         const matRedTerm = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.2 });
         const matBlkTerm = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.2 });
         const matBracket = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.6 });
-        const matRmBody = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.32, metalness: 0.35 });
+        const matRmBody = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.3, metalness: 0.35 });
         const matRloadBody = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.3 });
         const matR1Body = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.4, metalness: 0.4 });
         const matBattBody = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.32, metalness: 0.55 });
         const matBattGold = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.25, metalness: 0.78 });
         const matSteel = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.88 });
 
-        // Base Board
-        const baseBoard = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.32, 9.2), matBase);
-        baseBoard.position.set(0, -2.05, 1.05);
+        // Spacious Base Board
+        const baseBoard = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.32, 10.6), matBase);
+        baseBoard.position.set(0, -2.05, 1.0);
         baseBoard.receiveShadow = true;
         scene.add(baseBoard);
 
+        // Clean Blue Frame Plate Highlighting the Voltmeter Unit (G + Rm in series!)
         const voltZonePlate = new THREE.Mesh(
-          new THREE.BoxGeometry(7.2, 0.04, 5.2),
-          new THREE.MeshStandardMaterial({ color: 0x0c4a6e, roughness: 0.7, transparent: true, opacity: 0.22 })
+          new THREE.BoxGeometry(6.8, 0.04, 5.4),
+          new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.7, transparent: true, opacity: 0.18 })
         );
-        voltZonePlate.position.set(0, -1.87, -0.35);
+        voltZonePlate.position.set(0, -1.87, -0.75);
         scene.add(voltZonePlate);
 
-        // Moving-Coil Galvanometer Core (Z = -1.2)
+        const voltZoneBorder = new THREE.LineSegments(
+          new THREE.EdgesGeometry(new THREE.BoxGeometry(6.8, 0.05, 5.4)),
+          new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 })
+        );
+        voltZoneBorder.position.set(0, -1.86, -0.75);
+        scene.add(voltZoneBorder);
+
+        // =====================================================================
+        // 5. MOVING-COIL GALVANOMETER CORE (CENTERED AT Z = -1.75)
+        // =====================================================================
         const galvRoot = new THREE.Group();
-        galvRoot.position.set(0, 0, -1.2);
+        galvRoot.position.set(0, 0, -1.75);
         scene.add(galvRoot);
 
         const R_CORE = 0.96, H_CORE = 2.05;
@@ -1112,7 +1139,6 @@
         loArm.position.set(0, -1.85, -1.12);
         galvRoot.add(rearCol, coreMount, upArm, loArm);
 
-        // Aluminum Frame & Copper Coil
         function createAlFrame() {
           const outer = new THREE.Shape();
           const w = FRAME_OUT_X, h = FRAME_OUT_Y, r = 0.11;
@@ -1335,146 +1361,208 @@
           heatParticles.push(hp);
         }
 
-        // Circuit Under Test + Voltmeter Parallel Branch
-        const Y_WIRE = -1.78;
-        const nodeA = new THREE.Vector3(-2.15, Y_WIRE, 3.15);
-        const nodeB = new THREE.Vector3(2.15, Y_WIRE, 3.15);
+        // =====================================================================
+        // 6. CRISP ORTHOGONAL CIRCUIT LAYOUT (ZERO OVERLAP, 100% SERIES G + Rm)
+        //    Row 1 (Z = -1.75): Galvanometer G (front terminals G+ / G- at Z = +0.45)
+        //    Row 2 (Z = +1.35): Series Multiplier Rm (Horizontal, x = +0.75..+2.65)
+        //    Side  (X = -2.65): Inline Knife Switch Kv (z = +1.70..+2.65)
+        //    Row 3 (Z = +3.20): Measured Resistor R between Node A (-2.65) & Node B (+2.65)
+        //    Row 4 (Z = +5.00): Main Battery VB (left) + Series Resistor R1 (right)
+        // =====================================================================
+        const Y_WIRE = -1.75;
+        const nodeA = new THREE.Vector3(-2.65, Y_WIRE, 3.20);
+        const nodeB = new THREE.Vector3(2.65, Y_WIRE, 3.20);
 
-        function createNodePost(pos, label) {
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.36, 16), matBrass);
-          post.position.copy(pos);
-          const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.16, 14), matRedTerm);
-          cap.position.set(pos.x, pos.y + 0.24, pos.z);
-          const lbl = createLabelSprite(label, 'rgba(30,41,59,0.92)', '#fde68a', 40, 210, 82, 0.36);
-          lbl.position.set(pos.x, pos.y + 0.72, pos.z);
-          scene.add(post, cap, lbl);
+        function createBindingPost(x, z, capMat, label, lblOffsetX = 0, lblOffsetY = 0.65, lblOffsetZ = 0) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.34, 16), matBrass);
+          post.position.set(x, Y_WIRE, z);
+          const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.14, 14), capMat);
+          cap.position.set(x, Y_WIRE + 0.22, z);
+          scene.add(post, cap);
+          if (label) {
+            const lbl = createLabelSprite(label, 'rgba(15,23,42,0.92)', '#fde68a', 36, 190, 76, 0.34);
+            lbl.position.set(x + lblOffsetX, Y_WIRE + lblOffsetY, z + lblOffsetZ);
+            scene.add(lbl);
+          }
         }
-        createNodePost(nodeA, 'تفرع A');
-        createNodePost(nodeB, 'تجمع B');
 
-        // Measured Resistor R
+        // Parallel Junction Nodes A & B
+        createBindingPost(-2.65, 3.20, matRedTerm, 'تفرع A', -0.45, 0.72, -0.15);
+        createBindingPost(2.65, 3.20, matBlkTerm, 'تجمع B', 0.45, 0.72, -0.15);
+
+        // Galvanometer Front Output Binding Posts (G+ and G-)
+        createBindingPost(-0.75, 0.45, matRedTerm, 'G+', -0.35, 0.62, 0.05);
+        createBindingPost(0.75, 0.45, matBlkTerm, 'G−', 0.35, 0.62, 0.05);
+
+        // Multiplier Rm Terminal Posts (Inline Horizontal on Z = 1.35!)
+        createBindingPost(0.75, 1.35, matBrass, null);
+        createBindingPost(2.65, 1.35, matBrass, null);
+
+        // 6.1 Measured Resistor R (Between Node A & Node B at Z = 3.20)
         const rloadGroup = new THREE.Group();
-        rloadGroup.position.set(0, Y_WIRE + 0.24, 3.15);
+        rloadGroup.position.set(0, Y_WIRE + 0.14, 3.20);
         scene.add(rloadGroup);
-        const rloadBody = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.85, 24), matRloadBody);
+        const rloadBody = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 2.0, 24), matRloadBody);
         rloadBody.rotation.z = Math.PI / 2; rloadBody.castShadow = true;
-        const rloadCapL = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.20, 18), matBrass);
-        rloadCapL.rotation.z = Math.PI / 2; rloadCapL.position.x = -0.92;
-        const rloadCapR = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.20, 18), matBrass);
-        rloadCapR.rotation.z = Math.PI / 2; rloadCapR.position.x = 0.92;
-        const lblRload = createLabelSprite('المقاومة R = 500 Ω | V = 5.71 V', 'rgba(16,185,129,0.94)', '#ffffff', 34, 520, 88, 0.45);
-        lblRload.position.set(0, 0.92, 0);
+        const rloadCapL = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.18, 18), matBrass);
+        rloadCapL.rotation.z = Math.PI / 2; rloadCapL.position.x = -1.0;
+        const rloadCapR = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.18, 18), matBrass);
+        rloadCapR.rotation.z = Math.PI / 2; rloadCapR.position.x = 1.0;
+        const lblRload = createLabelSprite('المقاومة R = 500 Ω | V = 5.71 V', 'rgba(16,185,129,0.95)', '#ffffff', 34, 520, 84, 0.42);
+        lblRload.position.set(0, 0.85, 0);
         rloadGroup.add(rloadBody, rloadCapL, rloadCapR, lblRload);
 
-        // Multiplier Resistor Rm (in series with Galvanometer)
+        // 6.2 Series Multiplier Resistor Rm (HORIZONTAL & UNOBSTRUCTED at X = +1.70, Z = +1.35!)
         const rmGroup = new THREE.Group();
-        rmGroup.position.set(2.15, Y_WIRE + 0.24, 1.65);
+        rmGroup.position.set(1.70, Y_WIRE + 0.14, 1.35);
         scene.add(rmGroup);
-        const rmBody = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.55, 22), matRmBody);
-        rmBody.rotation.x = Math.PI / 2; rmBody.castShadow = true;
-        const rmCapF = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.18, 18), matBrass);
-        rmCapF.rotation.x = Math.PI / 2; rmCapF.position.z = 0.78;
-        const rmCapB = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.18, 18), matBrass);
-        rmCapB.rotation.x = Math.PI / 2; rmCapB.position.z = -0.78;
-        [-0.35, 0, 0.35].forEach(rz => {
-          const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.252, 0.252, 0.08, 18), matBattGold);
-          ring.rotation.x = Math.PI / 2; ring.position.z = rz;
+        const rmBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.38, 22), matRmBody);
+        rmBody.rotation.z = Math.PI / 2; rmBody.castShadow = true;
+        const rmCapL = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.16, 18), matBrass);
+        rmCapL.rotation.z = Math.PI / 2; rmCapL.position.x = -0.69;
+        const rmCapR = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.16, 18), matBrass);
+        rmCapR.rotation.z = Math.PI / 2; rmCapR.position.x = 0.69;
+        [-0.32, 0, 0.32].forEach(rx => {
+          const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.232, 0.232, 0.08, 18), matBattGold);
+          ring.rotation.z = Math.PI / 2; ring.position.x = rx;
           rmGroup.add(ring);
         });
-        const lblRm = createLabelSprite('مضاعف الجهد Rm = 4900 Ω', 'rgba(8,145,178,0.95)', '#ffffff', 34, 450, 86, 0.43);
-        lblRm.position.set(0.35, 0.88, 0);
-        rmGroup.add(rmBody, rmCapF, rmCapB, lblRm);
+        const lblRm = createLabelSprite('مضاعف الجهد (توالي) Rm = 4900 Ω', 'rgba(8,145,178,0.96)', '#ffffff', 32, 520, 84, 0.40);
+        lblRm.position.set(0.15, 0.82, 0);
+        rmGroup.add(rmBody, rmCapL, rmCapR, lblRm);
 
-        // Knife Switch Kv
-        const kvBase = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 1.25), matBracket);
-        kvBase.position.set(-2.15, Y_WIRE + 0.04, 1.75);
+        // 6.3 Inline Knife Switch Kv (Mounted cleanly ON the left voltmeter rail at X = -2.65, Z = 1.75..2.65)
+        const kvBase = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.10, 1.15), matBracket);
+        kvBase.position.set(-2.65, Y_WIRE - 0.08, 2.20);
         scene.add(kvBase);
+        // Two inline brass jaws mounted directly on the wire
+        const kvJawRear = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.30, 14), matBrass);
+        kvJawRear.position.set(-2.65, Y_WIRE + 0.05, 1.75);
+        const kvJawFront = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.30, 14), matBrass);
+        kvJawFront.position.set(-2.65, Y_WIRE + 0.05, 2.65);
+        scene.add(kvJawRear, kvJawFront);
+
         const switchPivot = new THREE.Group();
-        switchPivot.position.set(-2.15, Y_WIRE + 0.14, 2.25);
+        switchPivot.position.set(-2.65, Y_WIRE + 0.16, 2.65);
         scene.add(switchPivot);
-        const swBlade = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.06, 0.98), matBrass);
-        swBlade.position.z = -0.49;
+        const swBlade = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.06, 0.96), matBrass);
+        swBlade.position.z = -0.48;
         const swHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.34, 12), matRedTerm);
-        swHandle.rotation.x = Math.PI / 2; swHandle.position.z = -1.06;
+        swHandle.rotation.x = Math.PI / 2; swHandle.position.z = -1.04;
         switchPivot.add(swBlade, swHandle);
-        const lblKv = createLabelSprite('مفتاح الفولتميتر Kv', 'rgba(30,41,59,0.92)', '#ffffff', 36, 330, 82, 0.38);
-        lblKv.position.set(-2.55, Y_WIRE + 0.88, 1.75);
+
+        const lblKv = createLabelSprite('مفتاح الفولتميتر Kv', 'rgba(30,41,59,0.94)', '#ffffff', 34, 320, 78, 0.36);
+        lblKv.position.set(-3.25, Y_WIRE + 0.85, 2.15);
         scene.add(lblKv);
 
-        // Main Circuit Battery VB
+        // 6.4 Main Circuit Battery VB (Front-Left at X = -1.65, Z = 5.00)
         const battGroup = new THREE.Group();
-        battGroup.position.set(-1.55, Y_WIRE + 0.30, 4.65);
+        battGroup.position.set(-1.65, Y_WIRE + 0.24, 5.00);
         scene.add(battGroup);
-        const battCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.45, 24), matBattBody);
+        const battCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.50, 24), matBattBody);
         battCyl.rotation.z = Math.PI / 2; battCyl.castShadow = true;
-        const battBand = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.44, 24), matBattGold);
-        battBand.rotation.z = Math.PI / 2; battBand.position.x = -0.48;
+        const battBand = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.45, 24), matBattGold);
+        battBand.rotation.z = Math.PI / 2; battBand.position.x = -0.50;
         const battCapPlus = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.14, 16), matBrass);
-        battCapPlus.rotation.z = Math.PI / 2; battCapPlus.position.x = -0.78;
+        battCapPlus.rotation.z = Math.PI / 2; battCapPlus.position.x = -0.80;
         const battCapMinus = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 16), matSteel);
-        battCapMinus.rotation.z = Math.PI / 2; battCapMinus.position.x = 0.74;
-        const lblVB = createLabelSprite('بطارية الدائرة VB = 12.0 V', 'rgba(5,150,105,0.94)', '#ffffff', 34, 420, 86, 0.42);
-        lblVB.position.set(0, 0.85, 0);
-        const lblPlus = createLabelSprite('+', 'rgba(220,38,38,0.95)', '#ffffff', 50, 76, 76, 0.30);
-        lblPlus.position.set(-0.85, 0.36, 0.32);
-        const lblMinus = createLabelSprite('−', 'rgba(15,23,42,0.95)', '#ffffff', 50, 76, 76, 0.30);
-        lblMinus.position.set(0.85, 0.36, 0.32);
+        battCapMinus.rotation.z = Math.PI / 2; battCapMinus.position.x = 0.76;
+        const lblVB = createLabelSprite('بطارية الدائرة VB = 12.0 V', 'rgba(5,150,105,0.95)', '#ffffff', 32, 420, 82, 0.38);
+        lblVB.position.set(0, 0.82, 0.18);
+        const lblPlus = createLabelSprite('+', 'rgba(220,38,38,0.95)', '#ffffff', 48, 74, 74, 0.28);
+        lblPlus.position.set(-0.92, 0.32, 0.32);
+        const lblMinus = createLabelSprite('−', 'rgba(15,23,42,0.95)', '#ffffff', 48, 74, 74, 0.28);
+        lblMinus.position.set(0.92, 0.32, 0.32);
         battGroup.add(battCyl, battBand, battCapPlus, battCapMinus, lblVB, lblPlus, lblMinus);
 
-        // Series Resistor R1
+        // 6.5 Series Circuit Resistor R1 (Front-Right at X = +1.65, Z = 5.00)
         const r1Group = new THREE.Group();
-        r1Group.position.set(1.55, Y_WIRE + 0.22, 4.65);
+        r1Group.position.set(1.65, Y_WIRE + 0.16, 5.00);
         scene.add(r1Group);
-        const r1Body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.35, 20), matR1Body);
+        const r1Body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.40, 20), matR1Body);
         r1Body.rotation.z = Math.PI / 2; r1Body.castShadow = true;
         const r1CapL = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.16, 16), matBrass);
-        r1CapL.rotation.z = Math.PI / 2; r1CapL.position.x = -0.68;
+        r1CapL.rotation.z = Math.PI / 2; r1CapL.position.x = -0.70;
         const r1CapR = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.16, 16), matBrass);
-        r1CapR.rotation.z = Math.PI / 2; r1CapR.position.x = 0.68;
-        const lblR1 = createLabelSprite('مقاومة توالي R1 = 500 Ω', 'rgba(71,85,105,0.94)', '#ffffff', 34, 420, 86, 0.40);
-        lblR1.position.set(0, 0.78, 0);
+        r1CapR.rotation.z = Math.PI / 2; r1CapR.position.x = 0.70;
+        const lblR1 = createLabelSprite('مقاومة توالي R1 = 500 Ω', 'rgba(71,85,105,0.95)', '#ffffff', 32, 420, 82, 0.38);
+        lblR1.position.set(0, 0.78, 0.18);
         r1Group.add(r1Body, r1CapL, r1CapR, lblR1);
 
-        // Busbar Paths
-        const pathMainIn = new THREE.CatmullRomCurve3([
-          new THREE.Vector3(-2.35, Y_WIRE, 4.65),
-          new THREE.Vector3(-3.45, Y_WIRE, 4.65),
-          new THREE.Vector3(-3.45, Y_WIRE, 3.15),
+        // 6.6 CRISP 90-DEGREE BUSBAR PATHS (100% ALIGNED WITH EVERY TERMINAL!)
+        const ptsMainIn = [
+          new THREE.Vector3(-2.45, Y_WIRE, 5.00),
+          new THREE.Vector3(-3.85, Y_WIRE, 5.00),
+          new THREE.Vector3(-3.85, Y_WIRE, 3.20),
           nodeA
-        ]);
-        const pathLoad = new THREE.CatmullRomCurve3([
-          nodeA, new THREE.Vector3(0, Y_WIRE, 3.15), nodeB
-        ]);
-        const pathMainOut = new THREE.CatmullRomCurve3([
-          nodeB,
-          new THREE.Vector3(3.45, Y_WIRE, 3.15),
-          new THREE.Vector3(3.45, Y_WIRE, 4.65),
-          new THREE.Vector3(1.55, Y_WIRE, 4.65),
-          new THREE.Vector3(-0.78, Y_WIRE, 4.65)
-        ]);
-        const pathVoltmeter = new THREE.CatmullRomCurve3([
+        ];
+        const ptsLoad = [
           nodeA,
-          new THREE.Vector3(-2.15, Y_WIRE, 1.75),
-          new THREE.Vector3(-2.15, Y_WIRE, 0.35),
-          new THREE.Vector3(-0.45, -1.62, -1.2),
-          new THREE.Vector3(0.45, -1.62, -1.2),
-          new THREE.Vector3(2.15, Y_WIRE, 0.35),
-          new THREE.Vector3(2.15, Y_WIRE, 1.65),
+          nodeB
+        ];
+        const ptsMainOut = [
+          nodeB,
+          new THREE.Vector3(3.85, Y_WIRE, 3.20),
+          new THREE.Vector3(3.85, Y_WIRE, 5.00),
+          new THREE.Vector3(-0.88, Y_WIRE, 5.00)
+        ];
+
+        // Voltmeter Parallel Branch: A -> Kv -> G+ -> (coil) -> G- -> Rm (SERIES!) -> B
+        const ptsVoltLeft = [
+          nodeA,
+          new THREE.Vector3(-2.65, Y_WIRE, 2.65)
+        ];
+        const ptsVoltAfterKv = [
+          new THREE.Vector3(-2.65, Y_WIRE, 1.75),
+          new THREE.Vector3(-2.65, Y_WIRE, 1.35),
+          new THREE.Vector3(-0.75, Y_WIRE, 1.35),
+          new THREE.Vector3(-0.75, Y_WIRE, 0.45),
+          new THREE.Vector3(-0.45, -1.62, -1.75)
+        ];
+        const ptsVoltRight = [
+          new THREE.Vector3(0.45, -1.62, -1.75),
+          new THREE.Vector3(0.75, Y_WIRE, 0.45),
+          new THREE.Vector3(0.75, Y_WIRE, 1.35),
+          new THREE.Vector3(2.65, Y_WIRE, 1.35),
+          nodeB
+        ];
+
+        // Draw crisp physical wire tubes
+        scene.add(
+          createWireMeshFromPoints(ptsMainIn, 0.052, matWireBus),
+          createWireMeshFromPoints(ptsLoad, 0.052, matWireBus),
+          createWireMeshFromPoints(ptsMainOut, 0.052, matWireBus),
+          createWireMeshFromPoints(ptsVoltLeft, 0.044, matWireVolt),
+          createWireMeshFromPoints(ptsVoltAfterKv, 0.044, matWireVolt),
+          createWireMeshFromPoints(ptsVoltRight, 0.044, matWireVolt)
+        );
+
+        // Continuous particle animation curves matching the exact orthogonal wires
+        const pathMainIn = buildCrispWirePath(ptsMainIn);
+        const pathLoad = buildCrispWirePath(ptsLoad);
+        const pathMainOut = buildCrispWirePath(ptsMainOut);
+        const pathVoltmeter = buildCrispWirePath([
+          nodeA,
+          new THREE.Vector3(-2.65, Y_WIRE, 1.35),
+          new THREE.Vector3(-0.75, Y_WIRE, 1.35),
+          new THREE.Vector3(-0.75, Y_WIRE, 0.45),
+          new THREE.Vector3(-0.45, -1.62, -1.75),
+          new THREE.Vector3(0.45, -1.62, -1.75),
+          new THREE.Vector3(0.75, Y_WIRE, 0.45),
+          new THREE.Vector3(0.75, Y_WIRE, 1.35),
+          new THREE.Vector3(2.65, Y_WIRE, 1.35),
           nodeB
         ]);
 
-        [pathMainIn, pathLoad, pathMainOut].forEach(c => {
-          scene.add(new THREE.Mesh(new THREE.TubeGeometry(c, 32, 0.058, 8, false), matWireBus));
-        });
-        scene.add(new THREE.Mesh(new THREE.TubeGeometry(pathVoltmeter, 48, 0.048, 8, false), matWireVolt));
-
-        // Animated Current Division Particles
+        // =====================================================================
+        // 7. HIGH-VISIBILITY CURRENT DIVISION PARTICLES (ALWAYS LARGER THAN WIRE!)
+        // =====================================================================
         const particlesGroup = new THREE.Group();
         scene.add(particlesGroup);
 
         function createParticleSet(count, colorHex, radius) {
           const arr = [];
-          const geo = new THREE.SphereGeometry(radius, 8, 8);
+          const geo = new THREE.SphereGeometry(radius, 10, 10);
           const mat = new THREE.MeshBasicMaterial({ color: colorHex });
           for (let i = 0; i < count; i++) {
             const m = new THREE.Mesh(geo, mat);
@@ -1484,32 +1572,33 @@
           }
           return { list: arr, mat };
         }
-        const partsMainIn = createParticleSet(9, 0x38bdf8, 0.088);
-        const partsMainOut = createParticleSet(12, 0x38bdf8, 0.088);
-        const partsLoad = createParticleSet(10, 0xfbbf24, 0.092);
-        const partsVolt = createParticleSet(14, 0x22d3ee, 0.075);
+        const partsMainIn = createParticleSet(10, 0x38bdf8, 0.098);   // Total I (Blue)
+        const partsMainOut = createParticleSet(14, 0x38bdf8, 0.098);  // Total I (Blue)
+        const partsLoad = createParticleSet(12, 0xfbbf24, 0.105);     // Load Resistor IR (Gold/Amber)
+        const partsVolt = createParticleSet(18, 0x22d3ee, 0.096);     // Voltmeter Branch IV (Glowing Cyan — ALWAYS > 0.044 wire!)
 
         const camPresets = {
-          iso:    { pos: new THREE.Vector3(5.8, 5.8, 10.2),  target: new THREE.Vector3(0, -0.1, 1.3) },
-          branch: { pos: new THREE.Vector3(0.3, 3.6, 9.6),   target: new THREE.Vector3(0, -1.4, 3.2) },
-          scale:  { pos: new THREE.Vector3(0.0, 4.4, 2.8),   target: new THREE.Vector3(0, 1.4, -2.5) },
-          top:    { pos: new THREE.Vector3(0.0, 12.2, 1.5),  target: new THREE.Vector3(0, 0, 1.2) }
+          iso:     { pos: new THREE.Vector3(5.6, 6.4, 11.4),  target: new THREE.Vector3(0, -0.35, 1.35) },
+          circuit: { pos: new THREE.Vector3(0.0, 5.2, 10.6),  target: new THREE.Vector3(0, -1.5, 2.65) },
+          scale:   { pos: new THREE.Vector3(0.0, 4.4, 2.3),   target: new THREE.Vector3(0, 1.4, -3.1) },
+          top:     { pos: new THREE.Vector3(0.0, 13.5, 2.0),  target: new THREE.Vector3(0, -0.8, 1.6) }
         };
 
         threeApp = {
           sync3D(phys) {
             const rloadBg = !state.kvClosed
               ? 'rgba(217,119,6,0.95)'
-              : (phys.accuracyPct >= 95 ? 'rgba(16,185,129,0.94)' : (phys.accuracyPct >= 80 ? 'rgba(217,119,6,0.94)' : 'rgba(220,38,38,0.95)'));
+              : (phys.accuracyPct >= 95 ? 'rgba(16,185,129,0.95)' : (phys.accuracyPct >= 80 ? 'rgba(217,119,6,0.95)' : 'rgba(220,38,38,0.95)'));
             lblRload.userData.updateText(`المقاومة R = ${Math.round(state.R_load)} Ω  |  V = ${phys.V_AB.toFixed(2)} V`, rloadBg);
             lblRm.userData.updateText(
-              state.Rm > 0 ? `مضاعف الجهد Rm = ${Math.round(state.Rm)} Ω` : 'بدون مضاعف (Rm = 0 Ω)',
-              state.Rm > 0 ? 'rgba(8,145,178,0.95)' : 'rgba(220,38,38,0.95)'
+              state.Rm > 0 ? `مضاعف الجهد (توالي) Rm = ${Math.round(state.Rm)} Ω` : 'بدون مضاعف (Rm = 0 Ω)',
+              state.Rm > 0 ? 'rgba(8,145,178,0.96)' : 'rgba(220,38,38,0.96)'
             );
             lblVB.userData.updateText(`بطارية الدائرة VB = ${state.VB.toFixed(1)} V`);
             lblR1.userData.updateText(`مقاومة توالي R1 = ${Math.round(state.R1)} Ω`);
 
-            const rmScale = state.Rm === 0 ? 0.25 : Math.max(0.65, Math.min(1.45, 0.55 + Math.log10(state.Rm + 10) * 0.19));
+            // Subtle, well-proportioned Rm scaling so it ALWAYS stays cleanly seated in its brass caps!
+            const rmScale = state.Rm === 0 ? 0.35 : Math.max(0.85, Math.min(1.16, 0.80 + Math.log10(state.Rm + 10) * 0.075));
             rmBody.scale.set(rmScale, 1, rmScale);
             matRmBody.color.setHex(state.Rm === 0 ? 0xef4444 : 0x06b6d4);
 
@@ -1548,16 +1637,14 @@
           camera.updateProjectionMatrix();
           renderer.setSize(window.innerWidth, window.innerHeight);
         });
+        window.addEventListener('pagehide', () => renderer.dispose());
 
-        window.addEventListener('pagehide', () => {
-          renderer.dispose();
-        });
-
-        // Initial 3D Sync
         threeApp.sync3D(computePhysics());
         threeApp.setVisibility();
 
-        // Main 60FPS Loop
+        // =====================================================================
+        // 8. MAIN 60FPS ANIMATION LOOP
+        // =====================================================================
         let lastTime = performance.now();
         let lastSpringAngle = 999;
 
@@ -1568,7 +1655,7 @@
 
           const phys = computePhysics();
 
-          // Damped Spring Pointer Physics
+          // 1. Damped Spring Pointer Physics
           const targetPhi = Math.min(1.07, Math.max(0, phys.frac));
           const alpha = 28.0 * (targetPhi - state.phi) - 8.2 * state.omega;
           state.omega += alpha * dt;
@@ -1586,11 +1673,11 @@
             loSpring.geometry = new THREE.TubeGeometry(buildSpringCurve(Y_LO_SPRING, -1, rotAngle), 56, 0.014, 6, false);
           }
 
-          // Smooth Knife Switch Kv Animation
+          // 2. Smooth Knife Switch Kv Animation
           const targetSwRot = state.kvClosed ? 0 : 0.95;
           switchPivot.rotation.x += (targetSwRot - switchPivot.rotation.x) * Math.min(1, dt * 11);
 
-          // Overload Heat Glow & Smoke
+          // 3. Overload Heat Glow & Smoke
           if (phys.overload) {
             matCopperCoil.emissive.setHex(0xdc2626);
             matCopperCoil.emissiveIntensity = 0.65 + Math.sin(now * 0.014) * 0.35;
@@ -1606,12 +1693,13 @@
             heatParticles.forEach(hp => { hp.visible = false; });
           }
 
-          // Honest Current Division Particles (I_total, I_R, I_V)
+          // 4. Crystal-Clear Current Division Particles (ALWAYS VISIBLE!)
           if (state.showParticles) {
-            const refI = Math.max(12, phys.I_ideal_mA * 1.4);
-            const speedTotal = Math.min(0.9, 0.14 + (phys.I_total_mA / refI) * 0.45);
-            const speedLoad = Math.min(1.1, 0.16 + (phys.I_R_mA / refI) * 0.58);
-            const speedVolt = state.kvClosed ? Math.min(0.85, 0.03 + (phys.pctV / 100) * 0.62) : 0;
+            const refI = Math.max(12, phys.I_ideal_mA * 1.35);
+            const speedTotal = Math.min(0.60, 0.12 + (phys.I_total_mA / refI) * 0.30);
+            const speedLoad = Math.min(0.80, 0.14 + (phys.I_R_mA / refI) * 0.44);
+            // Notice: Voltmeter speed visibly reflects tiny trickle (0.045) vs heavy drain (0.38)
+            const speedVolt = state.kvClosed ? Math.min(0.45, 0.045 + (phys.pctV / 100) * 0.42) : 0;
 
             partsMainIn.list.forEach(p => {
               p.visible = true;
@@ -1629,15 +1717,17 @@
               p.position.copy(pathLoad.getPointAt(p.userData.u));
             });
 
-            const activeVoltCount = state.kvClosed
-              ? Math.max(2, Math.min(partsVolt.list.length, Math.round((phys.pctV / 50) * partsVolt.list.length)))
+            // Always show at least 6 clear spheres on the voltmeter branch when Kv is closed
+            // so students literally see the tiny slow trickle (Rv = 100 R) vs dense surge (Rv = R)!
+            const desiredVoltCount = state.kvClosed
+              ? (phys.pctV < 3 ? 6 : (phys.pctV < 15 ? 9 : 18))
               : 0;
-            const voltScale = phys.pctV < 3 ? 0.62 : (phys.pctV < 15 ? 0.82 : 1.08);
+            const voltScale = phys.pctV < 3 ? 0.88 : (phys.pctV < 15 ? 0.96 : 1.12);
             partsVolt.mat.color.setHex(phys.overload ? 0xef4444 : (phys.pctV > 25 ? 0xf97316 : 0x22d3ee));
 
-            const step = Math.max(1, Math.floor(partsVolt.list.length / Math.max(1, activeVoltCount)));
+            const stride = desiredVoltCount > 0 ? Math.max(1, Math.round(partsVolt.list.length / desiredVoltCount)) : 999;
             partsVolt.list.forEach((p, idx) => {
-              const show = state.kvClosed && (idx % step === 0);
+              const show = state.kvClosed && (idx % stride === 0);
               p.visible = show;
               if (show) {
                 p.scale.setScalar(voltScale);
@@ -1647,7 +1737,7 @@
             });
           }
 
-          // Camera Update (Preset Lerp or Smooth Orbit)
+          // 5. Camera Update
           if (camAnim) {
             camAnim.t += dt * 2.4;
             const ease = 1 - Math.pow(1 - Math.min(camAnim.t, 1), 3);
@@ -1677,7 +1767,6 @@
       }
     }
 
-    // Kick off Three.js loader immediately
     loadThreeWithFallback(0);
   </script>
 </body>
