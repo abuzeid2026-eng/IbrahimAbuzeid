@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محاكاة الفولتميتر ومضاعف الجهد ودقة القياس 3D — فيزياء الثانوية العامة</title>
+
+  <!-- Google Fonts: Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { cairo: ['Cairo', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Cairo', sans-serif;
+      user-select: none;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    canvas { display: block; }
+    .panel-scroll::-webkit-scrollbar { width: 5px; }
+    .panel-scroll::-webkit-scrollbar-track { background: transparent; }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 7px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+    input[type="range"]:disabled::-webkit-slider-thumb {
+      background: #64748b;
+      cursor: not-allowed;
+    }
+    .ltr-num {
+      direction: ltr;
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Theme-adaptive UI classes */
+    .theme-dark .ui-panel {
+      background: rgba(15, 23, 42, 0.91);
+      color: #f8fafc;
+      border-color: rgba(148, 163, 184, 0.22);
+    }
+    .theme-dark .ui-card {
+      background: rgba(30, 41, 59, 0.72);
+      border-color: rgba(148, 163, 184, 0.18);
+    }
+    .theme-dark .ui-btn {
+      background: rgba(51, 65, 85, 0.85);
+      color: #f1f5f9;
+    }
+    .theme-dark .ui-btn:hover { background: rgba(71, 85, 105, 0.95); }
+    .theme-dark .ui-float {
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc;
+      border-color: rgba(148, 163, 184, 0.28);
+    }
+    .theme-dark .ui-input {
+      background: rgba(15, 23, 42, 0.85);
+      color: #f8fafc;
+      border-color: rgba(148, 163, 184, 0.3);
+    }
+
+    .theme-light .ui-panel {
+      background: rgba(255, 255, 255, 0.94);
+      color: #0f172a;
+      border-color: rgba(15, 23, 42, 0.14);
+    }
+    .theme-light .ui-card {
+      background: rgba(241, 245, 249, 0.92);
+      border-color: rgba(15, 23, 42, 0.1);
+    }
+    .theme-light .ui-btn {
+      background: rgba(226, 232, 240, 0.92);
+      color: #0f172a;
+    }
+    .theme-light .ui-btn:hover { background: #cbd5e1; }
+    .theme-light .ui-float {
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      border-color: rgba(15, 23, 42, 0.16);
+    }
+    .theme-light .ui-input {
+      background: #ffffff;
+      color: #0f172a;
+      border-color: rgba(15, 23, 42, 0.2);
+    }
+  </style>
+</head>
+<body class="theme-dark bg-slate-950 text-slate-100">
+
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full text-sm font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-300 bg-emerald-600 text-white">
+    تم حفظ اللقطة بنجاح!
+  </div>
+
+  <!-- Overload Warning Banner (Top-Center) -->
+  <div id="overload-banner" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 hidden max-w-[90vw] sm:max-w-xl px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold shadow-2xl backdrop-blur-md bg-rose-600/95 text-white border-2 border-rose-300 text-center animate-pulse">
+    🔥 خطر انصهار ملف الجلفانومتر! التيار المسحوب للفولتميتر (<span id="banner-iv" class="ltr-num">0 mA</span>) تجاوز أقصى تحمل (<span id="banner-ig" class="ltr-num">2 mA</span>) — كبّر مضاعف الجهد <span class="ltr-num">R_m</span> لحماية الملف وزيادة المدى!
+  </div>
+
+  <!-- Top-Left Floating Toolbar -->
+  <div class="fixed top-3 left-3 z-30 flex flex-wrap items-center gap-2 max-w-[calc(100vw-24px)]">
+    <button id="btn-toggle-panel" class="ui-float px-3 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md border transition flex items-center gap-1.5">
+      <span>☰</span>
+      <span id="toggle-panel-text">إخفاء اللوحة</span>
+    </button>
+
+    <button id="btn-theme" class="ui-float px-3 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md border transition">
+      ☀️ وضع المذكرة (أبيض)
+    </button>
+
+    <button id="btn-screenshot" class="px-3 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md bg-emerald-600 text-white hover:bg-emerald-500 transition flex items-center gap-1">
+      <span>📸</span>
+      <span class="hidden sm:inline">حفظ لقطة PNG</span>
+    </button>
+
+    <button id="btn-toggle-graph" class="ui-float px-3 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md border transition">
+      📈 الرسوم البيانية
+    </button>
+  </div>
+
+  <!-- Synchronized Exam Graph Panel (Bottom-Left): Dual Mode (Accuracy vs Rv/R OR Vmax vs Rm) -->
+  <div id="graph-panel" class="ui-panel fixed bottom-3 left-3 z-20 w-[340px] sm:w-[420px] max-w-[calc(100vw-24px)] rounded-2xl border shadow-2xl backdrop-blur-xl p-3 transition-all duration-300">
+    <div class="flex items-center justify-between gap-2 mb-1.5">
+      <div id="graph-title" class="text-[11px] sm:text-xs font-extrabold">دقة القياس مع نسبة مقاومة الفولتميتر (<span class="ltr-num text-emerald-400">R_V / R</span>)</div>
+      <div class="flex gap-1 shrink-0">
+        <button data-gmode="accuracy" class="gmode-btn px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-emerald-600 text-white transition">الدقة</button>
+        <button data-gmode="vmax" class="gmode-btn ui-btn px-2 py-0.5 rounded-lg text-[10px] font-extrabold transition">V مع Rm</button>
+      </div>
+    </div>
+    <canvas id="graph-canvas" width="400" height="165" class="w-full h-[145px] sm:h-[165px] rounded-xl bg-slate-950/60 border border-slate-500/20"></canvas>
+    <div id="graph-footer" class="flex items-center justify-between text-[10px] sm:text-[11px] font-bold mt-1.5 opacity-85">
+      <span>النسبة: <span id="gr-left" class="ltr-num text-amber-400">Rv = 10.0 R</span></span>
+      <span>الدقة: <span id="gr-right" class="ltr-num text-emerald-400">95.2%</span></span>
+    </div>
+  </div>
+
+  <!-- Collapsible Side Control Panel (Right side for RTL) -->
+  <aside id="control-panel"
+    class="ui-panel fixed top-0 right-0 h-full w-80 sm:w-96 max-w-[92vw] z-20 transition-transform duration-300 ease-in-out flex flex-col backdrop-blur-xl border-l shadow-2xl">
+
+    <!-- Header -->
+    <div class="p-3.5 border-b border-slate-500/20 flex items-center justify-between">
+      <div>
+        <h1 class="text-base sm:text-lg font-extrabold leading-tight">الفولتميتر ودقة القياس 3D</h1>
+        <p class="text-[11px] opacity-70">مضاعف الجهد وأثر مقاومة الفولتميتر على الدائرة — 3ث</p>
+      </div>
+      <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-indigo-600/20 text-indigo-400 border border-indigo-500/30">الفصل 2</span>
+    </div>
+
+    <!-- Scrollable Body -->
+    <div class="flex-1 overflow-y-auto panel-scroll p-3.5 space-y-3">
+
+      <!-- 1. Voltmeter Connection Switch & Live Accuracy Comparison -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold">توصيل الفولتميتر على التوازي (<span class="ltr-num">K_v</span>)</span>
+          <button id="btn-kv-switch" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow transition">
+            ⚡ متصل على R
+          </button>
+        </div>
+
+        <!-- Golden Accuracy Comparison Box -->
+        <div class="grid grid-cols-3 gap-1.5 text-center pt-1">
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[9.5px] opacity-75">الجهد الحقيقي</div>
+            <div id="tel-vtrue" class="text-sm font-extrabold text-amber-400 ltr-num">6.00 V</div>
+          </div>
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[9.5px] opacity-75">قراءة الفولتميتر</div>
+            <div id="tel-vmeas" class="text-sm font-extrabold text-sky-400 ltr-num">5.71 V</div>
+          </div>
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[9.5px] opacity-75">دقة القراءة</div>
+            <div id="tel-acc" class="text-sm font-extrabold text-emerald-400 ltr-num">95.2%</div>
+          </div>
+        </div>
+
+        <div id="acc-verdict" class="p-2 rounded-xl text-[11px] font-extrabold text-center bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 leading-relaxed">
+          ✅ مقاومة الفولتميتر كبيرة (Rv = 10 R) ← يسحب تياراً صغيراً وقراءته دقيقة
+        </div>
+
+        <!-- Current Splitting Bars (IR vs IV) -->
+        <div class="space-y-1.5 pt-1 border-t border-slate-500/20">
+          <div class="flex justify-between text-[11px] font-bold">
+            <span class="text-amber-400">تيار المقاومة المقاسة (<span class="ltr-num">I_R</span>)</span>
+            <span id="tel-ir" class="ltr-num text-amber-300">11.43 mA (90.9%)</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+            <div id="bar-ir" class="h-full bg-amber-500 transition-all duration-150" style="width: 90.9%"></div>
+          </div>
+
+          <div class="flex justify-between text-[11px] font-bold pt-0.5">
+            <span class="text-cyan-400">التيار المسحوب للفولتميتر (<span class="ltr-num">I_V</span>)</span>
+            <span id="tel-iv" class="ltr-num text-cyan-300">1.14 mA (9.1%)</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+            <div id="bar-iv" class="h-full bg-cyan-500 transition-all duration-150" style="width: 9.1%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Classroom Demonstration Presets (The Full Voltmeter Story!) -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2">
+        <h2 class="text-xs font-extrabold opacity-85">تجارب جاهزة لإثبات أثر مقاومة الفولتميتر</h2>
+        <div class="grid grid-cols-1 gap-1.5">
+          <button data-demo="low_rv" class="demo-btn ui-btn py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold text-right transition flex items-center justify-between">
+            <span>❌ فولتميتر مقاومته صغيرة (<span class="ltr-num">R_V = R</span>)</span>
+            <span class="text-rose-400 ltr-num">دقة 66.7%</span>
+          </button>
+          <button data-demo="med_rv" class="demo-btn py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold text-right bg-blue-600 text-white transition flex items-center justify-between">
+            <span>⚖️ فولتميتر متوسط (<span class="ltr-num">R_V = 10 R</span>)</span>
+            <span class="ltr-num">دقة 95.2%</span>
+          </button>
+          <button data-demo="high_rv" class="demo-btn ui-btn py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold text-right transition flex items-center justify-between">
+            <span>✅ فولتميتر عالي الدقة (<span class="ltr-num">R_V = 100 R</span>)</span>
+            <span class="text-emerald-400 ltr-num">دقة 99.5%</span>
+          </button>
+          <button data-demo="no_rm" class="demo-btn ui-btn py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold text-right transition flex items-center justify-between">
+            <span>🔥 بدون مضاعف جهد (<span class="ltr-num">R_m = 0</span>)</span>
+            <span class="text-rose-400">انصهار الملف!</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Voltmeter Telemetry (Rv, Vmax, Series Voltage Division Vg + Vm) -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-extrabold opacity-85">خصائص الفولتميتر (<span class="ltr-num">G + R_m</span> توالي)</h2>
+          <span id="tel-ratio-badge" class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 ltr-num">Rv = 10.0 R</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 text-center">
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[9.5px] opacity-75">مقاومة الفولتميتر</div>
+            <div id="tel-rv" class="text-xs font-extrabold text-cyan-400 ltr-num">5000 Ω</div>
+          </div>
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[9.5px] opacity-75">أقصى مدى (<span class="ltr-num">V_max</span>)</div>
+            <div id="tel-vmax" class="text-xs font-extrabold text-emerald-400 ltr-num">10.0 V</div>
+          </div>
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[9.5px] opacity-75">الحساسية</div>
+            <div id="tel-sens" class="text-xs font-extrabold text-purple-400 ltr-num">2.0%</div>
+          </div>
+        </div>
+
+        <div id="tel-vsplit" class="p-1.5 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-[10.5px] font-bold text-center ltr-num text-indigo-300">
+          V = Vg (0.11 V) + Vm (5.60 V) = 5.71 V
+        </div>
+      </section>
+
+      <!-- 4. Multiplier Resistor Rm & Circuit Under Test Sliders -->
+      <section class="ui-card p-3 rounded-2xl border space-y-3">
+        <h2 class="text-xs font-extrabold opacity-85">التحكم في مضاعف الجهد والدائرة المقاسة</h2>
+
+        <!-- Rm -->
+        <div class="space-y-1">
+          <div class="flex justify-between items-center text-xs font-bold">
+            <span>مضاعف الجهد (<span class="ltr-num">R_m</span>)</span>
+            <div class="flex items-center gap-1">
+              <input id="num-rm" type="number" min="0" max="100000" step="100" value="4900" class="ui-input ltr-num w-20 px-1.5 py-0.5 rounded-lg border text-xs font-extrabold text-center" />
+              <span class="text-[11px] font-extrabold text-cyan-400">Ω</span>
+            </div>
+          </div>
+          <input id="sl-rm" type="range" min="0" max="1000" step="1" value="313" class="w-full bg-cyan-500/40" />
+          <p class="text-[10px] opacity-70">كلما زادت <span class="ltr-num">R_m</span> ← زادت مقاومة الفولتميتر ← قل التيار المسحوب ← زادت الدقة والمدى.</p>
+        </div>
+
+        <!-- Measured Load Resistor R -->
+        <div class="space-y-1 pt-2 border-t border-slate-500/20">
+          <div class="flex justify-between text-xs font-bold">
+            <span>المقاومة المقاسة (<span class="ltr-num">R</span>)</span>
+            <span id="val-rload" class="ltr-num text-amber-400">500 Ω</span>
+          </div>
+          <input id="sl-rload" type="range" min="50" max="5000" step="50" value="500" class="w-full bg-amber-500/40" />
+        </div>
+
+        <!-- Series Circuit Resistor R1 -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span>المقاومة المتوالية بالدائرة (<span class="ltr-num">R_1</span>)</span>
+            <span id="val-r1" class="ltr-num text-slate-300">500 Ω</span>
+          </div>
+          <input id="sl-r1" type="range" min="0" max="3000" step="50" value="500" class="w-full bg-slate-500/40" />
+        </div>
+
+        <!-- Circuit Battery VB -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span>بطارية الدائرة المقاسة (<span class="ltr-num">V_B</span>)</span>
+            <span id="val-vb" class="ltr-num text-emerald-400">12.0 V</span>
+          </div>
+          <input id="sl-vb" type="range" min="2" max="24" step="0.5" value="12" class="w-full bg-emerald-500/40" />
+        </div>
+      </section>
+
+      <!-- 5. Galvanometer Core Specs (Rg, Ig_max) -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-extrabold opacity-85">مواصفات ملف الجلفانومتر</h2>
+          <label class="flex items-center gap-1.5 cursor-pointer text-[10px] font-bold text-amber-400">
+            <input id="chk-unlock-galv" type="checkbox" class="w-3.5 h-3.5 accent-amber-500" />
+            <span>فتح التعديل</span>
+          </label>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span>مقاومة ملف الجلفانومتر (<span class="ltr-num">R_g</span>)</span>
+            <span id="val-rg" class="ltr-num text-amber-400">100 Ω</span>
+          </div>
+          <input id="sl-rg" type="range" min="10" max="500" step="10" value="100" disabled class="w-full bg-amber-500/40" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span>أقصى تيار للملف (<span class="ltr-num">I_g(max)</span>)</span>
+            <span id="val-igmax" class="ltr-num text-rose-400">2.0 mA</span>
+          </div>
+          <input id="sl-igmax" type="range" min="0.2" max="20" step="0.2" value="2.0" disabled class="w-full bg-rose-500/40" />
+        </div>
+      </section>
+
+      <!-- 6. Camera Presets & Visual Toggles -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <h2 class="text-xs font-extrabold opacity-85">زوايا الكاميرا وخيارات العرض</h2>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button data-cam="iso" class="cam-btn py-1.5 px-2 rounded-xl text-[11px] font-bold bg-blue-600 text-white transition">منظور شامل (3D)</button>
+          <button data-cam="branch" class="cam-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">المقاومة R والتفرع</button>
+          <button data-cam="scale" class="cam-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">التدريج والمؤشر</button>
+          <button data-cam="top" class="cam-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">منظور علوي (قطري)</button>
+        </div>
+
+        <div class="space-y-1.5 pt-2 border-t border-slate-500/20">
+          <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+            <span>خطوط الفيض القطرية (<span class="ltr-num">B</span>)</span>
+            <input id="chk-flux" type="checkbox" checked class="w-4 h-4 accent-amber-500" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+            <span>تدفق وتجزئة التيار (<span class="ltr-num">I, I_R, I_V</span>)</span>
+            <input id="chk-particles" type="checkbox" checked class="w-4 h-4 accent-emerald-500" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+            <span>إظهار تدريج الجلفانومتر الأصلي (<span class="ltr-num">V_g</span>)</span>
+            <input id="chk-dual-scale" type="checkbox" checked class="w-4 h-4 accent-sky-500" />
+          </label>
+        </div>
+      </section>
+
+      <p class="text-[10px] opacity-60 text-center pb-2">
+        اسحب لتدوير المجسم • عجلة الماوس للتكبير والتصغير
+      </p>
+    </div>
+  </aside>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & VOLTMETER LOADING-EFFECT PHYSICS MODEL
+    // =========================================================================
+    const state = {
+      kvClosed: true,      // Voltmeter parallel connection switch
+      VB: 12.0,            // Circuit Battery (Volts)
+      R1: 500,             // Series circuit resistor (Ohms)
+      R_load: 500,         // Measured resistor between A and B (Ohms)
+      Rg: 100,             // Galvanometer coil resistance (Ohms)
+      Ig_max: 2.0,         // Max coil current (mA) -> Vg = 0.20 V
+      Rm: 4900,            // Series Multiplier resistor (Ohms) -> Rv = 5000 Ω, Vmax = 10 V
+      graphMode: 'accuracy', // 'accuracy' | 'vmax'
+      showFlux: true,
+      showParticles: true,
+      showDualScale: true,
+      isLightTheme: false,
+      // Dynamic damped-spring pointer physics (phi in [0 .. 1.09])
+      phi: 0.57,
+      omega: 0
+    };
+
+    const MAX_ANGLE_RAD = Math.PI / 4; // -45° left (0 V) to +45° right (V_max)
+
+    function computePhysics() {
+      const Rv = Math.max(1, state.Rg + state.Rm);
+      const Vg_max = (state.Ig_max / 1000) * state.Rg; // Volts
+      const V_max = (state.Ig_max / 1000) * Rv;        // Volts
+      const sens = state.Rg / Rv;                      // Vg / Vmax
+
+      // True (Ideal) Voltage & Current across R_load WITHOUT voltmeter
+      const R_tot_ideal = Math.max(1, state.R1 + state.R_load);
+      const I_ideal_mA = (state.VB / R_tot_ideal) * 1000;
+      const V_true = state.VB * (state.R_load / R_tot_ideal);
+
+      let Rp, I_total_mA, V_AB, I_R_mA, I_V_mA, V_meas, Vg_live, Vm_live;
+      if (state.kvClosed) {
+        Rp = (state.R_load * Rv) / (state.R_load + Rv);
+        const R_tot = Math.max(1, state.R1 + Rp);
+        I_total_mA = (state.VB / R_tot) * 1000;
+        V_AB = (I_total_mA / 1000) * Rp;
+        I_R_mA = (V_AB / state.R_load) * 1000;
+        I_V_mA = (V_AB / Rv) * 1000;
+        V_meas = V_AB;
+        Vg_live = (I_V_mA / 1000) * state.Rg;
+        Vm_live = (I_V_mA / 1000) * state.Rm;
+      } else {
+        Rp = state.R_load;
+        I_total_mA = I_ideal_mA;
+        V_AB = V_true;
+        I_R_mA = I_ideal_mA;
+        I_V_mA = 0;
+        V_meas = 0;
+        Vg_live = 0;
+        Vm_live = 0;
+      }
+
+      const ratioRvR = Rv / Math.max(1, state.R_load);
+      // Accuracy percentage (when connected: V_meas / V_true * 100)
+      const accuracyPct = V_true > 0.0001
+        ? (state.kvClosed ? (V_meas / V_true) * 100 : (state.R_load * Rv / (state.R_load + Rv)) / (state.R1 + (state.R_load * Rv / (state.R_load + Rv))) / (state.R_load / R_tot_ideal) * 100)
+        : 100;
+
+      const pctR = I_total_mA > 0.001 ? (I_R_mA / I_total_mA) * 100 : 100;
+      const pctV = I_total_mA > 0.001 ? (I_V_mA / I_total_mA) * 100 : 0;
+      const frac = state.kvClosed ? (I_V_mA / state.Ig_max) : 0;
+      const overload = state.kvClosed && (I_V_mA > state.Ig_max * 1.005);
+
+      return {
+        Rv, Vg_max, V_max, sens,
+        V_true, I_ideal_mA, Rp, I_total_mA, V_AB, V_meas,
+        I_R_mA, I_V_mA, Vg_live, Vm_live,
+        ratioRvR, accuracyPct, pctR, pctV, frac, overload
+      };
+    }
+
+    // Smooth non-linear slider for Rm (0..1000 -> 0..50000 Ω)
+    function sliderToRm(s) {
+      const u = s / 1000;
+      return Math.round(50000 * u * u / 10) * 10;
+    }
+    function rmToSlider(rm) {
+      const clamped = Math.max(0, Math.min(50000, rm));
+      return Math.round(Math.sqrt(clamped / 50000) * 1000);
+    }
+
+    // =========================================================================
+    // 2. THREE.JS SCENE, CAMERA, RENDERER & STUDIO LIGHTING
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(5.8, 5.8, 10.2);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      preserveDrawingBuffer: true
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.target.set(0, -0.1, 1.3);
+    controls.minDistance = 2.8;
+    controls.maxDistance = 24;
+
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 0.85);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+    keyLight.position.set(7, 12, 9);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.5);
+    fillLight.position.set(-8, 5, 5);
+    scene.add(fillLight);
+
+    function createLabelSprite(text, bgColor, textColor = '#ffffff', fontSize = 38, w = 380, h = 92, scale = 0.44) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set((w / h) * scale, scale, 1);
+
+      sp.userData.updateText = function(newText, newBg = bgColor, newFg = textColor) {
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+        if (newBg !== 'transparent') {
+          ctx.fillStyle = newBg;
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(8, 8, w - 16, h - 16, 20);
+          else ctx.rect(8, 8, w - 16, h - 16);
+          ctx.fill();
+        }
+        ctx.fillStyle = newFg;
+        ctx.font = `bold ${fontSize}px Cairo, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(newText, w / 2, h / 2 + 2);
+        tex.needsUpdate = true;
+      };
+      sp.userData.updateText(text, bgColor, textColor);
+      return sp;
+    }
+
+    // Shared PBR Materials
+    const matBase = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.25 });
+    const matPoleN = new THREE.MeshStandardMaterial({ color: 0xc82333, roughness: 0.42, metalness: 0.18 });
+    const matPoleS = new THREE.MeshStandardMaterial({ color: 0x1d5bbf, roughness: 0.42, metalness: 0.18 });
+    const matCore = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.32, metalness: 0.82 });
+    const matAluminum = new THREE.MeshStandardMaterial({ color: 0xd0d7de, roughness: 0.28, metalness: 0.85 });
+    const matCopperCoil = new THREE.MeshStandardMaterial({ color: 0xc85a17, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.22, metalness: 0.88 });
+    const matBrass = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.24, metalness: 0.92 });
+    const matSpring = new THREE.MeshStandardMaterial({ color: 0xe6c86e, roughness: 0.2, metalness: 0.92 });
+    const matRuby = new THREE.MeshStandardMaterial({ color: 0xe0115f, emissive: 0x550022, roughness: 0.12 });
+    const matPointer = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3, metalness: 0.4 });
+    const matWireBus = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.3, metalness: 0.85 });
+    const matWireVolt = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35, metalness: 0.65 });
+    const matRedTerm = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.2 });
+    const matBlkTerm = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.2 });
+    const matBracket = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.6 });
+    const matRmBody = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.32, metalness: 0.35 });
+    const matRloadBody = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.3 });
+    const matR1Body = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.4, metalness: 0.4 });
+    const matBattBody = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.32, metalness: 0.55 });
+    const matBattGold = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.25, metalness: 0.78 });
+    const matSteel = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.88 });
+
+    // =========================================================================
+    // 3. INSULATED INSTRUMENT BASE BOARD
+    // =========================================================================
+    const baseBoard = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.32, 9.2), matBase);
+    baseBoard.position.set(0, -2.05, 1.05);
+    baseBoard.receiveShadow = true;
+    scene.add(baseBoard);
+
+    // Subtle visual divider plate separating Voltmeter (Back) from Circuit Under Test (Front)
+    const voltZonePlate = new THREE.Mesh(
+      new THREE.BoxGeometry(7.2, 0.04, 5.2),
+      new THREE.MeshStandardMaterial({ color: 0x0c4a6e, roughness: 0.7, transparent: true, opacity: 0.22 })
+    );
+    voltZonePlate.position.set(0, -1.87, -0.35);
+    scene.add(voltZonePlate);
+
+    // =========================================================================
+    // 4. 3D MOVING-COIL GALVANOMETER ASSEMBLY (CENTERED AT Z = -1.2)
+    // =========================================================================
+    const galvRoot = new THREE.Group();
+    galvRoot.position.set(0, 0, -1.2);
+    scene.add(galvRoot);
+
+    const R_CORE = 0.96;
+    const H_CORE = 2.05;
+    const FRAME_IN_X = 1.14;
+    const FRAME_IN_Y = 1.22;
+    const FRAME_THICK = 0.11;
+    const FRAME_OUT_X = FRAME_IN_X + FRAME_THICK;
+    const FRAME_OUT_Y = FRAME_IN_Y + FRAME_THICK;
+    const FRAME_DEPTH = 0.44;
+    const R_POLE_IN = 1.62;
+    const H_POLE = 2.45;
+    const Y_UP_SPRING = 1.62;
+    const Y_LO_SPRING = -1.62;
+    const Y_POINTER = 1.84;
+
+    const coilGroup = new THREE.Group();
+    galvRoot.add(coilGroup);
+
+    function createConcavePole(isNorth) {
+      const shape = new THREE.Shape();
+      const deg = Math.PI / 180;
+      const outerX = isNorth ? -3.05 : 3.05;
+      const halfZ = 1.55;
+      if (isNorth) {
+        shape.moveTo(R_POLE_IN * Math.cos(120 * deg), R_POLE_IN * Math.sin(120 * deg));
+        shape.absarc(0, 0, R_POLE_IN, 120 * deg, 240 * deg, false);
+        shape.lineTo(outerX, -halfZ);
+        shape.lineTo(outerX, halfZ);
+        shape.closePath();
+      } else {
+        shape.moveTo(R_POLE_IN * Math.cos(-60 * deg), R_POLE_IN * Math.sin(-60 * deg));
+        shape.absarc(0, 0, R_POLE_IN, -60 * deg, 60 * deg, false);
+        shape.lineTo(outerX, halfZ);
+        shape.lineTo(outerX, -halfZ);
+        shape.closePath();
+      }
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: H_POLE, bevelEnabled: true, bevelSegments: 2, bevelSize: 0.04, bevelThickness: 0.04 });
+      geo.rotateX(Math.PI / 2);
+      geo.translate(0, H_POLE / 2, 0);
+      const mesh = new THREE.Mesh(geo, isNorth ? matPoleN : matPoleS);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+    galvRoot.add(createConcavePole(true), createConcavePole(false));
+
+    function makePoleLetter(ch, xPos) {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 90px Cairo, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(ch, 64, 68);
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.85), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+      plane.position.set(xPos, 0, 1.61);
+      return plane;
+    }
+    galvRoot.add(makePoleLetter('N', -2.35), makePoleLetter('S', 2.35));
+
+    const coreMesh = new THREE.Mesh(new THREE.CylinderGeometry(R_CORE, R_CORE, H_CORE, 56), matCore);
+    coreMesh.castShadow = true;
+    galvRoot.add(coreMesh);
+
+    const rearCol = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 4.1, 16), matBracket);
+    rearCol.position.set(0, 0.05, -2.25);
+    const coreMount = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.3, 12), matBracket);
+    coreMount.rotation.x = Math.PI / 2;
+    coreMount.position.set(0, 0, -1.6);
+    const upArm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.11, 2.35), matBracket);
+    upArm.position.set(0, 2.08, -1.12);
+    const loArm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.11, 2.35), matBracket);
+    loArm.position.set(0, -1.85, -1.12);
+    galvRoot.add(rearCol, coreMount, upArm, loArm);
+
+    function createAlFrame() {
+      const outer = new THREE.Shape();
+      const w = FRAME_OUT_X, h = FRAME_OUT_Y, r = 0.11;
+      outer.moveTo(-w + r, -h); outer.lineTo(w - r, -h); outer.quadraticCurveTo(w, -h, w, -h + r);
+      outer.lineTo(w, h - r); outer.quadraticCurveTo(w, h, w - r, h);
+      outer.lineTo(-w + r, h); outer.quadraticCurveTo(-w, h, -w, h - r);
+      outer.lineTo(-w, -h + r); outer.quadraticCurveTo(-w, -h, -w + r, -h);
+
+      const hole = new THREE.Path();
+      const wi = FRAME_IN_X, hi = FRAME_IN_Y, ri = 0.07;
+      hole.moveTo(-wi + ri, -hi); hole.lineTo(wi - ri, -hi); hole.quadraticCurveTo(wi, -hi, wi, -hi + ri);
+      hole.lineTo(wi, hi - ri); hole.quadraticCurveTo(wi, hi, wi - ri, hi);
+      hole.lineTo(-wi + ri, hi); hole.quadraticCurveTo(-wi, hi, -wi, hi - ri);
+      hole.lineTo(-wi, -hi + ri); hole.quadraticCurveTo(-wi, -hi, -wi + ri, -hi);
+      outer.holes.push(hole);
+
+      const geo = new THREE.ExtrudeGeometry(outer, { depth: FRAME_DEPTH, bevelEnabled: false });
+      geo.translate(0, 0, -FRAME_DEPTH / 2);
+      return new THREE.Mesh(geo, matAluminum);
+    }
+    coilGroup.add(createAlFrame());
+
+    function createCopperCoil() {
+      const grp = new THREE.Group();
+      const wx = FRAME_OUT_X + 0.018, wy = FRAME_OUT_Y + 0.018, r = 0.11;
+      const pts2D = [];
+      const addC = (cx, cy, a1, a2) => {
+        for (let i = 0; i <= 5; i++) {
+          const a = a1 + (a2 - a1) * (i / 5);
+          pts2D.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+        }
+      };
+      addC(wx - r, wy - r, 0, Math.PI / 2);
+      addC(-wx + r, wy - r, Math.PI / 2, Math.PI);
+      addC(-wx + r, -wy + r, Math.PI, 1.5 * Math.PI);
+      addC(wx - r, -wy + r, 1.5 * Math.PI, 2 * Math.PI);
+
+      const turns = 7, zSpan = FRAME_DEPTH - 0.06;
+      for (let t = 0; t < turns; t++) {
+        const z = -zSpan / 2 + (t / (turns - 1)) * zSpan;
+        const curve = new THREE.CatmullRomCurve3(pts2D.map(p => new THREE.Vector3(p[0], p[1], z)), true, 'catmullrom', 0.1);
+        grp.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 80, 0.021, 7, true), matCopperCoil));
+      }
+      return grp;
+    }
+    coilGroup.add(createCopperCoil());
+
+    const upPivot = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.7, 16), matBrass);
+    upPivot.position.y = FRAME_OUT_Y + 0.35;
+    const loPivot = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.52, 16), matBrass);
+    loPivot.position.y = -FRAME_OUT_Y - 0.26;
+    coilGroup.add(upPivot, loPivot);
+
+    const upJewel = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.07, 18), matRuby);
+    upJewel.position.y = 2.02;
+    const loJewel = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.07, 18), matRuby);
+    loJewel.position.y = -1.80;
+    galvRoot.add(upJewel, loJewel);
+
+    function buildSpringCurve(yPos, dir, rotRad) {
+      const pts = [];
+      const turns = 3.2, rIn = 0.07, rOut = 0.48;
+      const outerAng = dir > 0 ? -Math.PI / 4 : -3 * Math.PI / 4;
+      for (let i = 0; i <= 64; i++) {
+        const u = i / 64;
+        const r = rIn + (rOut - rIn) * u;
+        const th = outerAng - dir * (1 - u) * turns * Math.PI * 2 - (1 - u) * rotRad;
+        pts.push(new THREE.Vector3(r * Math.cos(th), yPos, r * Math.sin(th)));
+      }
+      return new THREE.CatmullRomCurve3(pts);
+    }
+    const upSpring = new THREE.Mesh(new THREE.TubeGeometry(buildSpringCurve(Y_UP_SPRING, 1, 0), 64, 0.014, 6, false), matSpring);
+    const loSpring = new THREE.Mesh(new THREE.TubeGeometry(buildSpringCurve(Y_LO_SPRING, -1, 0), 64, 0.014, 6, false), matSpring);
+    galvRoot.add(upSpring, loSpring);
+
+    const fluxGroup = new THREE.Group();
+    galvRoot.add(fluxGroup);
+    const degRad = Math.PI / 180;
+    [-0.7, 0, 0.7].forEach(y => {
+      [135, 157.5, 180, 202.5, 225].forEach(a => {
+        const rad = a * degRad;
+        const dir = new THREE.Vector3(-Math.cos(rad), 0, -Math.sin(rad));
+        const org = new THREE.Vector3((R_POLE_IN - 0.05) * Math.cos(rad), y, (R_POLE_IN - 0.05) * Math.sin(rad));
+        fluxGroup.add(new THREE.ArrowHelper(dir, org, R_POLE_IN - R_CORE - 0.12, 0xf59e0b, 0.16, 0.09));
+      });
+      [-45, -22.5, 0, 22.5, 45].forEach(a => {
+        const rad = a * degRad;
+        const dir = new THREE.Vector3(Math.cos(rad), 0, Math.sin(rad));
+        const org = new THREE.Vector3((R_CORE + 0.05) * Math.cos(rad), y, (R_CORE + 0.05) * Math.sin(rad));
+        fluxGroup.add(new THREE.ArrowHelper(dir, org, R_POLE_IN - R_CORE - 0.12, 0xf59e0b, 0.16, 0.09));
+      });
+    });
+
+    const ptrGroup = new THREE.Group();
+    ptrGroup.position.y = Y_POINTER;
+    const ptrHub = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.07, 18), matPointer);
+    const ptrConeGeo = new THREE.ConeGeometry(0.028, 3.25, 8);
+    ptrConeGeo.rotateX(-Math.PI / 2);
+    const ptrNeedle = new THREE.Mesh(ptrConeGeo, matPointer);
+    ptrNeedle.position.z = -1.62;
+    const ptrTail = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.025, 0.5), matPointer);
+    ptrTail.position.z = 0.28;
+    ptrGroup.add(ptrHub, ptrNeedle, ptrTail);
+    coilGroup.add(ptrGroup);
+
+    // Dynamic Dual-Scale Curved Arc (0 on LEFT -> V_max on RIGHT)
+    const scaleCanvas = document.createElement('canvas');
+    scaleCanvas.width = 2048;
+    scaleCanvas.height = 460;
+    const scaleTex = new THREE.CanvasTexture(scaleCanvas);
+    scaleTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+    function buildScaleGeometry() {
+      const rIn = 2.75, rOut = 3.70, segs = 64;
+      const span = 104 * degRad;
+      const pos = [], uvs = [], idx = [];
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs;
+        const a = -span / 2 + u * span;
+        pos.push(rIn * Math.sin(a), 0, -rIn * Math.cos(a)); uvs.push(u, 0);
+        pos.push(rOut * Math.sin(a), 0, -rOut * Math.cos(a)); uvs.push(u, 1);
+        if (i < segs) {
+          const p = i * 2;
+          idx.push(p, p + 1, p + 3, p, p + 3, p + 2);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      return g;
+    }
+    const scaleMesh = new THREE.Mesh(
+      buildScaleGeometry(),
+      new THREE.MeshStandardMaterial({ map: scaleTex, roughness: 0.6, side: THREE.DoubleSide })
+    );
+    scaleMesh.position.y = Y_POINTER - 0.06;
+    galvRoot.add(scaleMesh);
+
+    function formatVoltTick(v, vmax) {
+      if (v === 0) return '0';
+      if (vmax >= 50) return v.toFixed(0);
+      if (vmax >= 4) return v.toFixed(1);
+      return v.toFixed(2);
+    }
+
+    function redrawDualScale(phys) {
+      const ctx = scaleCanvas.getContext('2d');
+      const cw = scaleCanvas.width, ch = scaleCanvas.height;
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, cw - 8, ch - 8);
+
+      const degToX = d => ((d + 52) / 104) * cw;
+
+      // Danger zone past V_max
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.16)';
+      ctx.fillRect(degToX(45), 14, degToX(51) - degToX(45), ch - 28);
+
+      // True Voltage Reference Marker on Dial (if V_true fits on scale!)
+      if (phys.V_true <= phys.V_max && phys.V_true > 0) {
+        const trueFrac = phys.V_true / phys.V_max;
+        const xTrue = degToX(-45 + trueFrac * 90);
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.moveTo(xTrue, 165);
+        ctx.lineTo(xTrue - 16, 136);
+        ctx.lineTo(xTrue + 16, 136);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Main baseline
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(degToX(-45), 250);
+      ctx.lineTo(degToX(45), 250);
+      ctx.stroke();
+
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let i = 0; i <= 50; i++) {
+        const frac = i / 50;
+        const x = degToX(-45 + frac * 90);
+        const isMajor = i % 10 === 0;
+        const isMed = i % 5 === 0;
+        const h = isMajor ? 82 : isMed ? 54 : 30;
+
+        ctx.strokeStyle = i === 50 ? '#dc2626' : '#0f172a';
+        ctx.lineWidth = isMajor ? 6 : isMed ? 4 : 2.5;
+        ctx.beginPath();
+        ctx.moveTo(x, 250); ctx.lineTo(x, 250 - h);
+        ctx.stroke();
+
+        if (isMajor) {
+          const valV = frac * phys.V_max;
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 52px Cairo, sans-serif';
+          ctx.fillText(formatVoltTick(valV, phys.V_max), x, 102);
+
+          if (state.showDualScale && state.Rm > 0) {
+            const valVg = frac * phys.Vg_max;
+            ctx.fillStyle = '#0284c7';
+            ctx.font = 'bold 38px Cairo, sans-serif';
+            ctx.fillText(formatVoltTick(valVg, phys.Vg_max), x, 314);
+          }
+        }
+      }
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 56px Cairo, sans-serif';
+      ctx.fillText(state.Rm > 0 ? 'V (Volt)' : 'G (Volt)', cw / 2, 395);
+
+      if (state.showDualScale && state.Rm > 0) {
+        ctx.fillStyle = '#0284c7';
+        ctx.font = 'bold 32px Cairo, sans-serif';
+        ctx.fillText('تدريج Vg الأصلي (V)', degToX(-29), 395);
+      }
+
+      ctx.fillStyle = '#d97706';
+      ctx.font = 'bold 30px Cairo, sans-serif';
+      ctx.fillText('▼ الجهد الحقيقي', degToX(29), 395);
+
+      scaleTex.needsUpdate = true;
+    }
+
+    // Overload Smoke/Heat Particles
+    const heatParticles = [];
+    const heatGeo = new THREE.SphereGeometry(0.11, 8, 8);
+    const heatMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.65 });
+    for (let i = 0; i < 14; i++) {
+      const hp = new THREE.Mesh(heatGeo, heatMat);
+      hp.visible = false;
+      hp.userData = { y: Math.random() * 2.2, x: (Math.random() - 0.5) * 2.2, z: (Math.random() - 0.5) * 0.6 };
+      galvRoot.add(hp);
+      heatParticles.push(hp);
+    }
+
+    // =========================================================================
+    // 5. 3D VOLTMETER BRANCH (Rm IN SERIES + Kv) & MAIN TEST CIRCUIT (VB, R1, R)
+    // =========================================================================
+    const Y_WIRE = -1.78;
+    const nodeA = new THREE.Vector3(-2.15, Y_WIRE, 3.15);
+    const nodeB = new THREE.Vector3(2.15, Y_WIRE, 3.15);
+
+    // 5.1 Junction Nodes A & B (where Voltmeter connects in PARALLEL across R!)
+    function createNodePost(pos, label) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.36, 18), matBrass);
+      post.position.copy(pos);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.16, 14), matRedTerm);
+      cap.position.set(pos.x, pos.y + 0.24, pos.z);
+      const lbl = createLabelSprite(label, 'rgba(30,41,59,0.92)', '#fde68a', 40, 210, 82, 0.36);
+      lbl.position.set(pos.x, pos.y + 0.72, pos.z);
+      scene.add(post, cap, lbl);
+    }
+    createNodePost(nodeA, 'تفرع A');
+    createNodePost(nodeB, 'تجمع B');
+
+    // 5.2 MEASURED RESISTOR (R_load) Directly Between Node A & Node B (z = 3.15)
+    const rloadGroup = new THREE.Group();
+    rloadGroup.position.set(0, Y_WIRE + 0.24, 3.15);
+    scene.add(rloadGroup);
+
+    const rloadBody = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.85, 28), matRloadBody);
+    rloadBody.rotation.z = Math.PI / 2;
+    rloadBody.castShadow = true;
+    const rloadCapL = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.20, 22), matBrass);
+    rloadCapL.rotation.z = Math.PI / 2; rloadCapL.position.x = -0.92;
+    const rloadCapR = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.20, 22), matBrass);
+    rloadCapR.rotation.z = Math.PI / 2; rloadCapR.position.x = 0.92;
+    const lblRload = createLabelSprite('المقاومة R = 500 Ω | V = 5.71 V', 'rgba(16,185,129,0.94)', '#ffffff', 34, 520, 88, 0.45);
+    lblRload.position.set(0, 0.92, 0);
+    rloadGroup.add(rloadBody, rloadCapL, rloadCapR, lblRload);
+
+    // 5.3 SERIES MULTIPLIER RESISTOR (Rm) on Right Voltmeter Rail (x = 2.15, z = 1.65)
+    const rmGroup = new THREE.Group();
+    rmGroup.position.set(2.15, Y_WIRE + 0.24, 1.65);
+    scene.add(rmGroup);
+
+    const rmBody = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.55, 24), matRmBody);
+    rmBody.rotation.x = Math.PI / 2;
+    rmBody.castShadow = true;
+    const rmCapF = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.18, 20), matBrass);
+    rmCapF.rotation.x = Math.PI / 2; rmCapF.position.z = 0.78;
+    const rmCapB = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.18, 20), matBrass);
+    rmCapB.rotation.x = Math.PI / 2; rmCapB.position.z = -0.78;
+    [-0.35, 0, 0.35].forEach(rz => {
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.252, 0.252, 0.08, 20), matBattGold);
+      ring.rotation.x = Math.PI / 2; ring.position.z = rz;
+      rmGroup.add(ring);
+    });
+    const lblRm = createLabelSprite('مضاعف الجهد Rm = 4900 Ω', 'rgba(8,145,178,0.95)', '#ffffff', 34, 450, 86, 0.43);
+    lblRm.position.set(0.35, 0.88, 0);
+    rmGroup.add(rmBody, rmCapF, rmCapB, lblRm);
+
+    // 5.4 3D Interactive Knife Switch Kv on Left Voltmeter Rail (x = -2.15, z = 1.95)
+    const kvBase = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 1.25), matBracket);
+    kvBase.position.set(-2.15, Y_WIRE + 0.04, 1.75);
+    scene.add(kvBase);
+
+    const switchPivot = new THREE.Group();
+    switchPivot.position.set(-2.15, Y_WIRE + 0.14, 2.25);
+    scene.add(switchPivot);
+
+    const swBlade = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.06, 0.98), matBrass);
+    swBlade.position.z = -0.49;
+    const swHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.34, 14), matRedTerm);
+    swHandle.rotation.x = Math.PI / 2;
+    swHandle.position.z = -1.06;
+    switchPivot.add(swBlade, swHandle);
+
+    const lblKv = createLabelSprite('مفتاح الفولتميتر Kv', 'rgba(30,41,59,0.92)', '#ffffff', 36, 330, 82, 0.38);
+    lblKv.position.set(-2.55, Y_WIRE + 0.88, 1.75);
+    scene.add(lblKv);
+
+    // 5.5 Main Circuit Battery (VB) at Front-Left (x = -1.55, z = 4.65)
+    const battGroup = new THREE.Group();
+    battGroup.position.set(-1.55, Y_WIRE + 0.30, 4.65);
+    scene.add(battGroup);
+
+    const battCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.45, 28), matBattBody);
+    battCyl.rotation.z = Math.PI / 2;
+    battCyl.castShadow = true;
+    const battBand = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.44, 28), matBattGold);
+    battBand.rotation.z = Math.PI / 2;
+    battBand.position.x = -0.48;
+    const battCapPlus = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.14, 20), matBrass);
+    battCapPlus.rotation.z = Math.PI / 2;
+    battCapPlus.position.x = -0.78;
+    const battCapMinus = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 20), matSteel);
+    battCapMinus.rotation.z = Math.PI / 2;
+    battCapMinus.position.x = 0.74;
+
+    const lblVB = createLabelSprite('بطارية الدائرة VB = 12.0 V', 'rgba(5,150,105,0.94)', '#ffffff', 34, 420, 86, 0.42);
+    lblVB.position.set(0, 0.85, 0);
+    const lblPlus = createLabelSprite('+', 'rgba(220,38,38,0.95)', '#ffffff', 50, 76, 76, 0.30);
+    lblPlus.position.set(-0.85, 0.36, 0.32);
+    const lblMinus = createLabelSprite('−', 'rgba(15,23,42,0.95)', '#ffffff', 50, 76, 76, 0.30);
+    lblMinus.position.set(0.85, 0.36, 0.32);
+    battGroup.add(battCyl, battBand, battCapPlus, battCapMinus, lblVB, lblPlus, lblMinus);
+
+    // 5.6 Series Circuit Resistor (R1) at Front-Right (x = 1.55, z = 4.65)
+    const r1Group = new THREE.Group();
+    r1Group.position.set(1.55, Y_WIRE + 0.22, 4.65);
+    scene.add(r1Group);
+
+    const r1Body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.35, 24), matR1Body);
+    r1Body.rotation.z = Math.PI / 2;
+    r1Body.castShadow = true;
+    const r1CapL = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.16, 20), matBrass);
+    r1CapL.rotation.z = Math.PI / 2; r1CapL.position.x = -0.68;
+    const r1CapR = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.16, 20), matBrass);
+    r1CapR.rotation.z = Math.PI / 2; r1CapR.position.x = 0.68;
+    const lblR1 = createLabelSprite('مقاومة توالي R1 = 500 Ω', 'rgba(71,85,105,0.94)', '#ffffff', 34, 420, 86, 0.40);
+    lblR1.position.set(0, 0.78, 0);
