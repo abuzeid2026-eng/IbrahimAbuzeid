@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>معمل الأوميتر التفاعلي | Physics Fuel</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --green: #16a34a;
+      --green-soft: #f0fdf4;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    .ltr {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: "Consolas", "JetBrains Mono", "Segoe UI", monospace;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      background: var(--blue);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.9rem;
+      padding: 5px 11px;
+      border-radius: 10px;
+      letter-spacing: 0.3px;
+    }
+
+    .brand h1 {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .brand small {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover { background: var(--surface-alt); border-color: #cbd5e1; }
+    .btn-primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success { background: var(--green); color: #fff; border-color: var(--green); }
+    .btn-success:hover { background: #15803d; }
+
+    /* Layout */
+    .app-layout {
+      display: flex;
+      flex: 1;
+      min-height: calc(100vh - 60px);
+    }
+
+    /* Sidebar */
+    aside.sidebar {
+      width: 340px;
+      min-width: 340px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      max-height: calc(100vh - 60px);
+      transition: all 0.25s ease;
+    }
+
+    body.sidebar-hidden aside.sidebar {
+      width: 0;
+      min-width: 0;
+      padding: 0;
+      border: none;
+      overflow: hidden;
+      opacity: 0;
+    }
+
+    .panel {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .panel-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Mode Segmented Control */
+    .mode-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .mode-btn {
+      padding: 8px 6px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.16s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--blue-soft);
+      border-color: var(--blue);
+      color: var(--blue);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Controls */
+    .control-row {
+      margin-bottom: 10px;
+    }
+    .control-row:last-child { margin-bottom: 0; }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+
+    .value-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--blue);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .input-inline {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-top: 6px;
+    }
+
+    input[type="number"], select {
+      width: 100%;
+      padding: 6px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    /* Toggle Switch */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 0;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 23px;
+      flex-shrink: 0;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider-toggle {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .slider-toggle::before {
+      content: "";
+      position: absolute;
+      width: 17px;
+      height: 17px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    .switch input:checked + .slider-toggle { background: var(--green); }
+    .switch input:checked + .slider-toggle::before { transform: translateX(19px); }
+    .switch.danger input:not(:checked) + .slider-toggle { background: var(--red); }
+
+    .hint-text {
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-top: 4px;
+    }
+
+    /* Main Workspace */
+    main.workspace {
+      flex: 1;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-width: 100%;
+    }
+
+    /* Status Banner */
+    .status-bar {
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1.5px solid;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .status-ok { background: var(--green-soft); border-color: #86efac; color: #166534; }
+    .status-warn { background: var(--amber-soft); border-color: #fcd34d; color: #92400e; }
+    .status-danger {
+      background: var(--red-soft);
+      border-color: #fca5a5;
+      color: #991b1b;
+      animation: pulseAlert 1s infinite alternate;
+    }
+
+    @keyframes pulseAlert {
+      from { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.22); }
+      to { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.04); }
+    }
+
+    /* Grid for Meter + Circuit */
+    .stage-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--surface-alt);
+    }
+
+    .card-title {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .legend-pills {
+      display: flex;
+      gap: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .pill-blue { color: var(--blue); background: var(--blue-soft); padding: 2px 8px; border-radius: 999px; }
+    .pill-red { color: var(--red); background: var(--red-soft); padding: 2px 8px; border-radius: 999px; }
+
+    /* Dial SVG */
+    .dial-wrapper {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex: 1;
+    }
+
+    #ohmmeterDial {
+      width: 100%;
+      max-width: 560px;
+      height: auto;
+      display: block;
+    }
+
+    /* Quick Exam Buttons */
+    .exam-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+      justify-content: center;
+    }
+
+    .exam-btn {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.77rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .exam-btn:hover { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
+    .exam-btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+    /* Circuit SVG */
+    .circuit-wrapper {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex: 1;
+    }
+
+    #circuitSvg {
+      width: 100%;
+      max-width: 490px;
+      height: auto;
+      display: block;
+    }
+
+    /* Readouts & Formulas Row */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 14px;
+    }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .metric-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .metric-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .metric-val {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .metric-sub {
+      font-size: 0.74rem;
+      color: var(--blue);
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .formula-box {
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 11px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.86rem;
+    }
+
+    .formula-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #eef2f7;
+      padding-bottom: 5px;
+    }
+    .formula-line:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .formula-tag { color: var(--muted); font-weight: 700; font-size: 0.8rem; }
+    .formula-eq { font-weight: 800; color: var(--text); font-size: 0.9rem; }
+
+    #curveSvg {
+      width: 100%;
+      height: 195px;
+      display: block;
+    }
+
+    /* Animated Current Flow */
+    .current-flow-path {
+      fill: none;
+      stroke: #2563eb;
+      stroke-width: 3.5;
+      stroke-dasharray: 8 14;
+      stroke-linecap: round;
+      opacity: 0.9;
+    }
+    .current-flow-path.overload { stroke: #dc2626; stroke-width: 4.5; }
+    .current-flow-path.stopped { opacity: 0; }
+
+    @media (max-width: 1100px) {
+      .stage-grid, .bottom-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 820px) {
+      .app-layout { flex-direction: column; }
+      aside.sidebar {
+        width: 100%;
+        min-width: 100%;
+        max-height: none;
+        border-left: none;
+        border-bottom: 1px solid var(--border);
+      }
+      body.sidebar-hidden aside.sidebar { display: none; }
+      .metrics-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-badge">Physics Fuel</div>
+      <div>
+        <h1>معمل الأوميتر التفاعلي (Ohmmeter)</h1>
+        <small>محاكاة قلب الجلفانوميتر + المعايرة + حماية الملف + التدريج العكسي غير المنتظم</small>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-success" id="btnAutoCalTop">⚖️ ضبط الصفر (معايرة تلقائية)</button>
+      <button class="btn btn-primary" id="btnToggleSidebar">⬜ وضع السبورة (إخفاء القائمة)</button>
+    </div>
+  </header>
+
+  <div class="app-layout">
+    <!-- Collapsible Right Control Sidebar -->
+    <aside class="sidebar" id="sidebar">
+
+      <!-- Mode Selector -->
+      <div class="panel">
+        <div class="panel-title">1. وضع توصيل طرفي الأوميتر</div>
+        <div class="mode-group">
+          <button class="mode-btn" data-mode="open">مفتوحة (∞)</button>
+          <button class="mode-btn active" data-mode="cal">تلامس (معايرة)</button>
+          <button class="mode-btn" data-mode="measure">قياس Rx</button>
+        </div>
+      </div>
+
+      <!-- External Resistance Rx -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>2. المقاومة المجهولة (<span class="ltr">Rx</span>)</span>
+          <span class="value-pill ltr" id="pillRx">0 Ω</span>
+        </div>
+        <div class="control-row">
+          <input type="range" id="sliderRx" min="0" max="1000" value="0" step="1" />
+          <div class="input-inline">
+            <input type="number" id="inputRx" min="0" max="200000" step="10" value="0" class="ltr" />
+            <span style="font-weight:800; color:var(--muted);">Ω</span>
+          </div>
+          <p class="hint-text">حرك الشريط لتغيير المقاومة الخارجية وملاحظة عدم انتظام انحراف المؤشر.</p>
+        </div>
+      </div>
+
+      <!-- Calibration Rheostat Rv & Protection Rc -->
+      <div class="panel">
+        <div class="panel-title">3. المعايرة وحماية ملف الجلفانوميتر</div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span>الريوستات (المقاومة المتغيرة <span class="ltr">Rv</span>)</span>
+            <span class="value-pill ltr" id="pillRv">500 Ω</span>
+          </div>
+          <input type="range" id="sliderRv" min="0" max="6565" value="500" step="5" />
+          <div class="input-inline">
+            <input type="number" id="inputRv" min="0" max="6565" step="5" value="500" class="ltr" />
+            <span style="font-weight:800; color:var(--muted);">Ω</span>
+          </div>
+        </div>
+
+        <button class="btn btn-success" id="btnAutoCal" style="width:100%; justify-content:center; margin-top:6px;">
+          ⚖️ ضبط صفر الأوميتر تلقائياً
+        </button>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:10px 0;" />
+
+        <div class="switch-row">
+          <div>
+            <div>المقاومة العيارية الثابتة (<span class="ltr">Rc</span>)</div>
+            <div class="hint-text">جرّب فصلها لملاحظة تلف الملف!</div>
+          </div>
+          <label class="switch danger">
+            <input type="checkbox" id="chkRcActive" checked />
+            <span class="slider-toggle"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Device Specs & Battery -->
+      <div class="panel">
+        <div class="panel-title">4. مكونات الجهاز والبطارية</div>
+        <div class="control-row">
+          <div class="control-label"><span>اختر نموذج الجهاز</span></div>
+          <select id="presetSelect">
+            <option value="textbook">مثال كتاب المدرسة (3750 Ω | 1.5V | 400µA)</option>
+            <option value="simple">أوميتر تدريبي مبسط (3000 Ω | 3V | 1000µA)</option>
+          </select>
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span>القوة الدافعة للبطارية (<span class="ltr">VB</span>)</span>
+            <span class="value-pill ltr" id="pillVb">1.50 V</span>
+          </div>
+          <input type="range" id="sliderVb" min="0.8" max="3.5" value="1.5" step="0.05" />
+          <p class="hint-text">جرّب تقليل جهد البطارية (ضعفها) ثم أعد ضبط الصفر بتقليل <span class="ltr">Rv</span>.</p>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+          <div>
+            <label style="font-size:0.75rem; font-weight:700; color:var(--muted);">Rg (Ω)</label>
+            <input type="number" id="inputRg" value="250" min="10" max="2000" step="10" class="ltr" />
+          </div>
+          <div>
+            <label style="font-size:0.75rem; font-weight:700; color:var(--muted);">Rc (Ω)</label>
+            <input type="number" id="inputRc" value="3000" min="0" max="20000" step="50" class="ltr" />
+          </div>
+          <div>
+            <label style="font-size:0.75rem; font-weight:700; color:var(--muted);">Ig (µA)</label>
+            <input type="number" id="inputIg" value="400" min="50" max="5000" step="50" class="ltr" />
+          </div>
+          <div>
+            <label style="font-size:0.75rem; font-weight:700; color:var(--muted);">r الداخلية (Ω)</label>
+            <input type="number" id="inputRint" value="0" min="0" max="100" step="1" class="ltr" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Display Options -->
+      <div class="panel">
+        <div class="panel-title">5. خيارات الشرح والعرض</div>
+        <div class="switch-row">
+          <span>إظهار كسور التدريج (¼ ، ⅓ ، ½ ، ¾)</span>
+          <label class="switch">
+            <input type="checkbox" id="chkFractions" checked />
+            <span class="slider-toggle"></span>
+          </label>
+        </div>
+        <div class="switch-row">
+          <span>إظهار حركة التيار الكهربي</span>
+          <label class="switch">
+            <input type="checkbox" id="chkFlow" checked />
+            <span class="slider-toggle"></span>
+          </label>
+        </div>
+        <div class="switch-row">
+          <span>إظهار المنحنى البياني (I - Rx)</span>
+          <label class="switch">
+            <input type="checkbox" id="chkCurve" checked />
+            <span class="slider-toggle"></span>
+          </label>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- Main Whiteboard Stage -->
+    <main class="workspace">
+
+      <!-- Status Banner -->
+      <div class="status-bar status-ok" id="statusBar">
+        <span id="statusText">✅ الجهاز معاير بدقة: عند تلامس الطرفين (Rx = 0 Ω) ينحرف المؤشر إلى نهاية تدريج التيار Ig.</span>
+        <span class="ltr" id="statusBadge" style="font-size:0.84rem;">R' = 3750 Ω</span>
+      </div>
+
+      <!-- Top Stage: Dial + Circuit -->
+      <div class="stage-grid">
+
+        <!-- Ohmmeter Dual-Scale Dial + Moving-Coil Core -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">شاشة الأوميتر وقلب الجلفانوميتر ذو الملف المتحرك</span>
+            <div class="legend-pills">
+              <span class="pill-blue">التيار I (منتظم)</span>
+              <span class="pill-red">المقاومة Rx (عكسي غير منتظم)</span>
+            </div>
+          </div>
+
+          <div class="dial-wrapper">
+            <svg id="ohmmeterDial" viewBox="0 0 540 355" dir="ltr">
+              <defs>
+                <radialGradient id="ironGrad" cx="40%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#cbd5e1" />
+                  <stop offset="100%" stop-color="#64748b" />
+                </radialGradient>
+                <radialGradient id="overheatGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#ef4444" stop-opacity="0.75" />
+                  <stop offset="65%" stop-color="#f97316" stop-opacity="0.3" />
+                  <stop offset="100%" stop-color="#ef4444" stop-opacity="0" />
+                </radialGradient>
+                <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+                  <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.16" />
+                </filter>
+              </defs>
+
+              <!-- Crisp White Meter Housing -->
+              <rect x="8" y="8" width="524" height="339" rx="20" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" />
+              <path d="M 55 245 A 225 225 0 0 1 485 245" fill="none" stroke="#f8fafc" stroke-width="64" />
+
+              <!-- Dynamic Scales Container (Rendered by JS) -->
+              <g id="scaleLayer"></g>
+
+              <!-- Galvanometer Core at Pivot (270, 272) -->
+              <g id="galvanoCore" transform="translate(270, 272)">
+                <!-- Overheat Halo (Hidden unless I > Ig) -->
+                <circle id="burnHalo" cx="0" cy="0" r="64" fill="url(#overheatGlow)" opacity="0" />
+
+                <!-- Concave North Pole (Left - Red) -->
+                <path d="M -82 -34 L -48 -34 A 46 46 0 0 0 -48 34 L -82 34 Z"
+                      fill="#dc2626" stroke="#991b1b" stroke-width="1.8" />
+                <text x="-66" y="6" fill="#ffffff" font-size="16" font-weight="800" text-anchor="middle">N</text>
+
+                <!-- Concave South Pole (Right - Blue) -->
+                <path d="M 82 -34 L 48 -34 A 46 46 0 0 1 48 34 L 82 34 Z"
+                      fill="#2563eb" stroke="#1e40af" stroke-width="1.8" />
+                <text x="66" y="6" fill="#ffffff" font-size="16" font-weight="800" text-anchor="middle">S</text>
+
+                <!-- Stationary Soft Iron Cylinder -->
+                <circle cx="0" cy="0" r="26" fill="url(#ironGrad)" stroke="#475569" stroke-width="1.5" />
+                <text x="0" y="4" fill="#0f172a" font-size="8.5" font-weight="800" text-anchor="middle">Fe</text>
+
+                <!-- Rotating Assembly: Aluminum Frame + Copper Coil + Pointer -->
+                <g id="rotatingAssembly">
+                  <!-- Aluminum Frame -->
+                  <rect x="-33" y="-17" width="66" height="34" rx="5"
+                        fill="none" stroke="#94a3b8" stroke-width="3" />
+                  <!-- Copper Coil Turns -->
+                  <rect id="copperCoil" x="-35" y="-19" width="70" height="38" rx="6"
+                        fill="none" stroke="#d97706" stroke-width="3.2" stroke-dasharray="6 2" />
+                  <!-- Coil Wire Dots -->
+                  <circle cx="-35" cy="0" r="3" fill="#b45309" />
+                  <circle cx="35" cy="0" r="3" fill="#b45309" />
+
+                  <!-- Aluminum Pointer Needle -->
+                  <g filter="url(#softShadow)">
+                    <polygon id="pointerNeedle" points="-3.2,12 3.2,12 1.1,-212 0,-224 -1.1,-212" fill="#0f172a" />
+                    <polygon points="-1.2,-178 1.2,-178 0,-224" fill="#dc2626" />
+                  </g>
+                </g>
+
+                <!-- Phosphor-Bronze Spiral Control Spring -->
+                <path id="spiralSpring"
+                      d="M 0,0 C 4,-4 9,-2 9,3 C 9,10 -2,13 -8,9 C -15,4 -14,-9 -6,-14 C 4,-20 18,-13 18,0"
+                      fill="none" stroke="#b45309" stroke-width="1.6" stroke-linecap="round" />
+
+                <!-- Center Pivot Jewel Cap -->
+                <circle cx="0" cy="0" r="7.5" fill="#1e293b" stroke="#e2e8f0" stroke-width="2" />
+                <circle cx="0" cy="0" r="2.5" fill="#94a3b8" />
+
+                <!-- Label under core -->
+                <text x="0" y="54" fill="#475569" font-size="11" font-weight="700" text-anchor="middle">
+                  قلب الجلفانوميتر (ملف متحرك + زنبرك + أقطاب مقعرة)
+                </text>
+              </g>
+
+              <!-- Digital Live Corner Readouts -->
+              <g font-family="Consolas, monospace" font-weight="800">
+                <rect x="20" y="294" width="126" height="40" rx="9" fill="#eff6ff" stroke="#bfdbfe" />
+                <text x="83" y="310" fill="#1d4ed8" font-size="10.5" text-anchor="middle">التيار I</text>
+                <text id="dialReadoutI" x="83" y="327" fill="#0f172a" font-size="13.5" text-anchor="middle">400.0 µA</text>
+
+                <rect x="394" y="294" width="126" height="40" rx="9" fill="#fef2f2" stroke="#fecaca" />
+                <text x="457" y="310" fill="#b91c1c" font-size="10.5" text-anchor="middle">المقاومة Rx</text>
+                <text id="dialReadoutRx" x="457" y="327" fill="#0f172a" font-size="13.5" text-anchor="middle">0 Ω</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Quick Exam Landmarks -->
+          <div class="exam-bar" id="examBar">
+            <button class="exam-btn" data-exam="inf">مفتوحة (∞)</button>
+            <button class="exam-btn" data-exam="3">3R' (ربع التدريج)</button>
+            <button class="exam-btn" data-exam="2">2R' (ثلث التدريج)</button>
+            <button class="exam-btn" data-exam="1">R' (نصف التدريج)</button>
+            <button class="exam-btn" data-exam="0.5">½R' (ثلثا التدريج)</button>
+            <button class="exam-btn" data-exam="0.333333">⅓R' (¾ التدريج)</button>
+            <button class="exam-btn active" data-exam="0">تلامس 0 Ω (المعايرة)</button>
+          </div>
+        </div>
+
+        <!-- Interactive Circuit Diagram -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">الدائرة الداخلية للأوميتر (توالي)</span>
+            <span class="pill-blue ltr" id="circuitLoopBadge">I = 400.0 µA</span>
+          </div>
+
+          <div class="circuit-wrapper">
+            <svg id="circuitSvg" viewBox="0 0 470 330" dir="ltr">
+              <!-- Outer Circuit Wire Loop -->
+              <path id="wireLoopBase"
+                    d="M 75 75 L 395 75 L 395 255 L 295 255 M 175 255 L 75 255 L 75 75"
+                    fill="none" stroke="#334155" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" />
+
+              <!-- Animated Current Path (Closed when not open mode) -->
+              <path id="currentFlowPath" class="current-flow-path"
+                    d="M 75 75 L 395 75 L 395 255 L 75 255 Z" />
+
+              <!-- 1. Battery VB (Left Vertical Branch) -->
+              <g transform="translate(75, 165)">
+                <rect x="-24" y="-32" width="48" height="64" fill="#ffffff" />
+                <line x1="-18" y1="-10" x2="18" y2="-10" stroke="#0f172a" stroke-width="3.2" />
+                <line x1="-10" y1="8" x2="10" y2="8" stroke="#0f172a" stroke-width="5.5" />
+                <line x1="0" y1="-32" x2="0" y2="-10" stroke="#334155" stroke-width="3.2" />
+                <line x1="0" y1="8" x2="0" y2="32" stroke="#334155" stroke-width="3.2" />
+                <text x="-23" y="-14" fill="#dc2626" font-size="14" font-weight="800">+</text>
+                <text x="-21" y="21" fill="#2563eb" font-size="16" font-weight="800">−</text>
+                <text x="-38" y="4" fill="#0f172a" font-size="12" font-weight="800" text-anchor="middle" id="svgVbLabel">1.5V</text>
+              </g>
+
+              <!-- 2. Galvanometer G (Top Left) -->
+              <g transform="translate(155, 75)">
+                <circle id="svgGalvCircle" cx="0" cy="0" r="24" fill="#eff6ff" stroke="#2563eb" stroke-width="2.8" />
+                <text x="0" y="6" fill="#1e3a8a" font-size="17" font-weight="900" text-anchor="middle">G</text>
+                <text x="0" y="-32" fill="#0f172a" font-size="12" font-weight="800" text-anchor="middle" id="svgRgLabel">Rg = 250 Ω</text>
+              </g>
+
+              <!-- 3. Fixed Standard Resistor Rc (Top Right) -->
+              <g transform="translate(305, 75)">
+                <rect x="-46" y="-18" width="92" height="36" fill="#ffffff" />
+                <!-- Normal Resistor Zigzag -->
+                <path id="svgRcZigzag"
+                      d="M -46 0 L -36 0 L -30 -11 L -18 11 L -6 -11 L 6 11 L 18 -11 L 30 11 L 36 0 L 46 0"
+                      fill="none" stroke="#0f172a" stroke-width="2.8" stroke-linejoin="round" />
+                <!-- Bypass Wire when Rc is disabled -->
+                <g id="svgRcBypass" opacity="0">
+                  <path d="M -42 0 Q 0 -24 42 0" fill="none" stroke="#dc2626" stroke-width="3" stroke-dasharray="5 3" />
+                  <text x="0" y="-26" fill="#dc2626" font-size="11" font-weight="800" text-anchor="middle">مفصولة (خطر!)</text>
+                </g>
+                <text x="0" y="30" fill="#0f172a" font-size="12" font-weight="800" text-anchor="middle" id="svgRcLabel">Rc = 3000 Ω</text>
+              </g>
+
+              <!-- 4. Variable Resistor Rv (Right Vertical Branch with Sliding Wiper) -->
+              <g transform="translate(395, 165)">
+                <rect x="-24" y="-48" width="48" height="96" fill="#ffffff" />
+                <path d="M 0 -48 L 0 -38 L 11 -32 L -11 -20 L 11 -8 L -11 4 L 11 16 L -11 28 L 0 34 L 0 48"
+                      fill="none" stroke="#0f172a" stroke-width="2.8" stroke-linejoin="round" />
+                <!-- Sliding Wiper Arrow (Moves vertically with Rv!) -->
+                <g id="svgRvWiper" transform="translate(0, -15)">
+                  <line x1="-26" y1="0" x2="-13" y2="0" stroke="#16a34a" stroke-width="3" />
+                  <polygon points="-13,0 -21,-5 -21,5" fill="#16a34a" />
+                </g>
+                <text x="-52" y="4" fill="#15803d" font-size="12" font-weight="800" text-anchor="middle" id="svgRvLabel">Rv=500Ω</text>
+              </g>
+
+              <!-- 5. Test Terminals A & B (Bottom Branch) -->
+              <g transform="translate(235, 255)">
+                <!-- Terminal Dots -->
+                <circle cx="-60" cy="0" r="6" fill="#ffffff" stroke="#0f172a" stroke-width="3" />
+                <circle cx="60" cy="0" r="6" fill="#ffffff" stroke="#0f172a" stroke-width="3" />
+                <text x="-60" y="24" fill="#475569" font-size="12" font-weight="800" text-anchor="middle">A</text>
+                <text x="60" y="24" fill="#475569" font-size="12" font-weight="800" text-anchor="middle">B</text>
+
+                <!-- Mode A: Open Circuit -->
+                <g id="svgModeOpen" opacity="0">
+                  <line x1="-54" y1="0" x2="-22" y2="-16" stroke="#dc2626" stroke-width="3" stroke-linecap="round" />
+                  <text x="0" y="34" fill="#dc2626" font-size="13" font-weight="800" text-anchor="middle">دائرة مفتوحة (Rx = ∞)</text>
+                </g>
+
+                <!-- Mode B: Calibration Short -->
+                <g id="svgModeCal" opacity="1">
+                  <line x1="-54" y1="0" x2="54" y2="0" stroke="#16a34a" stroke-width="4.5" stroke-linecap="round" />
+                  <rect x="-52" y="16" width="104" height="24" rx="8" fill="#f0fdf4" stroke="#86efac" />
+                  <text x="0" y="32" fill="#166534" font-size="11.5" font-weight="800" text-anchor="middle">تلامس (Rx = 0 Ω)</text>
+                </g>
+
+                <!-- Mode C: Measure External Resistor Rx -->
+                <g id="svgModeMeasure" opacity="0">
+                  <path d="M -54 0 L -36 0 L -30 -12 L -18 12 L -6 -12 L 6 12 L 18 -12 L 30 12 L 36 0 L 54 0"
+                        fill="none" stroke="#dc2626" stroke-width="3.2" stroke-linejoin="round" />
+                  <rect x="-58" y="18" width="116" height="25" rx="8" fill="#fef2f2" stroke="#fecaca" />
+                  <text id="svgRxLabel" x="0" y="35" fill="#b91c1c" font-size="12.5" font-weight="800" text-anchor="middle">Rx = 3750 Ω</text>
+                </g>
+              </g>
+
+              <!-- Current Direction Arrow Hint -->
+              <g id="svgDirArrow">
+                <polygon points="235,69 246,75 235,81" fill="#2563eb" />
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Row: Physics Equations & Non-Linear I-Rx Curve -->
+      <div class="bottom-grid" id="bottomRow">
+
+        <!-- Live Readouts & Substituted Formulas -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">القراءات والقوانين الحية (قانون أوم للدائرة المغلقة)</span>
+          </div>
+
+          <div class="metrics-row">
+            <div class="metric-box">
+              <div class="metric-label">شدة التيار المار (<span class="ltr">I</span>)</div>
+              <div class="metric-val ltr" id="metricI">400.0 µA</div>
+              <div class="metric-sub" id="metricIFrac">100% من Ig (نهاية التدريج)</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">المقاومة الكلية للجهاز (<span class="ltr">R'</span>)</div>
+              <div class="metric-val ltr" id="metricRdev">3750 Ω</div>
+              <div class="metric-sub ltr" id="metricRcal">المطلوبة للمعايرة: 3750 Ω</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">المقاومة الخارجية (<span class="ltr">Rx</span>)</div>
+              <div class="metric-val ltr" id="metricRx">0 Ω</div>
+              <div class="metric-sub ltr" id="metricRatio">Rx = 0.00 R'</div>
+            </div>
+          </div>
+
+          <div class="formula-box">
+            <div class="formula-line">
+              <span class="formula-tag">المقاومة الكلية للأوميتر:</span>
+              <span class="formula-eq ltr" id="eqRdev">R' = 250 + 3000 + 500 + 0 = 3750 Ω</span>
+            </div>
+            <div class="formula-line">
+              <span class="formula-tag">شدة التيار المار بالدائرة:</span>
+              <span class="formula-eq ltr" id="eqCurrent">I = VB / (R' + Rx) = 1.50 / (3750 + 0) = 400.0 µA</span>
+            </div>
+            <div class="formula-line">
+              <span class="formula-tag">نسبة انحراف المؤشر:</span>
+              <span class="formula-eq ltr" id="eqRatio">I / Ig = R' / (R' + Rx) = 1.000</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- I vs Rx Curve -->
+        <div class="card" id="curveCard">
+          <div class="card-header">
+            <span class="card-title">لماذا تدريج الأوميتر غير منتظم؟ (منحنى I مع Rx)</span>
+          </div>
+          <svg id="curveSvg" viewBox="0 0 400 195" dir="ltr">
+            <!-- Axes -->
+            <line x1="46" y1="162" x2="382" y2="162" stroke="#334155" stroke-width="2" />
+            <line x1="46" y1="18" x2="46" y2="162" stroke="#334155" stroke-width="2" />
+            <!-- Grid lines -->
+            <line x1="46" y1="90" x2="380" y2="90" stroke="#e2e8f0" stroke-dasharray="4 4" />
+            <line x1="46" y1="54" x2="380" y2="54" stroke="#e2e8f0" stroke-dasharray="4 4" />
+            <line x1="46" y1="126" x2="380" y2="126" stroke="#e2e8f0" stroke-dasharray="4 4" />
+
+            <!-- Axis Labels -->
+            <text x="20" y="24" fill="#2563eb" font-size="11.5" font-weight="800">I</text>
+            <text x="360" y="180" fill="#dc2626" font-size="11.5" font-weight="800">Rx</text>
+
+            <text x="40" y="24" fill="#64748b" font-size="10" font-weight="700" text-anchor="end">Ig</text>
+            <text x="40" y="93" fill="#64748b" font-size="10" font-weight="700" text-anchor="end">½Ig</text>
+            <text x="40" y="129" fill="#64748b" font-size="10" font-weight="700" text-anchor="end">¼Ig</text>
+            <text x="40" y="165" fill="#64748b" font-size="10" font-weight="700" text-anchor="end">0</text>
+
+            <!-- X-axis R' markers -->
+            <text x="46" y="177" fill="#64748b" font-size="10" font-weight="700" text-anchor="middle">0</text>
+            <text x="112" y="177" fill="#64748b" font-size="10" font-weight="700" text-anchor="middle">R'</text>
+            <text x="178" y="177" fill="#64748b" font-size="10" font-weight="700" text-anchor="middle">2R'</text>
+            <text x="244" y="177" fill="#64748b" font-size="10" font-weight="700" text-anchor="middle">3R'</text>
+            <text x="310" y="177" fill="#64748b" font-size="10" font-weight="700" text-anchor="middle">4R'</text>
+
+            <!-- Hyperbolic Curve Path -->
+            <path id="curvePath" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" />
+
+            <!-- Drop Lines & Live Dot -->
+            <line id="dotDropX" x1="46" y1="22" x2="46" y2="162" stroke="#dc2626" stroke-width="1.4" stroke-dasharray="3 3" />
+            <line id="dotDropY" x1="46" y1="22" x2="46" y2="22" stroke="#dc2626" stroke-width="1.4" stroke-dasharray="3 3" />
+            <circle id="curveDot" cx="46" cy="22" r="6" fill="#dc2626" stroke="#ffffff" stroke-width="2" />
+          </svg>
+          <p class="hint-text" style="text-align:center; margin-top:4px;">
+            التيار يتناسب عكسياً مع <strong>المقاومة الكلية</strong> (<span class="ltr">R' + Rx</span>) وليس مع <span class="ltr">Rx</span> فقط، لذلك تتقارب التدريجات نحو <span class="ltr">∞</span>.
+          </p>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // ================= State =================
+    const state = {
+      mode: "cal", // 'open' | 'cal' | 'measure'
+      Vb: 1.5,
+      Rg: 250,
+      Rc: 3000,
+      rcActive: true,
+      Rv: 500,
+      rInt: 0,
+      Ig_uA: 400,
+      Rx: 0,
+      showFractions: true,
+      showFlow: true,
+      showCurve: true,
+      // Animation variables
+      needleFrac: 1.0,
+      targetFrac: 1.0,
+      needleVel: 0,
+      flowOffset: 0
+    };
+
+    const MIN_ANGLE = -68;
+    const MAX_ANGLE = 68;
+    const CX = 270, CY = 272;
+
+    // ================= DOM Elements =================
+    const els = {
+      sidebar: document.getElementById("sidebar"),
+      btnToggleSidebar: document.getElementById("btnToggleSidebar"),
+      btnAutoCal: document.getElementById("btnAutoCal"),
+      btnAutoCalTop: document.getElementById("btnAutoCalTop"),
+      modeBtns: document.querySelectorAll(".mode-btn"),
+      examBtns: document.querySelectorAll(".exam-btn"),
+      sliderRx: document.getElementById("sliderRx"),
+      inputRx: document.getElementById("inputRx"),
+      pillRx: document.getElementById("pillRx"),
+      sliderRv: document.getElementById("sliderRv"),
+      inputRv: document.getElementById("inputRv"),
+      pillRv: document.getElementById("pillRv"),
+      chkRcActive: document.getElementById("chkRcActive"),
+      presetSelect: document.getElementById("presetSelect"),
+      sliderVb: document.getElementById("sliderVb"),
+      pillVb: document.getElementById("pillVb"),
+      inputRg: document.getElementById("inputRg"),
+      inputRc: document.getElementById("inputRc"),
+      inputIg: document.getElementById("inputIg"),
+      inputRint: document.getElementById("inputRint"),
+      chkFractions: document.getElementById("chkFractions"),
+      chkFlow: document.getElementById("chkFlow"),
+      chkCurve: document.getElementById("chkCurve"),
+      statusBar: document.getElementById("statusBar"),
+      statusText: document.getElementById("statusText"),
+      statusBadge: document.getElementById("statusBadge"),
+      scaleLayer: document.getElementById("scaleLayer"),
+      rotatingAssembly: document.getElementById("rotatingAssembly"),
+      spiralSpring: document.getElementById("spiralSpring"),
+      copperCoil: document.getElementById("copperCoil"),
+      burnHalo: document.getElementById("burnHalo"),
+      dialReadoutI: document.getElementById("dialReadoutI"),
+      dialReadoutRx: document.getElementById("dialReadoutRx"),
+      circuitLoopBadge: document.getElementById("circuitLoopBadge"),
+      currentFlowPath: document.getElementById("currentFlowPath"),
+      svgVbLabel: document.getElementById("svgVbLabel"),
+      svgRgLabel: document.getElementById("svgRgLabel"),
+      svgRcLabel: document.getElementById("svgRcLabel"),
+      svgRcZigzag: document.getElementById("svgRcZigzag"),
+      svgRcBypass: document.getElementById("svgRcBypass"),
+      svgRvLabel: document.getElementById("svgRvLabel"),
+      svgRvWiper: document.getElementById("svgRvWiper"),
+      svgGalvCircle: document.getElementById("svgGalvCircle"),
+      svgModeOpen: document.getElementById("svgModeOpen"),
+      svgModeCal: document.getElementById("svgModeCal"),
+      svgModeMeasure: document.getElementById("svgModeMeasure"),
+      svgRxLabel: document.getElementById("svgRxLabel"),
+      svgDirArrow: document.getElementById("svgDirArrow"),
+      metricI: document.getElementById("metricI"),
+      metricIFrac: document.getElementById("metricIFrac"),
+      metricRdev: document.getElementById("metricRdev"),
+      metricRcal: document.getElementById("metricRcal"),
+      metricRx: document.getElementById("metricRx"),
+      metricRatio: document.getElementById("metricRatio"),
+      eqRdev: document.getElementById("eqRdev"),
+      eqCurrent: document.getElementById("eqCurrent"),
+      eqRatio: document.getElementById("eqRatio"),
+      curveCard: document.getElementById("curveCard"),
+      bottomRow: document.getElementById("bottomRow"),
+      curvePath: document.getElementById("curvePath"),
+      curveDot: document.getElementById("curveDot"),
+      dotDropX: document.getElementById("dotDropX"),
+      dotDropY: document.getElementById("dotDropY")
+    };
+
+    // ================= Physics Helpers =================
+    function getRcal() {
+      // Ideal calibrated resistance for printed dial scale (based on nominal Vb / Ig)
+      return state.Vb / (state.Ig_uA * 1e-6);
+    }
+
+    function getRdev() {
+      const rc = state.rcActive ? state.Rc : 0;
+      return state.Rg + rc + state.Rv + state.rInt;
+    }
+
+    function getEffectiveRx() {
+      if (state.mode === "open") return Infinity;
+      if (state.mode === "cal") return 0;
+      return state.Rx;
+    }
+
+    function computePhysics() {
+      const Rdev = getRdev();
+      const Rcal = getRcal();
+      const Rx = getEffectiveRx();
+      const Ig = state.Ig_uA * 1e-6;
+      const I_A = !isFinite(Rx) ? 0 : state.Vb / Math.max(1, Rdev + Rx);
+      const I_uA = I_A * 1e6;
+      const frac = I_uA / state.Ig_uA;
+      const I_short_uA = (state.Vb / Math.max(1, Rdev)) * 1e6;
+      return { Rdev, Rcal, Rx, I_uA, frac, I_short_uA };
+    }
+
+    // Logarithmic slider mapping for smooth Rx control (0 to 15 * Rcal)
+    function sliderToRx(val) {
+      if (val <= 0) return 0;
+      const Rcal = getRcal();
+      const t = val / 1000;
+      // Smooth curve giving fine resolution around 0..4R' and extending up to 20R'
+      const raw = Rcal * (Math.pow(21, t) - 1);
+      return Math.round(raw / 5) * 5;
+    }
+
+    function rxToSlider(rx) {
+      if (rx <= 0) return 0;
+      const Rcal = getRcal();
+      const t = Math.log(rx / Rcal + 1) / Math.log(21);
+      return Math.max(0, Math.min(1000, Math.round(t * 1000)));
+    }
+
+    function formatOhm(v) {
+      if (!isFinite(v)) return "∞ Ω";
+      if (v >= 10000) return Math.round(v).toLocaleString("en-US") + " Ω";
+      return (Math.round(v * 10) / 10).toLocaleString("en-US") + " Ω";
+    }
+
+    function formatShortOhm(v) {
+      if (!isFinite(v)) return "∞";
+      if (v === 0) return "0";
+      if (v >= 1000) {
+        const k = v / 1000;
+        return Number.isInteger(k) ? k + "k" : k.toFixed(2).replace(/\.?0+$/, "") + "k";
+      }
+      return Math.round(v).toString();
+    }
+
+    // ================= Render Dual-Scale Dial SVG =================
+    function polar(radius, angleDeg) {
+      const rad = (angleDeg * Math.PI) / 180;
+      return {
+        x: CX + radius * Math.sin(rad),
+        y: CY - radius * Math.cos(rad)
+      };
+    }
+
+    function arcPath(radius, a1, a2) {
+      const p1 = polar(radius, a1);
+      const p2 = polar(radius, a2);
+      const large = Math.abs(a2 - a1) > 180 ? 1 : 0;
+      return `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${radius} ${radius} 0 ${large} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+    }
+
+    function drawScale() {
+      const Rcal = getRcal();
+      let svg = "";
+
+      // Inner Uniform Current Arc (Blue)
+      const rI = 158;
+      svg += `<path d="${arcPath(rI, MIN_ANGLE, MAX_ANGLE)}" fill="none" stroke="#2563eb" stroke-width="2.6" stroke-linecap="round"/>`;
+
+      // Outer Non-Uniform Resistance Arc (Red)
+      const rR = 198;
+      svg += `<path d="${arcPath(rR, MIN_ANGLE, MAX_ANGLE)}" fill="none" stroke="#dc2626" stroke-width="2.8" stroke-linecap="round"/>`;
+
+      // Danger Zone Arc slightly past Ig
+      svg += `<path d="${arcPath(rI, MAX_ANGLE, MAX_ANGLE + 9)}" fill="none" stroke="#ef4444" stroke-width="4" stroke-linecap="round" opacity="0.7"/>`;
+
+      // Uniform Current Ticks (20 subdivisions)
+      for (let i = 0; i <= 20; i++) {
+        const f = i / 20;
+        const ang = MIN_ANGLE + f * (MAX_ANGLE - MIN_ANGLE);
+        const isMajor = i % 5 === 0;
+        const p1 = polar(rI, ang);
+        const p2 = polar(rI - (isMajor ? 12 : 6), ang);
+        svg += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="#2563eb" stroke-width="${isMajor ? 2.2 : 1.2}"/>`;
+        if (isMajor) {
+          const val = Math.round(f * state.Ig_uA);
+          const pl = polar(rI - 24, ang);
+          svg += `<text x="${pl.x.toFixed(1)}" y="${(pl.y + 4).toFixed(1)}" fill="#1d4ed8" font-size="11.5" font-weight="800" text-anchor="middle">${val}</text>`;
+        }
+      }
+
+      // Unit label for Current
+      const pIUnit = polar(rI - 42, 0);
+      svg += `<text x="${pIUnit.x}" y="${pIUnit.y}" fill="#2563eb" font-size="11" font-weight="800" text-anchor="middle">µA (تدريج منتظم)</text>`;
+
+      // Non-Uniform Resistance Ticks (Crowding toward infinity on left!)
+      const rxMultipliers = [
+        Infinity, 10, 6, 4, 3, 2.5, 2, 1.5, 1.25, 1, 0.75, 0.5, 0.333333, 0.25, 0.15, 0.1, 0.05, 0
+      ];
+      rxMultipliers.forEach((m) => {
+        const f = !isFinite(m) ? 0 : 1 / (1 + m);
+        const ang = MIN_ANGLE + f * (MAX_ANGLE - MIN_ANGLE);
+        const majorSet = [Infinity, 3, 2, 1, 0.5, 0.333333, 0];
+        const isMajor = majorSet.some((x) => (x === Infinity && m === Infinity) || Math.abs(x - m) < 0.001);
+        const p1 = polar(rR, ang);
+        const p2 = polar(rR + (isMajor ? 13 : 7), ang);
+        svg += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="#dc2626" stroke-width="${isMajor ? 2.4 : 1.3}"/>`;
+      });
+
+      // Clean Major Resistance Labels (No overlap!)
+      const majorLabels = [
+        { m: Infinity, sym: "∞", showVal: false },
+        { m: 3, sym: "3R'", showVal: true },
+        { m: 2, sym: "2R'", showVal: true },
+        { m: 1, sym: "R'", showVal: true },
+        { m: 0.5, sym: "½R'", showVal: true },
+        { m: 0.333333, sym: "⅓R'", showVal: true },
+        { m: 0, sym: "0 Ω", showVal: false }
+      ];
+
+      majorLabels.forEach((item) => {
+        const f = !isFinite(item.m) ? 0 : 1 / (1 + item.m);
+        const ang = MIN_ANGLE + f * (MAX_ANGLE - MIN_ANGLE);
+        const pSym = polar(rR + 27, ang);
+        svg += `<text x="${pSym.x.toFixed(1)}" y="${(pSym.y + 4).toFixed(1)}" fill="#b91c1c" font-size="${item.m === Infinity ? 16 : 12}" font-weight="900" text-anchor="middle">${item.sym}</text>`;
+        if (item.showVal) {
+          const pVal = polar(rR + 42, ang);
+          svg += `<text x="${pVal.x.toFixed(1)}" y="${(pVal.y + 3).toFixed(1)}" fill="#64748b" font-size="9.5" font-weight="700" text-anchor="middle">${formatShortOhm(item.m * Rcal)}</text>`;
+        }
+      });
+
+      // Optional Famous Exam Fractions Overlay between the two arcs
+      if (state.showFractions) {
+        const fracs = [
+          { f: 0.25, label: "¼Ig" },
+          { f: 1 / 3, label: "⅓Ig" },
+          { f: 0.5, label: "½Ig" },
+          { f: 2 / 3, label: "⅔Ig" },
+          { f: 0.75, label: "¾Ig" }
+        ];
+        fracs.forEach((fr) => {
+          const ang = MIN_ANGLE + fr.f * (MAX_ANGLE - MIN_ANGLE);
+          const p = polar((rI + rR) / 2, ang);
+          svg += `<text x="${p.x.toFixed(1)}" y="${(p.y + 3.5).toFixed(1)}" fill="#475569" font-size="10.2" font-weight="800" text-anchor="middle">${fr.label}</text>`;
+        });
+      }
+
+      els.scaleLayer.innerHTML = svg;
+    }
+
+    // ================= Draw I-Rx Curve =================
+    function updateCurve(phys) {
+      const Rcal = phys.Rcal;
+      const Rdev = phys.Rdev;
+      const Ig = state.Ig_uA;
+      // Plot Rx from 0 to 5 * Rcal across x = 46..376, y = 162 (I=0) .. 22 (I=Ig)
+      const x0 = 46, xMax = 376, y0 = 162, yTop = 22;
+      let d = "";
+      for (let i = 0; i <= 80; i++) {
+        const ratio = (i / 80) * 5; // Rx / Rcal
+        const rx = ratio * Rcal;
+        const I_uA = (state.Vb / Math.max(1, Rdev + rx)) * 1e6;
+        const f = Math.min(1.12, I_uA / Ig);
+        const x = x0 + (ratio / 5) * (xMax - x0);
+        const y = y0 - f * (y0 - yTop);
+        d += (i === 0 ? "M " : " L ") + `${x.toFixed(1)} ${y.toFixed(1)}`;
+      }
+      els.curvePath.setAttribute("d", d);
+
+      // Update live dot
+      if (!isFinite(phys.Rx)) {
+        els.curve
