@@ -6,18 +6,15 @@
   <meta name="theme-color" content="#0f172a" />
   <title>Physics Fuel — معمل الفيزياء التفاعلي 3D</title>
 
-  <!-- PWA Manifest (Silent & error-free when opened locally via file://) -->
+  <!-- PWA Manifest -->
   <link rel="manifest" href="manifest.json" />
 
-  <!-- Optional Cairo font (non-blocking; falls back cleanly to crisp system Arabic fonts offline) -->
+  <!-- Cairo Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
 
   <style>
-    /* =========================================================================
-       1. DESIGN TOKENS & THEME VARIABLES (DEEP NAVY DARK / WHITEBOARD LIGHT)
-       ========================================================================= */
     :root {
       --bg-page: #0b1120;
       --bg-surface: #111827;
@@ -52,9 +49,6 @@
       --topbar-bg: rgba(255, 255, 255, 0.96);
     }
 
-    /* =========================================================================
-       2. RESET & BASE LAYOUT (ZERO EXTERNAL JS / INSTANT LOAD)
-       ========================================================================= */
     * {
       box-sizing: border-box;
       margin: 0;
@@ -83,9 +77,6 @@
       padding: 0 16px;
     }
 
-    /* =========================================================================
-       3. HEADER & BRANDING
-       ========================================================================= */
     .app-header {
       position: sticky;
       top: 0;
@@ -175,9 +166,6 @@
       transform: scale(0.97);
     }
 
-    /* =========================================================================
-       4. FILTER PILLS & RESPONSIVE SIMULATION GRID
-       ========================================================================= */
     .main-content {
       padding: 24px 0 40px;
     }
@@ -353,9 +341,6 @@
       border-top: 1px solid var(--border);
     }
 
-    /* =========================================================================
-       5. FULL-SCREEN SIMULATION PLAYER OVERLAY
-       ========================================================================= */
     .player-overlay {
       position: fixed;
       inset: 0;
@@ -441,7 +426,6 @@
       text-overflow: ellipsis;
     }
 
-    /* Tiny floating pill in top-left corner when top bar is collapsed */
     .floating-menu-pill {
       position: fixed;
       top: 10px;
@@ -483,7 +467,6 @@
       background: #0b1120;
     }
 
-    /* Non-blocking toast message (replaces alert) */
     .toast {
       position: fixed;
       bottom: 18px;
@@ -506,7 +489,6 @@
       opacity: 1;
     }
 
-    /* Responsive adjustments for smaller screens */
     @media (max-width: 640px) {
       .tb-title {
         display: none;
@@ -525,13 +507,9 @@
 </head>
 <body>
 
-  <!-- ======================================================================= -->
-  <!-- HOME SCREEN HEADER                                                      -->
-  <!-- ======================================================================= -->
   <header class="app-header">
     <div class="container header-inner">
       <div class="brand">
-        <!-- Lightweight inline SVG Atom Logo -->
         <div class="brand-logo" aria-hidden="true">
           <svg width="28" height="28" viewBox="0 0 64 64" fill="none">
             <ellipse cx="32" cy="32" rx="24" ry="10" stroke="#ffffff" stroke-width="3" transform="rotate(30 32 32)" />
@@ -556,30 +534,21 @@
     </div>
   </header>
 
-  <!-- ======================================================================= -->
-  <!-- MAIN CONTENT: CHAPTER FILTERS & SIMULATION CARDS                        -->
-  <!-- ======================================================================= -->
   <main class="container main-content">
     <nav class="filter-bar" aria-label="تصفية حسب الفصل">
-      <button class="filter-pill active" type="button" data-filter="all">الكل (6)</button>
-      <button class="filter-pill" type="button" data-filter="ch2">الفصل الثاني (4)</button>
+      <button class="filter-pill active" type="button" data-filter="all">الكل (7)</button>
+      <button class="filter-pill" type="button" data-filter="ch2">الفصل الثاني (5)</button>
       <button class="filter-pill" type="button" data-filter="ch3">الفصل الثالث (2)</button>
     </nav>
 
-    <section id="sim-grid" class="sim-grid" aria-live="polite">
-      <!-- Cards are injected dynamically by lightweight JS -->
-    </section>
+    <section id="sim-grid" class="sim-grid" aria-live="polite"></section>
   </main>
 
   <footer class="app-footer">
     Physics Fuel — معمل الفيزياء التفاعلي 3D • م/ إبراهيم أبوزيد • نسخة خفيفة وسريعة
   </footer>
 
-  <!-- ======================================================================= -->
-  <!-- FULL-SCREEN SIMULATION PLAYER OVERLAY                                   -->
-  <!-- ======================================================================= -->
   <div id="player-overlay" class="player-overlay" role="dialog" aria-modal="true" aria-label="مشغّل المحاكاة">
-    <!-- Slim Top Bar (~46px) -->
     <div id="player-topbar" class="player-topbar">
       <div class="topbar-group">
         <button id="btn-back" class="tb-btn tb-btn-back" type="button">
@@ -602,25 +571,34 @@
       </div>
     </div>
 
-    <!-- Tiny Translucent Floating Pill (when top bar is collapsed) -->
     <button id="floating-menu-pill" class="floating-menu-pill" type="button" title="إظهار شريط التحكم">
       <span>☰</span>
       <span>القائمة</span>
     </button>
 
-    <!-- Dynamic Iframe Stage (Iframe is created on launch & destroyed on close) -->
     <div id="iframe-stage" class="iframe-stage"></div>
   </div>
 
-  <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <!-- ======================================================================= -->
-  <!-- ULTRA-LIGHTWEIGHT APPLICATION LOGIC                                     -->
-  <!-- ======================================================================= -->
   <script>
-    // 1. DIRECTLY LINKED SIMULATIONS REGISTRY (Exact sibling filenames)
     const SIMULATIONS = [
+      {
+        id: 'permanent_magnets',
+        title: 'معمل المغناطيس الدائم',
+        subtitle: 'القضيب وتقسيمه، القرص المصمت، وحدوة الفرس مع السحب المباشر',
+        chapter: 'الفصل الثاني',
+        chapterKey: 'ch2',
+        file: 'permanent_magnets_3d.html',
+        svg: `<svg viewBox="0 0 120 76" fill="none">
+          <rect x="20" y="28" width="40" height="20" rx="3" fill="#ef4444" fill-opacity="0.88"/>
+          <rect x="60" y="28" width="40" height="20" rx="3" fill="#3b82f6" fill-opacity="0.88"/>
+          <text x="40" y="42" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">N</text>
+          <text x="80" y="42" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">S</text>
+          <path d="M32 28 C32 8, 88 8, 88 28" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="3 2"/>
+          <path d="M32 48 C32 68, 88 68, 88 48" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="3 2"/>
+        </svg>`
+      },
       {
         id: 'galvanometer',
         title: 'الجلفانومتر ذو الملف المتحرك',
@@ -725,7 +703,6 @@
       }
     ];
 
-    // 2. DOM REFERENCES
     const simGrid = document.getElementById('sim-grid');
     const filterPills = document.querySelectorAll('.filter-pill');
     const themeToggleBtn = document.getElementById('theme-toggle');
@@ -744,7 +721,6 @@
     let activeIframe = null;
     let toastTimeout = null;
 
-    // 3. NON-BLOCKING TOAST HELPER
     function showToast(message) {
       toastEl.textContent = message;
       toastEl.classList.add('show');
@@ -752,7 +728,6 @@
       toastTimeout = setTimeout(() => toastEl.classList.remove('show'), 2400);
     }
 
-    // 4. THEME MANAGEMENT (PERSISTED IN LOCALSTORAGE)
     function applyTheme(isLight) {
       document.body.classList.toggle('light-mode', isLight);
       themeIcon.textContent = isLight ? '🌙' : '☀️';
@@ -761,7 +736,7 @@
       if (metaTheme) metaTheme.setAttribute('content', isLight ? '#f8fafc' : '#0f172a');
       try {
         localStorage.setItem('physics_fuel_theme', isLight ? 'light' : 'dark');
-      } catch (e) { /* Ignore storage restrictions on strict file:// */ }
+      } catch (e) {}
     }
 
     (function initTheme() {
@@ -775,7 +750,6 @@
       applyTheme(isLight);
     });
 
-    // 5. RENDER SIMULATION CARDS
     function renderCards() {
       const list = currentFilter === 'all'
         ? SIMULATIONS
@@ -810,7 +784,6 @@
       });
     }
 
-    // Filter Pills
     filterPills.forEach(pill => {
       pill.addEventListener('click', () => {
         currentFilter = pill.dataset.filter;
@@ -819,12 +792,10 @@
       });
     });
 
-    // Populate Quick Switcher Dropdown once
     playerSwitcher.innerHTML = SIMULATIONS.map(sim =>
       `<option value="${sim.id}">${sim.title}</option>`
     ).join('');
 
-    // 6. STRICT SINGLE-ACTIVE MEMORY MANAGEMENT FOR IFRAME PLAYER
     function unloadActiveIframe() {
       if (activeIframe) {
         try {
@@ -840,17 +811,14 @@
       const sim = SIMULATIONS.find(s => s.id === simId);
       if (!sim) return;
 
-      // Always destroy previous iframe first to release 100% of WebGL/GPU memory
       unloadActiveIframe();
 
       playerTitle.textContent = sim.title;
       playerSwitcher.value = sim.id;
 
-      // Ensure topbar is visible when opening a simulation
       playerTopbar.classList.remove('collapsed');
       floatingMenuPill.classList.remove('visible');
 
-      // Dynamically create fresh iframe pointing directly to sibling HTML file
       const iframe = document.createElement('iframe');
       iframe.src = sim.file;
       iframe.title = sim.title;
@@ -871,7 +839,6 @@
       }
     }
 
-    // Player Controls
     document.getElementById('btn-back').addEventListener('click', closePlayer);
 
     playerSwitcher.addEventListener('change', (e) => {
@@ -900,14 +867,12 @@
       }
     });
 
-    // Escape key closes player cleanly
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && playerOverlay.classList.contains('open')) {
         closePlayer();
       }
     });
 
-    // 7. SAFE CONDITIONAL PWA SERVICE WORKER REGISTRATION (Zero errors on file://)
     if (
       'serviceWorker' in navigator &&
       (window.location.protocol === 'https:' || window.location.hostname === 'localhost')
@@ -917,7 +882,6 @@
       });
     }
 
-    // Initial Render
     renderCards();
   </script>
 </body>
