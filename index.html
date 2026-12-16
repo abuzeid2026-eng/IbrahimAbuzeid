@@ -465,7 +465,7 @@
       flex: 1;
       width: 100%;
       height: 100%;
-      background: #ffffff;
+      background: #0b1120;
       overflow: hidden;
     }
 
@@ -474,7 +474,7 @@
       height: 100%;
       border: none;
       display: block;
-      background: #ffffff;
+      background: #0b1120;
     }
 
     .toast {
@@ -546,8 +546,8 @@
 
   <main class="container main-content">
     <nav class="filter-bar" aria-label="تصفية حسب الفصل">
-      <button class="filter-pill active" type="button" data-filter="all">الكل (8)</button>
-      <button class="filter-pill" type="button" data-filter="ch2">الفصل الثاني (6)</button>
+      <button class="filter-pill active" type="button" data-filter="all">الكل (9)</button>
+      <button class="filter-pill" type="button" data-filter="ch2">الفصل الثاني (7)</button>
       <button class="filter-pill" type="button" data-filter="ch3">الفصل الثالث (2)</button>
     </nav>
 
@@ -680,9 +680,30 @@
         </svg>`
       },
       {
+        id: 'voltmeter',
+        title: 'الفولتميتر ودقة القياس',
+        subtitle: 'مضاعف الجهد على التوالي، التوصيل على مقاومة R، وتأثير مقاومة الفولتميتر على الدقة',
+        chapter: 'الفصل الثاني',
+        chapterKey: 'ch2',
+        file: 'voltmeter_3d.html',
+        isNew: true,
+        svg: `<svg viewBox="0 0 120 76" fill="none">
+          <path d="M12 56 H42 M78 56 H108" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
+          <rect x="42" y="48" width="36" height="16" rx="4" fill="#f59e0b" fill-opacity="0.22" stroke="#f59e0b" stroke-width="2"/>
+          <text x="60" y="59.5" text-anchor="middle" fill="#f59e0b" font-size="10.5" font-weight="bold">R</text>
+          <path d="M26 56 V24 H34 M56 24 H64 M94 24 H94 V56" stroke="#06b6d4" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="45" cy="24" r="11" fill="#0f172a" stroke="#06b6d4" stroke-width="2.2"/>
+          <text x="45" y="28" text-anchor="middle" fill="#22d3ee" font-size="11" font-weight="bold">G</text>
+          <rect x="64" y="17" width="30" height="14" rx="4" fill="#06b6d4" fill-opacity="0.22" stroke="#06b6d4" stroke-width="2"/>
+          <text x="79" y="27" text-anchor="middle" fill="#22d3ee" font-size="9" font-weight="bold">Rm</text>
+          <circle cx="26" cy="56" r="2.8" fill="#fde047"/>
+          <circle cx="94" cy="56" r="2.8" fill="#fde047"/>
+        </svg>`
+      },
+      {
         id: 'ohmmeter',
         title: 'الأوميتر والمعايرة',
-        subtitle: 'ضبط الصفر بالريوستات، الحماية بالمقاومة العيارية، والتدريج العكسي غير المنتظم',
+        subtitle: 'حماية الملف بالمقاومة العيارية Rc، ضبط الصفر بالريوستات Rv، والتدريج العكسي غير المنتظم',
         chapter: 'الفصل الثاني',
         chapterKey: 'ch2',
         file: 'ohmmeter_lab.html',
