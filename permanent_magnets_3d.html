@@ -3,926 +3,1324 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>Physics Fuel — معمل الفيزياء التفاعلي 3D</title>
+  <title>معمل المغناطيس الدائم 3D — Physics Fuel | م/ إبراهيم أبوزيد</title>
 
-  <!-- PWA Manifest (Silent & error-free when opened locally via file://) -->
-  <link rel="manifest" href="manifest.json" />
-
-  <!-- Optional Cairo font (non-blocking; falls back cleanly to crisp system Arabic fonts offline) -->
+  <!-- Google Fonts: Cairo -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
 
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { cairo: ['Cairo', 'Tajawal', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
   <style>
-    /* =========================================================================
-       1. DESIGN TOKENS & THEME VARIABLES (DEEP NAVY DARK / WHITEBOARD LIGHT)
-       ========================================================================= */
-    :root {
-      --bg-page: #0b1120;
-      --bg-surface: #111827;
-      --bg-card: #162033;
-      --bg-card-hover: #1c2942;
-      --bg-pill: #1e293b;
-      --border: rgba(148, 163, 184, 0.16);
-      --border-hover: rgba(34, 211, 238, 0.45);
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --accent-cyan: #06b6d4;
-      --accent-cyan-glow: rgba(6, 182, 212, 0.22);
-      --accent-amber: #f59e0b;
-      --shadow-card: 0 8px 24px -8px rgba(0, 0, 0, 0.45);
-      --topbar-bg: rgba(11, 17, 32, 0.94);
-    }
-
-    body.light-mode {
-      --bg-page: #f8fafc;
-      --bg-surface: #ffffff;
-      --bg-card: #ffffff;
-      --bg-card-hover: #f1f5f9;
-      --bg-pill: #e2e8f0;
-      --border: rgba(15, 23, 42, 0.12);
-      --border-hover: rgba(2, 132, 199, 0.5);
-      --text-main: #0f172a;
-      --text-muted: #475569;
-      --accent-cyan: #0284c7;
-      --accent-cyan-glow: rgba(2, 132, 199, 0.14);
-      --accent-amber: #d97706;
-      --shadow-card: 0 6px 20px -6px rgba(15, 23, 42, 0.1);
-      --topbar-bg: rgba(255, 255, 255, 0.96);
-    }
-
-    /* =========================================================================
-       2. RESET & BASE LAYOUT (ZERO EXTERNAL JS / INSTANT LOAD)
-       ========================================================================= */
-    * {
-      box-sizing: border-box;
+    * { box-sizing: border-box; }
+    html, body {
       margin: 0;
       padding: 0;
-    }
-
-    html, body {
-      min-height: 100%;
-      font-family: 'Cairo', 'Segoe UI', Tahoma, system-ui, -apple-system, sans-serif;
-      background-color: var(--bg-page);
-      color: var(--text-main);
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-      transition: background-color 0.2s ease, color 0.2s ease;
-    }
-
-    button, select, a {
-      font-family: inherit;
-      color: inherit;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 0 16px;
-    }
-
-    /* =========================================================================
-       3. HEADER & BRANDING
-       ========================================================================= */
-    .app-header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background-color: var(--bg-surface);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .header-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px 0;
-      flex-wrap: wrap;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .brand-logo {
-      width: 46px;
-      height: 46px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #06b6d4 0%, #2563eb 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      box-shadow: 0 6px 16px var(--accent-cyan-glow);
-    }
-
-    .brand-title-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .brand-badge {
-      font-size: 0.72rem;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      padding: 2px 9px;
-      border-radius: 999px;
-      background: var(--accent-cyan-glow);
-      color: var(--accent-cyan);
-      border: 1px solid var(--border-hover);
-      direction: ltr;
-    }
-
-    .brand h1 {
-      font-size: 1.18rem;
-      font-weight: 800;
-      line-height: 1.25;
-    }
-
-    .brand-sub {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      font-weight: 600;
-      margin-top: 2px;
-    }
-
-    .theme-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 9px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--bg-pill);
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: border-color 0.18s ease, transform 0.12s ease;
-    }
-
-    .theme-btn:hover {
-      border-color: var(--border-hover);
-    }
-
-    .theme-btn:active {
-      transform: scale(0.97);
-    }
-
-    /* =========================================================================
-       4. FILTER PILLS & RESPONSIVE SIMULATION GRID
-       ========================================================================= */
-    .main-content {
-      padding: 24px 0 40px;
-    }
-
-    .filter-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 22px;
-      flex-wrap: wrap;
-    }
-
-    .filter-pill {
-      padding: 8px 16px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      color: var(--text-muted);
-      font-size: 0.88rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-    }
-
-    .filter-pill:hover {
-      border-color: var(--border-hover);
-      color: var(--text-main);
-    }
-
-    .filter-pill.active {
-      background: var(--accent-cyan);
-      color: #ffffff;
-      border-color: var(--accent-cyan);
-      box-shadow: 0 4px 12px var(--accent-cyan-glow);
-    }
-
-    .sim-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-      gap: 18px;
-    }
-
-    .sim-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 14px;
-      box-shadow: var(--shadow-card);
-      transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
-    }
-
-    .sim-card:hover {
-      transform: translateY(-3px);
-      border-color: var(--border-hover);
-      background: var(--bg-card-hover);
-    }
-
-    .card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .chapter-tag {
-      font-size: 0.74rem;
-      font-weight: 700;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: var(--bg-pill);
-      color: var(--accent-amber);
-      border: 1px solid var(--border);
-    }
-
-    .card-icon-wrap {
-      width: 100%;
-      height: 92px;
-      border-radius: 14px;
-      background: rgba(15, 23, 42, 0.35);
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 10px;
-    }
-
-    body.light-mode .card-icon-wrap {
-      background: #f1f5f9;
-    }
-
-    .card-icon-wrap svg {
       width: 100%;
       height: 100%;
-      max-width: 140px;
+      overflow: hidden;
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+      user-select: none;
     }
-
-    .card-title {
-      font-size: 1.05rem;
-      font-weight: 800;
-      margin-bottom: 4px;
-    }
-
-    .card-desc {
-      font-size: 0.84rem;
-      color: var(--text-muted);
-      line-height: 1.55;
-    }
-
-    .card-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
-
-    .btn-launch {
-      flex: 1;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 10px 14px;
-      border-radius: 12px;
-      border: none;
-      background: linear-gradient(135deg, #06b6d4, #2563eb);
-      color: #ffffff;
-      font-size: 0.9rem;
-      font-weight: 800;
-      cursor: pointer;
-      transition: filter 0.15s ease, transform 0.12s ease;
-    }
-
-    .btn-launch:hover {
-      filter: brightness(1.08);
-    }
-
-    .btn-launch:active {
-      transform: scale(0.98);
-    }
-
-    .btn-external {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--bg-pill);
-      color: var(--text-muted);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      text-decoration: none;
-      font-size: 1rem;
-      font-weight: 700;
-      flex-shrink: 0;
-      transition: border-color 0.15s ease, color 0.15s ease;
-    }
-
-    .btn-external:hover {
-      border-color: var(--border-hover);
-      color: var(--text-main);
-    }
-
-    .app-footer {
-      text-align: center;
-      padding: 18px 16px 28px;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      border-top: 1px solid var(--border);
-    }
-
-    /* =========================================================================
-       5. FULL-SCREEN SIMULATION PLAYER OVERLAY
-       ========================================================================= */
-    .player-overlay {
+    #canvas-container {
       position: fixed;
       inset: 0;
-      z-index: 100;
-      display: none;
-      flex-direction: column;
-      background: #0b1120;
-    }
-
-    .player-overlay.open {
-      display: flex;
-    }
-
-    .player-topbar {
-      height: 46px;
-      min-height: 46px;
-      padding: 0 12px;
-      background: var(--topbar-bg);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      z-index: 110;
-    }
-
-    .player-topbar.collapsed {
-      display: none;
-    }
-
-    .topbar-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    .tb-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 32px;
-      padding: 0 11px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--bg-pill);
-      color: var(--text-main);
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: border-color 0.15s ease;
-    }
-
-    .tb-btn:hover {
-      border-color: var(--border-hover);
-    }
-
-    .tb-btn-back {
-      background: var(--accent-cyan);
-      color: #ffffff;
-      border-color: var(--accent-cyan);
-    }
-
-    .tb-select {
-      height: 32px;
-      padding: 0 10px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--bg-pill);
-      color: var(--text-main);
-      font-size: 0.8rem;
-      font-weight: 700;
-      max-width: 210px;
-      cursor: pointer;
-    }
-
-    .tb-title {
-      font-size: 0.85rem;
-      font-weight: 800;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .floating-menu-pill {
-      position: fixed;
-      top: 10px;
-      left: 10px;
-      z-index: 120;
-      display: none;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      background: rgba(15, 23, 42, 0.72);
-      color: #f8fafc;
-      font-size: 0.78rem;
-      font-weight: 800;
-      cursor: pointer;
-      backdrop-filter: blur(6px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-    }
-
-    .floating-menu-pill.visible {
-      display: inline-flex;
-    }
-
-    .iframe-stage {
-      position: relative;
-      flex: 1;
       width: 100%;
       height: 100%;
-      background: #0b1120;
-      overflow: hidden;
+      z-index: 1;
+      touch-action: none;
     }
-
-    .iframe-stage iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
-      display: block;
-      background: #0b1120;
+    canvas { display: block; width: 100%; height: 100%; }
+    .panel-scroll::-webkit-scrollbar { width: 5px; }
+    .panel-scroll::-webkit-scrollbar-track { background: transparent; }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
     }
-
-    .toast {
-      position: fixed;
-      bottom: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 150;
-      padding: 8px 16px;
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 7px;
       border-radius: 999px;
-      background: #0f172a;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+    .ltr-num {
+      direction: ltr;
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .theme-dark .ui-panel {
+      background: rgba(15, 23, 42, 0.90);
       color: #f8fafc;
-      border: 1px solid var(--border-hover);
-      font-size: 0.82rem;
-      font-weight: 700;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s ease;
+      border-color: rgba(148, 163, 184, 0.22);
+    }
+    .theme-dark .ui-card {
+      background: rgba(30, 41, 59, 0.72);
+      border-color: rgba(148, 163, 184, 0.18);
+    }
+    .theme-dark .ui-btn {
+      background: rgba(51, 65, 85, 0.85);
+      color: #f1f5f9;
+    }
+    .theme-dark .ui-btn:hover { background: rgba(71, 85, 105, 0.95); }
+    .theme-dark .ui-float {
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc;
+      border-color: rgba(148, 163, 184, 0.28);
     }
 
-    .toast.show {
-      opacity: 1;
+    .theme-light .ui-panel {
+      background: rgba(255, 255, 255, 0.94);
+      color: #0f172a;
+      border-color: rgba(15, 23, 42, 0.14);
     }
-
-    @media (max-width: 640px) {
-      .tb-title {
-        display: none;
-      }
-      .tb-hide-sm {
-        display: none;
-      }
-      .tb-select {
-        max-width: 155px;
-      }
-      .brand h1 {
-        font-size: 1.05rem;
-      }
+    .theme-light .ui-card {
+      background: rgba(241, 245, 249, 0.92);
+      border-color: rgba(15, 23, 42, 0.10);
+    }
+    .theme-light .ui-btn {
+      background: rgba(226, 232, 240, 0.92);
+      color: #0f172a;
+    }
+    .theme-light .ui-btn:hover { background: #cbd5e1; }
+    .theme-light .ui-float {
+      background: rgba(255, 255, 255, 0.93);
+      color: #0f172a;
+      border-color: rgba(15, 23, 42, 0.16);
     }
   </style>
 </head>
-<body>
+<body class="theme-dark bg-slate-950 text-slate-100">
 
-  <!-- ======================================================================= -->
-  <!-- HOME SCREEN HEADER                                                      -->
-  <!-- ======================================================================= -->
-  <header class="app-header">
-    <div class="container header-inner">
-      <div class="brand">
-        <div class="brand-logo" aria-hidden="true">
-          <svg width="28" height="28" viewBox="0 0 64 64" fill="none">
-            <ellipse cx="32" cy="32" rx="24" ry="10" stroke="#ffffff" stroke-width="3" transform="rotate(30 32 32)" />
-            <ellipse cx="32" cy="32" rx="24" ry="10" stroke="#fde047" stroke-width="3" transform="rotate(-30 32 32)" />
-            <ellipse cx="32" cy="32" rx="24" ry="10" stroke="#6ee7b7" stroke-width="3" transform="rotate(90 32 32)" />
-            <circle cx="32" cy="32" r="5" fill="#ffffff" />
-          </svg>
-        </div>
-        <div>
-          <div class="brand-title-row">
-            <h1>معمل الفيزياء التفاعلي 3D</h1>
-            <span class="brand-badge">Physics Fuel</span>
-          </div>
-          <div class="brand-sub">م/ إبراهيم أبوزيد • فيزياء الثانوية العامة</div>
-        </div>
-      </div>
+  <div id="canvas-container"></div>
 
-      <button id="theme-toggle" class="theme-btn" type="button" aria-label="تبديل المظهر">
-        <span id="theme-icon">☀️</span>
-        <span id="theme-text">وضع السبورة البيضاء</span>
-      </button>
-    </div>
-  </header>
-
-  <!-- ======================================================================= -->
-  <!-- MAIN CONTENT: CHAPTER FILTERS & SIMULATION CARDS                        -->
-  <!-- ======================================================================= -->
-  <main class="container main-content">
-    <nav class="filter-bar" aria-label="تصفية حسب الفصل">
-      <button class="filter-pill active" type="button" data-filter="all">الكل (7)</button>
-      <button class="filter-pill" type="button" data-filter="ch2">الفصل الثاني (5)</button>
-      <button class="filter-pill" type="button" data-filter="ch3">الفصل الثالث (2)</button>
-    </nav>
-
-    <section id="sim-grid" class="sim-grid" aria-live="polite">
-      <!-- Cards are injected dynamically by lightweight JS -->
-    </section>
-  </main>
-
-  <footer class="app-footer">
-    Physics Fuel — معمل الفيزياء التفاعلي 3D • م/ إبراهيم أبوزيد • نسخة خفيفة وسريعة
-  </footer>
-
-  <!-- ======================================================================= -->
-  <!-- FULL-SCREEN SIMULATION PLAYER OVERLAY                                   -->
-  <!-- ======================================================================= -->
-  <div id="player-overlay" class="player-overlay" role="dialog" aria-modal="true" aria-label="مشغّل المحاكاة">
-    <div id="player-topbar" class="player-topbar">
-      <div class="topbar-group">
-        <button id="btn-back" class="tb-btn tb-btn-back" type="button">
-          <span>←</span>
-          <span>القائمة الرئيسية</span>
-        </button>
-        <span id="player-title" class="tb-title"></span>
-        <select id="player-switcher" class="tb-select" aria-label="التبديل إلى محاكاة أخرى"></select>
-      </div>
-
-      <div class="topbar-group">
-        <button id="btn-fullscreen" class="tb-btn" type="button" title="ملء الشاشة">
-          <span>⛶</span>
-          <span class="tb-hide-sm">ملء الشاشة</span>
-        </button>
-        <button id="btn-collapse-bar" class="tb-btn" type="button" title="إخفاء الشريط">
-          <span>▲</span>
-          <span class="tb-hide-sm">إخفاء الشريط</span>
-        </button>
-      </div>
-    </div>
-
-    <button id="floating-menu-pill" class="floating-menu-pill" type="button" title="إظهار شريط التحكم">
-      <span>☰</span>
-      <span>القائمة</span>
-    </button>
-
-    <div id="iframe-stage" class="iframe-stage"></div>
+  <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full text-sm font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-300 bg-emerald-600 text-white">
+    تم حفظ اللقطة بنجاح!
   </div>
 
-  <!-- Toast Notification -->
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <!-- Top-Center Experiment Tab Switcher -->
+  <div class="fixed top-3 left-1/2 -translate-x-1/2 z-30 ui-float p-1 rounded-2xl border shadow-xl backdrop-blur-xl flex items-center gap-1 max-w-[94vw]">
+    <button data-tab="bar" class="exp-tab px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-blue-600 text-white shadow">
+      1. القضيب المغناطيسي
+    </button>
+    <button data-tab="disk" class="exp-tab px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition opacity-80 hover:opacity-100">
+      2. القرص المصمت
+    </button>
+    <button data-tab="horseshoe" class="exp-tab px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition opacity-80 hover:opacity-100">
+      3. حدوة الفرس
+    </button>
+  </div>
 
-  <!-- ======================================================================= -->
-  <!-- ULTRA-LIGHTWEIGHT APPLICATION LOGIC                                     -->
-  <!-- ======================================================================= -->
+  <!-- Top-Left Floating Action Toolbar -->
+  <div class="fixed top-16 sm:top-3 left-3 z-30 flex flex-wrap items-center gap-1.5">
+    <button id="btn-toggle-panel" class="ui-float px-3 py-2 rounded-xl font-bold text-xs shadow-lg backdrop-blur-md border transition flex items-center gap-1.5">
+      <span>☰</span>
+      <span id="toggle-panel-text" class="hidden sm:inline">إخفاء اللوحة</span>
+    </button>
+    <button id="btn-theme" class="ui-float px-3 py-2 rounded-xl font-bold text-xs shadow-lg backdrop-blur-md border transition" title="تبديل خلفية المذكرة البيضاء">
+      ☀️ وضع المذكرة
+    </button>
+    <button id="btn-screenshot" class="px-3 py-2 rounded-xl font-bold text-xs shadow-lg backdrop-blur-md bg-emerald-600 text-white hover:bg-emerald-500 transition flex items-center gap-1">
+      <span>📸</span>
+      <span class="hidden md:inline">حفظ PNG</span>
+    </button>
+  </div>
+
+  <!-- Bottom-Left Floating Camera Presets & Direct-Touch Hint -->
+  <div class="fixed bottom-3 left-3 z-20 flex flex-col gap-1.5 max-w-[calc(100vw-24px)]">
+    <div id="touch-hint" class="ui-float px-3 py-1 rounded-xl border text-[11px] font-bold opacity-95 backdrop-blur-md inline-flex items-center gap-1.5 w-fit">
+      <span>🖐️</span>
+      <span>اسحب المغناطيس أو البوصلة بيدك مباشرة فوق الورق المقوى</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5">
+      <button data-cam="iso" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md bg-blue-600 text-white transition">منظور 3D</button>
+      <button data-cam="top" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md transition">منظور علوي (Top)</button>
+      <button data-cam="side" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md transition">منظور جانبي</button>
+      <button data-cam="reset" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md transition">↺ إعادة ضبط</button>
+    </div>
+  </div>
+
+  <!-- Collapsible Right Control Panel (RTL) -->
+  <aside id="control-panel"
+    class="ui-panel fixed top-0 right-0 h-full w-80 sm:w-[345px] max-w-[92vw] z-20 transition-transform duration-300 ease-in-out flex flex-col backdrop-blur-xl border-l shadow-2xl">
+
+    <div class="p-3.5 border-b border-slate-500/20 flex items-center justify-between">
+      <div>
+        <h1 class="text-base font-extrabold leading-tight">معمل المغناطيس الدائم 3D</h1>
+        <p class="text-[11px] opacity-75">Physics Fuel • م/ إبراهيم أبوزيد</p>
+      </div>
+      <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-blue-600/20 text-blue-400 border border-blue-500/30">الفصل 2</span>
+    </div>
+
+    <div class="flex-1 overflow-y-auto panel-scroll p-3.5 space-y-3">
+
+      <!-- 1. Iron Filings & Tap Cardboard Controls -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-extrabold opacity-85">برادة الحديد والورق المقوى</h2>
+          <span id="align-badge" class="ltr-num px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600/25 text-emerald-400 border border-emerald-500/40">محاذاة: 100%</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-tap" class="py-2 px-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow transition active:scale-95">
+            🔨 طرق الورقة
+          </button>
+          <button id="btn-scatter" class="ui-btn py-2 px-2 rounded-xl text-xs font-extrabold transition active:scale-95">
+            ✨ بعثرة البرادة
+          </button>
+        </div>
+
+        <label class="flex items-center justify-between cursor-pointer text-xs font-bold pt-1">
+          <span>محاذاة تلقائية فورية أثناء سحب المغناطيس</span>
+          <input id="chk-auto-align" type="checkbox" checked class="w-4 h-4 accent-blue-500" />
+        </label>
+      </section>
+
+      <!-- 2. Branded Teslameter & Physics Concept Card -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold opacity-85">قراءة جهاز التسلا ميتر</span>
+          <span id="rule-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-600/25 text-sky-300 border border-sky-500/40">مسارات مغلقة N→S</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-center">
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[10px] opacity-75">كثافة الفيض عند البوصلة</div>
+            <div id="val-b-main" class="text-sm font-extrabold text-emerald-400 ltr-num">14.2 mT</div>
+          </div>
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[10px] opacity-75">اتجاه إبرة البوصلة</div>
+            <div id="val-comp-dir" class="text-xs font-extrabold text-amber-400 mt-0.5">مع خطوط الفيض</div>
+          </div>
+        </div>
+
+        <p id="takeaway-text" class="text-[11px] leading-relaxed opacity-85 pt-1 border-t border-slate-500/20">
+          خطوط الفيض المغناطيسي مسارات مغلقة تخرج من القطب الشمالي (N) إلى الجنوبي (S) خارج المغناطيس، وتكمل من (S) إلى (N) داخله.
+        </p>
+      </section>
+
+      <!-- 3. Experimenter Direct Tools & Magnet Parameters -->
+      <section class="ui-card p-3 rounded-2xl border space-y-3">
+        <h2 class="text-xs font-extrabold opacity-85">أدوات المُجرِّب والتحكم في المغناطيس</h2>
+
+        <div id="ctrl-bar" class="space-y-2">
+          <div class="text-xs font-bold opacity-85">تجربة تقسيم المغناطيس (لا يوجد قطب مفرد):</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button data-split="1" class="split-btn py-1.5 px-1 rounded-xl text-[11px] font-extrabold bg-blue-600 text-white shadow transition">
+              🧲 كامل (1)
+            </button>
+            <button data-split="2" class="split-btn ui-btn py-1.5 px-1 rounded-xl text-[11px] font-extrabold transition">
+              ✂️ نصفين (2)
+            </button>
+            <button data-split="4" class="split-btn ui-btn py-1.5 px-1 rounded-xl text-[11px] font-extrabold transition">
+              ✂️ أرباع (4)
+            </button>
+          </div>
+          <p class="text-[10px] opacity-75 leading-relaxed">
+            💡 بعد التقسيم، يمكنك <strong>سحب كل قطعة مغناطيس بيدك</strong> على الطاولة لملاحظة تكون أقطاب (N / S) جديدة فوراً!
+          </p>
+        </div>
+
+        <div id="ctrl-disk" class="hidden space-y-2">
+          <div class="text-xs font-bold opacity-85">مقارنة القرص المصمت بالملف الدائري:</div>
+          <p class="text-[11px] opacity-80 leading-relaxed">
+            مجال القرص المغناطيسي المصمت يطابق تماماً مجال <strong>الملف الدائري</strong>؛ أحد وجهيه قطب شمالي (N) والوجه المقابل جنوبي (S).
+          </p>
+        </div>
+
+        <div id="ctrl-horseshoe" class="hidden space-y-1.5">
+          <div class="flex justify-between text-xs font-bold">
+            <span>اتساع الفجوة بين القطبين</span>
+            <span id="val-gap" class="ltr-num text-purple-400">2.4 cm</span>
+          </div>
+          <input id="sl-gap" type="range" min="1.6" max="3.4" step="0.2" value="2.4" class="w-full bg-purple-500/40" />
+          <p class="text-[10px] opacity-75 leading-relaxed">
+            💡 حرّك البوصلة بيدك <strong>داخل الفجوة</strong> بين القطبين لملاحظة انتظام وتوازي خطوط الفيض (المجال المنتظم).
+          </p>
+        </div>
+
+        <div class="space-y-2 pt-2 border-t border-slate-500/20">
+          <div class="space-y-1">
+            <div class="flex justify-between items-center text-xs font-bold">
+              <span>شدة المغنطة (قوة المغناطيس)</span>
+              <span id="val-strength" class="ltr-num px-2 py-0.5 rounded bg-rose-600 text-white font-extrabold">100%</span>
+            </div>
+            <input id="sl-strength" type="range" min="0" max="150" step="10" value="100" class="w-full bg-rose-500/40" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-flip" class="ui-btn py-1.5 px-2 rounded-xl text-xs font-extrabold transition">
+              ⇄ عكس الأقطاب
+            </button>
+            <button id="btn-center-mag" class="ui-btn py-1.5 px-2 rounded-xl text-xs font-extrabold transition">
+              🎯 إعادة للمركز
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Visual Layers Toggles -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2">
+        <h2 class="text-xs font-extrabold opacity-85">طبقات العرض التوضيحية</h2>
+
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+          <span>شفافية المغناطيس (رؤية الفيض بالداخل S→N)</span>
+          <input id="chk-xray" type="checkbox" class="w-4 h-4 accent-cyan-400" />
+        </label>
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+          <span>خطوط الفيض 3D المغلقة والأسهم</span>
+          <input id="chk-flux3d" type="checkbox" checked class="w-4 h-4 accent-sky-500" />
+        </label>
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+          <span>برادة الحديد (3,200 حبيبة)</span>
+          <input id="chk-filings" type="checkbox" checked class="w-4 h-4 accent-amber-500" />
+        </label>
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+          <span>البوصلة المغناطيسية التفاعلية</span>
+          <input id="chk-compass" type="checkbox" checked class="w-4 h-4 accent-emerald-500" />
+        </label>
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+          <span>مجموعة بوصلات حول المجال (8)</span>
+          <input id="chk-comp-array" type="checkbox" class="w-4 h-4 accent-purple-500" />
+        </label>
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+          <span>علامات الأقطاب (<span class="ltr-num">N / S</span>)</span>
+          <input id="chk-poles" type="checkbox" checked class="w-4 h-4 accent-blue-500" />
+        </label>
+      </section>
+
+    </div>
+  </aside>
+
   <script>
-    // 1. DIRECTLY LINKED SIMULATIONS REGISTRY (Exact sibling filenames)
-    const SIMULATIONS = [
-      {
-        id: 'permanent_magnets',
-        title: 'معمل المغناطيس الدائم',
-        subtitle: 'القضيب وتقسيمه، القرص المصمت، وحدوة الفرس مع السحب المباشر',
-        chapter: 'الفصل الثاني',
-        chapterKey: 'ch2',
-        file: 'permanent_magnets_3d.html',
-        svg: `<svg viewBox="0 0 120 76" fill="none">
-          <rect x="20" y="28" width="40" height="20" rx="3" fill="#ef4444" fill-opacity="0.88"/>
-          <rect x="60" y="28" width="40" height="20" rx="3" fill="#3b82f6" fill-opacity="0.88"/>
-          <text x="40" y="42" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">N</text>
-          <text x="80" y="42" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">S</text>
-          <path d="M32 28 C32 8, 88 8, 88 28" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="3 2"/>
-          <path d="M32 48 C32 68, 88 68, 88 48" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="3 2"/>
-        </svg>`
-      },
-      {
-        id: 'galvanometer',
-        title: 'الجلفانومتر ذو الملف المتحرك',
-        subtitle: 'الأقطاب المقعرة، المجال القطري، واتزان عزم اللي',
-        chapter: 'الفصل الثاني',
-        chapterKey: 'ch2',
-        file: 'galvanometer_3d.html',
-        svg: `<svg viewBox="0 0 120 76" fill="none">
-          <path d="M22 24 H36 A16 16 0 0 1 36 56 H22 Z" fill="#ef4444" fill-opacity="0.85"/>
-          <path d="M98 24 H84 A16 16 0 0 0 84 56 H98 Z" fill="#3b82f6" fill-opacity="0.85"/>
-          <circle cx="60" cy="40" r="11" fill="#64748b" stroke="#cbd5e1" stroke-width="1.6"/>
-          <rect x="46" y="27" width="28" height="26" rx="4" stroke="#f59e0b" stroke-width="2.2"/>
-          <path d="M36 16 A32 32 0 0 1 84 16" stroke="#94a3b8" stroke-width="2"/>
-          <line x1="60" y1="54" x2="72" y2="14" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round"/>
-          <circle cx="60" cy="40" r="2.5" fill="#f8fafc"/>
-        </svg>`
-      },
-      {
-        id: 'ammeter',
-        title: 'الأميتر ومجزئ التيار',
-        subtitle: 'توصيل مجزئ التيار على التوازي وحماية الملف والحساسية',
-        chapter: 'الفصل الثاني',
-        chapterKey: 'ch2',
-        file: 'ammeter_3d.html',
-        svg: `<svg viewBox="0 0 120 76" fill="none">
-          <circle cx="60" cy="27" r="15" fill="#0f172a" stroke="#10b981" stroke-width="2.4"/>
-          <text x="60" y="32" text-anchor="middle" fill="#10b981" font-size="14" font-weight="bold">G</text>
-          <path d="M14 44 H32 V27 H45 M75 27 H88 V44 H106" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
-          <path d="M32 44 V60 H44 M76 60 H88 V44" stroke="#10b981" stroke-width="2.4" stroke-linecap="round"/>
-          <rect x="44" y="53" width="32" height="14" rx="4" fill="#10b981" fill-opacity="0.22" stroke="#10b981" stroke-width="2"/>
-          <text x="60" y="63" text-anchor="middle" fill="#10b981" font-size="9.5" font-weight="bold">Rs</text>
-        </svg>`
-      },
-      {
-        id: 'magnetic_force',
-        title: 'القوة المغناطيسية',
-        subtitle: 'قاعدة فليمنج لليد اليسرى والقوة المتبادلة بين سلكين',
-        chapter: 'الفصل الثاني',
-        chapterKey: 'ch2',
-        file: 'magnetic_force_3d.html',
-        svg: `<svg viewBox="0 0 120 76" fill="none">
-          <line x1="36" y1="10" x2="36" y2="66" stroke="#f97316" stroke-width="4" stroke-linecap="round"/>
-          <line x1="84" y1="10" x2="84" y2="66" stroke="#f97316" stroke-width="4" stroke-linecap="round"/>
-          <ellipse cx="36" cy="38" rx="16" ry="6" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 2"/>
-          <ellipse cx="84" cy="38" rx="16" ry="6" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 2"/>
-          <line x1="42" y1="38" x2="55" y2="38" stroke="#10b981" stroke-width="2.6"/>
-          <polygon points="58,38 52,34 52,42" fill="#10b981"/>
-          <line x1="78" y1="38" x2="65" y2="38" stroke="#10b981" stroke-width="2.6"/>
-          <polygon points="62,38 68,34 68,42" fill="#10b981"/>
-        </svg>`
-      },
-      {
-        id: 'magnetic_fields',
-        title: 'معمل المجالات وبرادة الحديد',
-        subtitle: 'السلك المستقيم، الملف الدائري، والملف اللولبي مع البوصلة',
-        chapter: 'الفصل الثاني',
-        chapterKey: 'ch2',
-        file: 'magnetic_fields_lab_3d.html',
-        svg: `<svg viewBox="0 0 120 76" fill="none">
-          <rect x="14" y="40" width="92" height="24" rx="5" fill="#d97706" fill-opacity="0.16" stroke="#f59e0b" stroke-width="1.6"/>
-          <ellipse cx="60" cy="52" rx="34" ry="8" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="3 3"/>
-          <ellipse cx="60" cy="52" rx="22" ry="5.2" stroke="#f59e0b" stroke-width="1.7"/>
-          <ellipse cx="60" cy="52" rx="11" ry="2.8" stroke="#fde68a" stroke-width="2"/>
-          <line x1="60" y1="8" x2="60" y2="66" stroke="#ea580c" stroke-width="4" stroke-linecap="round"/>
-          <polygon points="60,8 55,17 65,17" fill="#ef4444"/>
-          <circle cx="90" cy="24" r="9" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>
-          <polygon points="90,17 93,24 87,24" fill="#ef4444"/>
-          <polygon points="90,31 93,24 87,24" fill="#cbd5e1"/>
-        </svg>`
-      },
-      {
-        id: 'dynamo',
-        title: 'الدينامو (المولد الكهربي)',
-        subtitle: 'التيار المتردد، الأسطوانة المشقوقة، ومنحنى EMF اللحظي',
-        chapter: 'الفصل الثالث',
-        chapterKey: 'ch3',
-        file: 'dynamo_3d.html',
-        svg: `<svg viewBox="0 0 120 76" fill="none">
-          <rect x="14" y="16" width="16" height="34" rx="3" fill="#ef4444" fill-opacity="0.85"/>
-          <rect x="90" y="16" width="16" height="34" rx="3" fill="#3b82f6" fill-opacity="0.85"/>
-          <rect x="42" y="20" width="36" height="26" rx="4" stroke="#f59e0b" stroke-width="2.6"/>
-          <path d="M16 64 Q28 48 40 64 T64 64 T88 64 T106 64" stroke="#a855f7" stroke-width="2.6" stroke-linecap="round"/>
-        </svg>`
-      },
-      {
-        id: 'dc_motor',
-        title: 'المحرك الكهربي (الموتور)',
-        subtitle: 'عزم الازدواج، المقوم، القصور الذاتي، والـ EMF العكسية',
-        chapter: 'الفصل الثالث',
-        chapterKey: 'ch3',
-        file: 'dc_motor_3d.html',
-        svg: `<svg viewBox="0 0 120 76" fill="none">
-          <rect x="14" y="22" width="14" height="32" rx="3" fill="#ef4444" fill-opacity="0.85"/>
-          <rect x="92" y="22" width="14" height="32" rx="3" fill="#3b82f6" fill-opacity="0.85"/>
-          <rect x="38" y="26" width="44" height="24" rx="4" stroke="#38bdf8" stroke-width="2.6"/>
-          <path d="M51 61 A9 9 0 0 1 59 53 M69 61 A9 9 0 0 0 61 53" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
-          <line x1="42" y1="22" x2="42" y2="10" stroke="#10b981" stroke-width="2.4"/>
-          <polygon points="42,8 38,14 46,14" fill="#10b981"/>
-          <line x1="78" y1="54" x2="78" y2="66" stroke="#10b981" stroke-width="2.4"/>
-          <polygon points="78,68 74,62 82,62" fill="#10b981"/>
-        </svg>`
+    const BOARD_W = 12.0;
+    const BOARD_D = 8.8;
+    const BOARD_H = 0.14;
+    const BOARD_TOP_Y = BOARD_H / 2;
+    const NORTH_YAW = Math.PI;
+
+    const state = {
+      tab: 'bar',
+      splitCount: 1,
+      strength: 1.0,
+      polarity: 1,
+      horseshoeGap: 2.4,
+      xray: false,
+      alignment: 1.0,
+      targetAlignment: 1.0,
+      autoAlign: true,
+      tapShake: 0,
+      showFilings: true,
+      showFlux3D: true,
+      showCompass: true,
+      showCompArray: false,
+      showPoles: true,
+      isLightTheme: false,
+      compX: 0.0,
+      compZ: 2.35
+    };
+
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 120);
+    camera.position.set(5.8, 8.2, 9.4);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.target.set(0, 0, 0);
+    controls.minDistance = 4.0;
+    controls.maxDistance = 26.0;
+    controls.maxPolarAngle = Math.PI / 2 + 0.15;
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 0.92));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.12);
+    keyLight.position.set(7, 14, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.left = -10;
+    keyLight.shadow.camera.right = 10;
+    keyLight.shadow.camera.top = 10;
+    keyLight.shadow.camera.bottom = -10;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.45);
+    fillLight.position.set(-8, 6, -6);
+    scene.add(fillLight);
+
+    function createLabelSprite(text, bgColor, textColor = '#ffffff', fontSize = 58, w = 128, h = 104, scale = 0.56) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+      if (bgColor !== 'transparent') {
+        ctx.fillStyle = bgColor;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(8, 8, w - 16, h - 16, 20);
+        else ctx.rect(8, 8, w - 16, h - 16);
+        ctx.fill();
       }
-    ];
-
-    // 2. DOM REFERENCES
-    const simGrid = document.getElementById('sim-grid');
-    const filterPills = document.querySelectorAll('.filter-pill');
-    const themeToggleBtn = document.getElementById('theme-toggle');
-    const themeIcon = document.getElementById('theme-icon');
-    const themeText = document.getElementById('theme-text');
-
-    const playerOverlay = document.getElementById('player-overlay');
-    const playerTopbar = document.getElementById('player-topbar');
-    const playerTitle = document.getElementById('player-title');
-    const playerSwitcher = document.getElementById('player-switcher');
-    const floatingMenuPill = document.getElementById('floating-menu-pill');
-    const iframeStage = document.getElementById('iframe-stage');
-    const toastEl = document.getElementById('toast');
-
-    let currentFilter = 'all';
-    let activeIframe = null;
-    let toastTimeout = null;
-
-    // 3. NON-BLOCKING TOAST HELPER
-    function showToast(message) {
-      toastEl.textContent = message;
-      toastEl.classList.add('show');
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      ctx.fillStyle = textColor;
+      ctx.font = `bold ${fontSize}px Cairo, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, w / 2, h / 2 + 2);
+      const tex = new THREE.CanvasTexture(c);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+      sp.scale.set((w / h) * scale, scale, 1);
+      return sp;
     }
 
-    // 4. THEME MANAGEMENT (PERSISTED IN LOCALSTORAGE)
-    function applyTheme(isLight) {
-      document.body.classList.toggle('light-mode', isLight);
-      themeIcon.textContent = isLight ? '🌙' : '☀️';
-      themeText.textContent = isLight ? 'الوضع الليلي' : 'وضع السبورة البيضاء';
-      const metaTheme = document.querySelector('meta[name="theme-color"]');
-      if (metaTheme) metaTheme.setAttribute('content', isLight ? '#f8fafc' : '#0f172a');
-      try {
-        localStorage.setItem('physics_fuel_theme', isLight ? 'light' : 'dark');
-      } catch (e) { /* Ignore storage restrictions on strict file:// */ }
-    }
+    const matCardboardDark = new THREE.MeshStandardMaterial({ color: 0xe6d7be, roughness: 0.85, metalness: 0.02 });
+    const matCardboardLight = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9, metalness: 0.0 });
+    const matLabBase = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.25 });
+    const matPost = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.8 });
+    const matNorth = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.32, metalness: 0.28, transparent: false, opacity: 1.0 });
+    const matSouth = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.32, metalness: 0.28, transparent: false, opacity: 1.0 });
+    const matSteel = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.35, metalness: 0.72, transparent: false, opacity: 1.0 });
 
-    (function initTheme() {
-      let saved = 'dark';
-      try { saved = localStorage.getItem('physics_fuel_theme') || 'dark'; } catch (e) {}
-      applyTheme(saved === 'light');
+    const workbenchGroup = new THREE.Group();
+    scene.add(workbenchGroup);
+
+    const labBase = new THREE.Mesh(new THREE.BoxGeometry(13.6, 0.35, 10.2), matLabBase);
+    labBase.position.y = -3.15;
+    labBase.receiveShadow = true;
+    workbenchGroup.add(labBase);
+
+    (function addBenchNameplate() {
+      const c = document.createElement('canvas');
+      c.width = 640; c.height = 96;
+      const g = c.getContext('2d');
+      g.fillStyle = '#0f172a';
+      g.fillRect(0, 0, 640, 96);
+      g.strokeStyle = '#38bdf8';
+      g.lineWidth = 4;
+      g.strokeRect(4, 4, 632, 88);
+      g.fillStyle = '#38bdf8';
+      g.font = '800 32px Cairo, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('Physics Fuel  •  معمل م/ إبراهيم أبوزيد', 320, 49);
+      const plate = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.6, 0.32),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) })
+      );
+      plate.position.set(0, -3.15, 5.12);
+      workbenchGroup.add(plate);
     })();
 
-    themeToggleBtn.addEventListener('click', () => {
-      const isLight = !document.body.classList.contains('light-mode');
-      applyTheme(isLight);
+    const postGeo = new THREE.CylinderGeometry(0.14, 0.16, 3.0, 16);
+    [[-5.5, -3.9], [5.5, -3.9], [-5.5, 3.9], [5.5, 3.9]].forEach(([px, pz]) => {
+      const p = new THREE.Mesh(postGeo, matPost);
+      p.position.set(px, -1.55, pz);
+      p.castShadow = true;
+      workbenchGroup.add(p);
     });
 
-    // 5. RENDER SIMULATION CARDS
-    function renderCards() {
-      const list = currentFilter === 'all'
-        ? SIMULATIONS
-        : SIMULATIONS.filter(s => s.chapterKey === currentFilter);
+    const teslameterCanvas = document.createElement('canvas');
+    teslameterCanvas.width = 360;
+    teslameterCanvas.height = 200;
+    const teslameterCtx = teslameterCanvas.getContext('2d');
+    const teslameterTex = new THREE.CanvasTexture(teslameterCanvas);
 
-      simGrid.innerHTML = list.map(sim => `
-        <article class="sim-card">
-          <div>
-            <div class="card-top">
-              <span class="chapter-tag">${sim.chapter}</span>
-            </div>
-            <div class="card-icon-wrap" style="margin-top: 12px;">
-              ${sim.svg}
-            </div>
-            <h2 class="card-title" style="margin-top: 12px;">${sim.title}</h2>
-            <p class="card-desc">${sim.subtitle}</p>
-          </div>
-          <div class="card-actions">
-            <button class="btn-launch" type="button" data-open="${sim.id}">
-              <span>تشغيل المحاكاة</span>
-              <span>▶</span>
-            </button>
-            <a class="btn-external" href="${sim.file}" target="_blank" rel="noopener" title="فتح في صفحة مستقلة ↗" aria-label="فتح ${sim.title} في صفحة مستقلة">
-              ↗
-            </a>
-          </div>
-        </article>
-      `).join('');
-
-      simGrid.querySelectorAll('[data-open]').forEach(btn => {
-        btn.addEventListener('click', () => launchSimulation(btn.dataset.open));
-      });
+    function drawTeslameterScreen(bMilliTesla, statusLabel) {
+      const g = teslameterCtx;
+      g.fillStyle = '#09111f';
+      g.fillRect(0, 0, 360, 200);
+      g.strokeStyle = '#06b6d4';
+      g.lineWidth = 5;
+      g.strokeRect(5, 5, 350, 190);
+      g.fillStyle = '#38bdf8';
+      g.font = '800 20px Cairo, sans-serif';
+      g.textAlign = 'center';
+      g.fillText('Physics Fuel • م/ إبراهيم أبوزيد', 180, 34);
+      g.fillStyle = '#94a3b8';
+      g.font = '700 16px Cairo, sans-serif';
+      g.fillText('TESLAMETER — مقياس كثافة الفيض', 180, 62);
+      g.fillStyle = '#0f293a';
+      g.fillRect(28, 78, 304, 72);
+      g.strokeStyle = '#10b981';
+      g.lineWidth = 2;
+      g.strokeRect(28, 78, 304, 72);
+      g.fillStyle = '#34d399';
+      g.font = '800 40px Cairo, sans-serif';
+      g.fillText(`${bMilliTesla.toFixed(1)} mT`, 180, 127);
+      g.fillStyle = '#fbbf24';
+      g.font = '700 18px Cairo, sans-serif';
+      g.fillText(statusLabel, 180, 178);
+      teslameterTex.needsUpdate = true;
     }
 
-    // Filter Pills
-    filterPills.forEach(pill => {
-      pill.addEventListener('click', () => {
-        currentFilter = pill.dataset.filter;
-        filterPills.forEach(p => p.classList.toggle('active', p === pill));
-        renderCards();
-      });
-    });
+    const meterGroup = new THREE.Group();
+    meterGroup.position.set(-4.1, -2.42, 3.3);
+    const meterBody = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 1.15, 1.4),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.45 })
+    );
+    const meterScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.35, 0.96),
+      new THREE.MeshBasicMaterial({ map: teslameterTex })
+    );
+    meterScreen.position.set(0, 0.02, 0.71);
+    const meterProbeJack = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.08, 0.2, 12),
+      new THREE.MeshStandardMaterial({ color: 0x10b981 })
+    );
+    meterProbeJack.position.set(0.95, 0.62, 0.2);
+    meterGroup.add(meterBody, meterScreen, meterProbeJack);
+    workbenchGroup.add(meterGroup);
+    drawTeslameterScreen(14.2, 'المجال نشط');
 
-    // Populate Quick Switcher Dropdown once
-    playerSwitcher.innerHTML = SIMULATIONS.map(sim =>
-      `<option value="${sim.id}">${sim.title}</option>`
-    ).join('');
+    const boardGroup = new THREE.Group();
+    scene.add(boardGroup);
 
-    // 6. STRICT SINGLE-ACTIVE MEMORY MANAGEMENT FOR IFRAME PLAYER
-    function unloadActiveIframe() {
-      if (activeIframe) {
-        try {
-          activeIframe.src = 'about:blank';
-        } catch (e) {}
-        activeIframe.remove();
-        activeIframe = null;
-      }
-      iframeStage.innerHTML = '';
-    }
+    const cardboardMesh = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W, BOARD_H, BOARD_D), matCardboardDark);
+    cardboardMesh.receiveShadow = true;
+    cardboardMesh.castShadow = true;
+    boardGroup.add(cardboardMesh);
 
-    function launchSimulation(simId) {
-      const sim = SIMULATIONS.find(s => s.id === simId);
-      if (!sim) return;
+    const borderEdges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(BOARD_W + 0.01, BOARD_H + 0.01, BOARD_D + 0.01)),
+      new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.45 })
+    );
+    boardGroup.add(borderEdges);
 
-      unloadActiveIframe();
+    (function addNorthCornerMark() {
+      const c = document.createElement('canvas');
+      c.width = 160; c.height = 160;
+      const g = c.getContext('2d');
+      g.strokeStyle = 'rgba(100,116,139,0.55)';
+      g.lineWidth = 4;
+      g.beginPath(); g.arc(80, 80, 56, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#dc2626';
+      g.beginPath(); g.moveTo(80, 26); g.lineTo(68, 76); g.lineTo(92, 76); g.closePath(); g.fill();
+      g.fillStyle = '#64748b';
+      g.beginPath(); g.moveTo(80, 134); g.lineTo(70, 84); g.lineTo(90, 84); g.closePath(); g.fill();
+      g.fillStyle = '#dc2626';
+      g.font = '800 26px Cairo, sans-serif';
+      g.textAlign = 'center';
+      g.fillText('N', 80, 22);
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.25, 1.25),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(-5.15, BOARD_TOP_Y + 0.005, -3.55);
+      boardGroup.add(m);
+    })();
 
-      playerTitle.textContent = sim.title;
-      playerSwitcher.value = sim.id;
+    const magnetsGroup = new THREE.Group();
+    const flux3DGroup = new THREE.Group();
+    boardGroup.add(magnetsGroup, flux3DGroup);
 
-      playerTopbar.classList.remove('collapsed');
-      floatingMenuPill.classList.remove('visible');
+    let magnetPieces = [];
 
-      const iframe = document.createElement('iframe');
-      iframe.src = sim.file;
-      iframe.title = sim.title;
-      iframe.setAttribute('allowfullscreen', '');
-      iframeStage.appendChild(iframe);
-      activeIframe = iframe;
+    function buildMagnetPieces() {
+      while (magnetsGroup.children.length > 0) magnetsGroup.remove(magnetsGroup.children[0]);
+      magnetPieces = [];
+      const pol = state.polarity;
 
-      playerOverlay.classList.add('open');
-      document.body.style.overflow = 'hidden';
-    }
+      if (state.tab === 'bar') {
+        const count = state.splitCount;
+        const totalLen = 4.2;
+        const gap = count === 1 ? 0 : (count === 2 ? 1.1 : 0.72);
+        const pieceLen = (totalLen - gap * (count - 1) * 0.25) / count;
+        const pieceW = 0.72;
+        const pieceH = 0.44;
+        const span = count * pieceLen + (count - 1) * gap;
 
-    function closePlayer() {
-      unloadActiveIframe();
-      playerOverlay.classList.remove('open');
-      document.body.style.overflow = '';
-      if (document.fullscreenElement) {
-        try { document.exitFullscreen(); } catch (e) {}
-      }
-    }
+        for (let k = 0; k < count; k++) {
+          const cx = -span / 2 + pieceLen / 2 + k * (pieceLen + gap);
+          const grp = new THREE.Group();
+          grp.position.set(cx, BOARD_TOP_Y + pieceH / 2 + 0.01, 0);
 
-    document.getElementById('btn-back').addEventListener('click', closePlayer);
+          const halfLen = pieceLen / 2;
+          const nMesh = new THREE.Mesh(new THREE.BoxGeometry(halfLen, pieceH, pieceW), matNorth);
+          nMesh.position.x = (halfLen / 2) * pol;
+          nMesh.castShadow = true; nMesh.receiveShadow = true;
 
-    playerSwitcher.addEventListener('change', (e) => {
-      launchSimulation(e.target.value);
-    });
+          const sMesh = new THREE.Mesh(new THREE.BoxGeometry(halfLen, pieceH, pieceW), matSouth);
+          sMesh.position.x = -(halfLen / 2) * pol;
+          sMesh.castShadow = true; sMesh.receiveShadow = true;
 
-    document.getElementById('btn-collapse-bar').addEventListener('click', () => {
-      playerTopbar.classList.add('collapsed');
-      floatingMenuPill.classList.add('visible');
-    });
+          const seam = new THREE.Mesh(
+            new THREE.BoxGeometry(0.03, pieceH + 0.01, pieceW + 0.01),
+            new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.7, roughness: 0.3 })
+          );
 
-    floatingMenuPill.addEventListener('click', () => {
-      playerTopbar.classList.remove('collapsed');
-      floatingMenuPill.classList.remove('visible');
-    });
+          const lblScale = count === 4 ? 0.42 : 0.54;
+          const lblN = createLabelSprite('N', 'rgba(220,38,38,0.92)', '#ffffff', 64, 110, 100, lblScale);
+          lblN.position.set((halfLen * 0.52) * pol, pieceH / 2 + 0.36, 0);
+          const lblS = createLabelSprite('S', 'rgba(37,99,235,0.92)', '#ffffff', 64, 110, 100, lblScale);
+          lblS.position.set(-(halfLen * 0.52) * pol, pieceH / 2 + 0.36, 0);
+          lblN.visible = state.showPoles;
+          lblS.visible = state.showPoles;
 
-    document.getElementById('btn-fullscreen').addEventListener('click', () => {
-      try {
-        if (!document.fullscreenElement) {
-          playerOverlay.requestFullscreen();
-        } else {
-          document.exitFullscreen();
+          grp.add(nMesh, sMesh, seam, lblN, lblS);
+          magnetsGroup.add(grp);
+
+          const pieceObj = {
+            mesh: grp, kind: 'bar', x: cx, z: 0,
+            halfL: halfLen, halfW: pieceW / 2, height: pieceH,
+            lblN, lblS, dragTargets: [nMesh, sMesh]
+          };
+          nMesh.userData.piece = pieceObj;
+          sMesh.userData.piece = pieceObj;
+          magnetPieces.push(pieceObj);
         }
-      } catch (e) {
-        showToast('وضع ملء الشاشة غير مدعوم في هذا المتصفح');
-      }
-    });
 
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && playerOverlay.classList.contains('open')) {
-        closePlayer();
-      }
-    });
+      } else if (state.tab === 'disk') {
+        const R = 1.25;
+        const thick = 0.72;
+        const grp = new THREE.Group();
+        grp.position.set(0, BOARD_TOP_Y + R * 0.72, 0);
 
-    // 7. SAFE CONDITIONAL PWA SERVICE WORKER REGISTRATION (Zero errors on file://)
-    if (
-      'serviceWorker' in navigator &&
-      (window.location.protocol === 'https:' || window.location.hostname === 'localhost')
-    ) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
+        const nDisk = new THREE.Mesh(new THREE.CylinderGeometry(R, R, thick / 2, 40), matNorth);
+        nDisk.rotation.x = Math.PI / 2;
+        nDisk.position.z = (thick / 4) * pol;
+        nDisk.castShadow = true;
+
+        const sDisk = new THREE.Mesh(new THREE.CylinderGeometry(R, R, thick / 2, 40), matSouth);
+        sDisk.rotation.x = Math.PI / 2;
+        sDisk.position.z = -(thick / 4) * pol;
+        sDisk.castShadow = true;
+
+        const stand = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.24, thick + 0.2), matSteel);
+        stand.position.y = -R * 0.72 + 0.12;
+
+        const lblN = createLabelSprite('N', 'rgba(220,38,38,0.92)', '#ffffff', 64, 110, 100, 0.62);
+        lblN.position.set(0, R + 0.38, (thick / 2 + 0.22) * pol);
+        const lblS = createLabelSprite('S', 'rgba(37,99,235,0.92)', '#ffffff', 64, 110, 100, 0.62);
+        lblS.position.set(0, R + 0.38, -(thick / 2 + 0.22) * pol);
+        lblN.visible = state.showPoles;
+        lblS.visible = state.showPoles;
+
+        grp.add(nDisk, sDisk, stand, lblN, lblS);
+        magnetsGroup.add(grp);
+
+        const pieceObj = {
+          mesh: grp, kind: 'disk', x: 0, z: 0,
+          halfL: R, halfW: thick / 2 + 0.15, height: R * 1.45,
+          lblN, lblS, dragTargets: [nDisk, sDisk, stand]
+        };
+        [nDisk, sDisk, stand].forEach(m => m.userData.piece = pieceObj);
+        magnetPieces.push(pieceObj);
+
+      } else if (state.tab === 'horseshoe') {
+        const halfGap = state.horseshoeGap / 2;
+        const armThick = 0.56;
+        const armLen = 2.6;
+        const magH = 0.46;
+        const archR = halfGap + armThick / 2;
+
+        const grp = new THREE.Group();
+        grp.position.set(0, BOARD_TOP_Y + magH / 2 + 0.01, -0.2);
+
+        const bendPts = [];
+        for (let i = 0; i <= 24; i++) {
+          const a = (i / 24) * Math.PI;
+          bendPts.push(new THREE.Vector3(Math.cos(a) * archR, 0, -armLen / 2 - Math.sin(a) * archR));
+        }
+        const bendMesh = new THREE.Mesh(
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bendPts), 28, armThick * 0.48, 12, false),
+          matSteel
+        );
+        bendMesh.castShadow = true;
+
+        const armGeo = new THREE.BoxGeometry(armThick, magH, armLen);
+        const armN = new THREE.Mesh(armGeo, matNorth);
+        armN.position.set(archR * pol, 0, 0);
+        armN.castShadow = true;
+
+        const armS = new THREE.Mesh(armGeo, matSouth);
+        armS.position.set(-archR * pol, 0, 0);
+        armS.castShadow = true;
+
+        const zoneMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(halfGap * 1.9, armLen * 0.85),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.14, side: THREE.DoubleSide })
+        );
+        zoneMesh.rotation.x = -Math.PI / 2;
+        zoneMesh.position.set(0, -magH / 2 + 0.01, 0.1);
+
+        const lblN = createLabelSprite('N', 'rgba(220,38,38,0.92)', '#ffffff', 64, 110, 100, 0.58);
+        lblN.position.set(archR * pol, magH / 2 + 0.42, armLen * 0.35);
+        const lblS = createLabelSprite('S', 'rgba(37,99,235,0.92)', '#ffffff', 64, 110, 100, 0.58);
+        lblS.position.set(-archR * pol, magH / 2 + 0.42, armLen * 0.35);
+        lblN.visible = state.showPoles;
+        lblS.visible = state.showPoles;
+
+        grp.add(bendMesh, armN, armS, zoneMesh, lblN, lblS);
+        magnetsGroup.add(grp);
+
+        const pieceObj = {
+          mesh: grp, kind: 'horseshoe', x: 0, z: -0.2,
+          halfL: archR + armThick / 2, halfW: armLen / 2 + archR * 0.55,
+          archR, armLen, armThick, height: magH,
+          lblN, lblS, dragTargets: [bendMesh, armN, armS]
+        };
+        [bendMesh, armN, armS].forEach(m => m.userData.piece = pieceObj);
+        magnetPieces.push(pieceObj);
+      }
+
+      applyXrayMaterial();
+    }
+
+    function applyXrayMaterial() {
+      const op = state.xray ? 0.32 : 1.0;
+      [matNorth, matSouth, matSteel].forEach(m => {
+        m.transparent = state.xray;
+        m.opacity = op;
+        m.depthWrite = !state.xray;
+        m.needsUpdate = true;
       });
     }
 
-    // Initial Render
-    renderCards();
-  </script>
-</body>
-</html>
+    const NX = 64, NZ = 48;
+    const GX_MIN = -5.8, GX_MAX = 5.8;
+    const GZ_MIN = -4.2, GZ_MAX = 4.2;
+    const DX = (GX_MAX - GX_MIN) / (NX - 1);
+    const DZ = (GZ_MAX - GZ_MIN) / (NZ - 1);
+    const gridBx = new Float32Array(NX * NZ);
+    const gridBz = new Float32Array(NX * NZ);
+    let poleCharges = [];
+
+    function rebuildPoleCharges() {
+      poleCharges = [];
+      if (state.strength < 0.01) return;
+      const pol = state.polarity;
+      const s = state.strength;
+
+      magnetPieces.forEach(p => {
+        if (p.kind === 'bar') {
+          const qEach = (2.6 * s) / Math.sqrt(state.splitCount);
+          const nx = p.x + (p.halfL * 0.88) * pol;
+          const sx = p.x - (p.halfL * 0.88) * pol;
+          [-0.22, 0, 0.22].forEach(dz => {
+            poleCharges.push({ x: nx, z: p.z + dz, q: qEach });
+            poleCharges.push({ x: sx, z: p.z + dz, q: -qEach });
+          });
+        } else if (p.kind === 'disk') {
+          const qEach = 1.9 * s;
+          const nz = p.z + 0.34 * pol;
+          const sz = p.z - 0.34 * pol;
+          [-0.85, -0.42, 0, 0.42, 0.85].forEach(dx => {
+            poleCharges.push({ x: p.x + dx, z: nz, q: qEach });
+            poleCharges.push({ x: p.x + dx, z: sz, q: -qEach });
+          });
+        } else if (p.kind === 'horseshoe') {
+          const qEach = 2.0 * s;
+          const innerN = p.x + (p.archR - p.armThick * 0.35) * pol;
+          const innerS = p.x - (p.archR - p.armThick * 0.35) * pol;
+          [-0.85, -0.42, 0, 0.42, 0.85].forEach(dz => {
+            poleCharges.push({ x: innerN, z: p.z + dz + 0.15, q: qEach });
+            poleCharges.push({ x: innerS, z: p.z + dz + 0.15, q: -qEach });
+          });
+        }
+      });
+    }
+
+    function isInsideAnyMagnet(x, z, pad = 0.08) {
+      for (let i = 0; i < magnetPieces.length; i++) {
+        const p = magnetPieces[i];
+        if (p.kind === 'bar' || p.kind === 'disk') {
+          if (Math.abs(x - p.x) < p.halfL + pad && Math.abs(z - p.z) < p.halfW + pad) return true;
+        } else if (p.kind === 'horseshoe') {
+          const lx = x - p.x;
+          const lz = z - p.z;
+          const inRightArm = Math.abs(lx - p.archR) < p.armThick / 2 + pad && Math.abs(lz) < p.armLen / 2 + pad;
+          const inLeftArm = Math.abs(lx + p.archR) < p.armThick / 2 + pad && Math.abs(lz) < p.armLen / 2 + pad;
+          const rArch = Math.hypot(lx, lz + p.armLen / 2);
+          const inArch = lz < -p.armLen / 2 && Math.abs(rArch - p.archR) < p.armThick / 2 + pad;
+          if (inRightArm || inLeftArm || inArch) return true;
+        }
+      }
+      return false;
+    }
+
+    function evaluateFieldAt(x, z) {
+      if (state.strength < 0.01 || poleCharges.length === 0) return { bx: 0, bz: 0 };
+      let bx = 0, bz = 0;
+      const soft2 = 0.14;
+      for (let i = 0; i < poleCharges.length; i++) {
+        const c = poleCharges[i];
+        const rx = x - c.x;
+        const rz = z - c.z;
+        const r2 = rx * rx + rz * rz + soft2;
+        const invR3 = 1.0 / (r2 * Math.sqrt(r2));
+        bx += c.q * rx * invR3;
+        bz += c.q * rz * invR3;
+      }
+      return { bx, bz };
+    }
+
+    function recomputeFieldGrid() {
+      rebuildPoleCharges();
+      for (let iz = 0; iz < NZ; iz++) {
+        const z = GZ_MIN + iz * DZ;
+        for (let ix = 0; ix < NX; ix++) {
+          const x = GX_MIN + ix * DX;
+          const { bx, bz } = evaluateFieldAt(x, z);
+          const idx = iz * NX + ix;
+          gridBx[idx] = bx;
+          gridBz[idx] = bz;
+        }
+      }
+      updateFilingTargets();
+    }
+
+    const NUM_FILINGS = 3200;
+    const filingGeo = new THREE.BoxGeometry(0.15, 0.026, 0.032);
+    const filingMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.78 });
+    const filingsMesh = new THREE.InstancedMesh(filingGeo, filingMat, NUM_FILINGS);
+    filingsMesh.receiveShadow = true;
+    boardGroup.add(filingsMesh);
+
+    const fData = {
+      rx: new Float32Array(NUM_FILINGS), rz: new Float32Array(NUM_FILINGS), rRot: new Float32Array(NUM_FILINGS),
+      cx: new Float32Array(NUM_FILINGS), cz: new Float32Array(NUM_FILINGS), cRot: new Float32Array(NUM_FILINGS),
+      tx: new Float32Array(NUM_FILINGS), tz: new Float32Array(NUM_FILINGS), tRot: new Float32Array(NUM_FILINGS),
+      scaleX: new Float32Array(NUM_FILINGS), visible: new Uint8Array(NUM_FILINGS)
+    };
+
+    function initRandomFilings() {
+      const marginX = BOARD_W / 2 - 0.35;
+      const marginZ = BOARD_D / 2 - 0.35;
+      for (let i = 0; i < NUM_FILINGS; i++) {
+        const x = (Math.random() * 2 - 1) * marginX;
+        const z = (Math.random() * 2 - 1) * marginZ;
+        const rot = Math.random() * Math.PI;
+        fData.rx[i] = fData.cx[i] = fData.tx[i] = x;
+        fData.rz[i] = fData.cz[i] = fData.tz[i] = z;
+        fData.rRot[i] = fData.cRot[i] = fData.tRot[i] = rot;
+        fData.scaleX[i] = 0.75 + Math.random() * 0.65;
+        fData.visible[i] = 1;
+      }
+    }
+    initRandomFilings();
+
+    function updateFilingTargets() {
+      const marginX = BOARD_W / 2 - 0.3;
+      const marginZ = BOARD_D / 2 - 0.3;
+
+      for (let i = 0; i < NUM_FILINGS; i++) {
+        let x = fData.rx[i];
+        let z = fData.rz[i];
+        if (isInsideAnyMagnet(x, z, 0.08)) { fData.visible[i] = 0; continue; }
+        fData.visible[i] = 1;
+
+        if (state.strength < 0.01) {
+          fData.tx[i] = x; fData.tz[i] = z; fData.tRot[i] = fData.rRot[i];
+          continue;
+        }
+
+        const { bx, bz } = evaluateFieldAt(x, z);
+        const bMag = Math.hypot(bx, bz);
+        if (bMag > 0.05) {
+          const pull = Math.min(0.28, 0.05 * Math.log(1 + bMag * 1.4));
+          const nx = x + (bx / bMag) * pull * (i % 2 === 0 ? 1 : -1) * 0.45;
+          const nz = z + (bz / bMag) * pull * (i % 2 === 0 ? 1 : -1) * 0.45;
+          if (!isInsideAnyMagnet(nx, nz, 0.1)) {
+            x = Math.max(-marginX, Math.min(marginX, nx));
+            z = Math.max(-marginZ, Math.min(marginZ, nz));
+          }
+          const f2 = evaluateFieldAt(x, z);
+          fData.tx[i] = x; fData.tz[i] = z; fData.tRot[i] = Math.atan2(-f2.bz, f2.bx);
+        } else {
+          fData.tx[i] = x; fData.tz[i] = z; fData.tRot[i] = fData.rRot[i];
+        }
+      }
+    }
+
+    function traceExternalLine(startX, startZ, maxSteps = 95) {
+      const pts = [];
+      let x = startX, z = startZ;
+      const ds = 0.16;
+      for (let s = 0; s < maxSteps; s++) {
+        pts.push(new THREE.Vector3(x, BOARD_TOP_Y + 0.18, z));
+        const f1 = evaluateFieldAt(x, z);
+        const m1 = Math.hypot(f1.bx, f1.bz);
+        if (m1 < 0.03) break;
+        const f2 = evaluateFieldAt(x + (f1.bx / m1) * ds * 0.5, z + (f1.bz / m1) * ds * 0.5);
+        const m2 = Math.hypot(f2.bx, f2.bz);
+        if (m2 < 0.03) break;
+        x += (f2.bx / m2) * ds;
+        z += (f2.bz / m2) * ds;
+        if (Math.abs(x) > BOARD_W / 2 - 0.15 || Math.abs(z) > BOARD_D / 2 - 0.15) break;
+        if (s > 3 && isInsideAnyMagnet(x, z, -0.02)) {
+          pts.push(new THREE.Vector3(x, BOARD_TOP_Y + 0.18, z));
+          break;
+        }
+      }
+      return pts;
+    }
+
+    function addLineWithArrow(pts, colorHex, addMidArrow = true) {
+      if (pts.length < 3) return;
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.85 });
+      flux3DGroup.add(new THREE.Line(geo, mat));
+      if (addMidArrow && pts.length > 6) {
+        const mid = Math.floor(pts.length * 0.5);
+        const dir = pts[mid + 1].clone().sub(pts[mid - 1]).normalize();
+        flux3DGroup.add(new THREE.ArrowHelper(dir, pts[mid], 0.42, colorHex, 0.24, 0.14));
+      }
+    }
+
+    function rebuildFlux3D() {
+      while (flux3DGroup.children.length > 0) flux3DGroup.remove(flux3DGroup.children[0]);
+      if (!state.showFlux3D || state.strength < 0.01) return;
+      const pol = state.polarity;
+
+      magnetPieces.forEach(p => {
+        if (p.kind === 'bar') {
+          const startX = p.x + (p.halfL + 0.10) * pol;
+          [-0.30, -0.18, -0.08, 0.08, 0.18, 0.30].forEach(oz => {
+            addLineWithArrow(traceExternalLine(startX, p.z + oz, 110), 0x38bdf8, true);
+          });
+          const yIn = BOARD_TOP_Y + p.height / 2 + 0.01;
+          [-0.20, 0, 0.20].forEach(oz => {
+            const pS = new THREE.Vector3(p.x - (p.halfL - 0.08) * pol, yIn, p.z + oz);
+            const pN = new THREE.Vector3(p.x + (p.halfL - 0.08) * pol, yIn, p.z + oz);
+            flux3DGroup.add(new THREE.ArrowHelper(pN.clone().sub(pS).normalize(), pS, pN.distanceTo(pS), 0xfbbf24, 0.26, 0.14));
+          });
+        } else if (p.kind === 'disk') {
+          const startZ = p.z + (p.halfW + 0.05) * pol;
+          [-0.95, -0.55, -0.2, 0.2, 0.55, 0.95].forEach(ox => {
+            addLineWithArrow(traceExternalLine(p.x + ox, startZ, 110), 0x38bdf8, true);
+          });
+          const yIn = BOARD_TOP_Y + 0.45;
+          [-0.55, 0, 0.55].forEach(ox => {
+            const pS = new THREE.Vector3(p.x + ox, yIn, p.z - 0.32 * pol);
+            const pN = new THREE.Vector3(p.x + ox, yIn, p.z + 0.32 * pol);
+            flux3DGroup.add(new THREE.ArrowHelper(pN.clone().sub(pS).normalize(), pS, pN.distanceTo(pS), 0xfbbf24, 0.22, 0.13));
+          });
+        } else if (p.kind === 'horseshoe') {
+          const innerN = p.x + (p.archR - p.armThick / 2 - 0.06) * pol;
+          [-0.95, -0.55, -0.15, 0.25, 0.65, 1.05, 1.32].forEach(oz => {
+            addLineWithArrow(traceExternalLine(innerN, p.z + oz, 85), 0x38bdf8, true);
+          });
+          const yIn = BOARD_TOP_Y + p.height / 2 + 0.01;
+          const archPts = [];
+          for (let i = 0; i <= 20; i++) {
+            const u = i / 20;
+            const a = pol > 0 ? Math.PI * (1 - u) : Math.PI * u;
+            archPts.push(new THREE.Vector3(p.x + Math.cos(a) * p.archR, yIn, p.z - p.armLen / 2 - Math.sin(a) * p.archR));
+          }
+          addLineWithArrow(archPts, 0xfbbf24, true);
+        }
+      });
+    }
+
+    function createBrandedDialTexture(isMain) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#f8fafc';
+      g.fillRect(0, 0, 256, 256);
+      g.strokeStyle = '#94a3b8';
+      g.lineWidth = 4;
+      g.beginPath(); g.arc(128, 128, 112, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#dc2626';
+      g.font = '800 32px Cairo, sans-serif';
+      g.textAlign = 'center';
+      g.fillText('N', 128, 46);
+      g.fillStyle = '#475569';
+      g.font = '700 24px Cairo, sans-serif';
+      g.fillText('S', 128, 228);
+      g.fillText('E', 222, 136);
+      g.fillText('W', 34, 136);
+      if (isMain) {
+        g.fillStyle = 'rgba(2, 132, 199, 0.35)';
+        g.font = '800 24px Cairo, sans-serif';
+        g.fillText('PF', 128, 182);
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    const mainDialTex = createBrandedDialTexture(true);
+    const miniDialTex = createBrandedDialTexture(false);
+
+    function createCompassModel(scale = 1.0, isMain = false) {
+      const grp = new THREE.Group();
+      const rim = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.46 * scale, 0.48 * scale, 0.14 * scale, 28),
+        new THREE.MeshStandardMaterial({ color: isMain ? 0xd97706 : 0x334155, roughness: 0.32, metalness: 0.8 })
+      );
+      const face = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.41 * scale, 0.41 * scale, 0.15 * scale, 28),
+        new THREE.MeshStandardMaterial({ map: isMain ? mainDialTex : miniDialTex, roughness: 0.65 })
+      );
+      const needlePivot = new THREE.Group();
+      needlePivot.position.y = 0.095 * scale;
+
+      const nGeo = new THREE.ConeGeometry(0.075 * scale, 0.34 * scale, 4);
+      nGeo.rotateX(Math.PI / 2);
+      const nTip = new THREE.Mesh(nGeo, new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3 }));
+      nTip.position.z = 0.17 * scale;
+
+      const sGeo = new THREE.ConeGeometry(0.075 * scale, 0.34 * scale, 4);
+      sGeo.rotateX(-Math.PI / 2);
+      const sTip = new THREE.Mesh(sGeo, new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3 }));
+      sTip.position.z = -0.17 * scale;
+
+      needlePivot.add(nTip, sTip);
+      needlePivot.rotation.y = NORTH_YAW;
+      grp.add(rim, face, needlePivot);
+      grp.userData.needle = needlePivot;
+      rim.userData.isMainCompass = isMain;
+      face.userData.isMainCompass = isMain;
+      return grp;
+    }
+
+    const mainCompass = createCompassModel(1.05, true);
+    mainCompass.position.set(state.compX, BOARD_TOP_Y + 0.08, state.compZ);
+    boardGroup.add(mainCompass);
+
+    const compArrayGroup = new THREE.Group();
+    const miniCompasses = [];
+    for (let i = 0; i < 8; i++) {
+      const c = createCompassModel(0.62, false);
+      miniCompasses.push(c);
+      compArrayGroup.add(c);
+    }
+    compArrayGroup.visible = false;
+    boardGroup.add(compArrayGroup);
+
+    function positionCompassArray() {
+      const rx = state.tab === 'bar' ? 3.8 : 2.9;
+      const rz = state.tab === 'bar' ? 2.4 : 2.6;
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        miniCompasses[i].position.set(rx * Math.cos(a), BOARD_TOP_Y + 0.05, rz * Math.sin(a));
+      }
+    }
+    positionCompassArray();
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -BOARD_TOP_Y);
+    const intersectPt = new THREE.Vector3();
+
+    let draggedPiece = null;
+    let draggingCompass = false;
+    let dragOffsetX = 0, dragOffsetZ = 0;
+    let pointerDownXY = { x: 0, y: 0 };
+    let lastDragUpdate = 0;
+
+    function updatePointerNDC(e) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    function getInteractiveMeshes() {
+      const list = [];
+      magnetPieces.forEach(p => p.dragTargets.forEach(m => list.push(m)));
+      if (state.showCompass) {
+        mainCompass.children.forEach(ch => { if (ch.isMesh) list.push(ch); });
+      }
+      return list;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', e => {
+      pointerDownXY = { x: e.clientX, y: e.clientY };
+      updatePointerNDC(e);
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(getInteractiveMeshes(), false);
+      if (hits.length > 0 && raycaster.ray.intersectPlane(dragPlane, intersectPt)) {
+        const hitObj = hits[0].object;
+        if (hitObj.userData.isMainCompass) {
+          draggingCompass = true;
+          dragOffsetX = state.compX - intersectPt.x;
+          dragOffsetZ = state.compZ - intersectPt.z;
+          controls.enabled = false;
+          renderer.domElement.style.cursor = 'grabbing';
+        } else if (hitObj.userData.piece) {
+          draggedPiece = hitObj.userData.piece;
+          dragOffsetX = draggedPiece.x - intersectPt.x;
+          dragOffsetZ = draggedPiece.z - intersectPt.z;
+          controls.enabled = false;
+          renderer.domElement.style.cursor = 'grabbing';
+        }
+      }
+    });
+
+    renderer.domElement.addEventListener('pointermove', e => {
+      updatePointerNDC(e);
+      raycaster.setFromCamera(pointerNDC, camera);
+
+      if (draggingCompass) {
+        if (raycaster.ray.intersectPlane(dragPlane, intersectPt)) {
+          state.compX = Math.max(-BOARD_W / 2 + 0.55, Math.min(BOARD_W / 2 - 0.55, intersectPt.x + dragOffsetX));
+          state.compZ = Math.max(-BOARD_D / 2 + 0.55, Math.min(BOARD_D / 2 - 0.55, intersectPt.z + dragOffsetZ));
+          mainCompass.position.set(state.compX, BOARD_TOP_Y + 0.08, state.compZ);
+          updateTelemetry();
+        }
+        return;
+      }
+
+      if (draggedPiece) {
+        if (raycaster.ray.intersectPlane(dragPlane, intersectPt)) {
+          const maxX = BOARD_W / 2 - draggedPiece.halfL - 0.25;
+          const maxZ = BOARD_D / 2 - draggedPiece.halfW - 0.25;
+          draggedPiece.x = Math.max(-maxX, Math.min(maxX, intersectPt.x + dragOffsetX));
+          draggedPiece.z = Math.max(-maxZ, Math.min(maxZ, intersectPt.z + dragOffsetZ));
+          draggedPiece.mesh.position.x = draggedPiece.x;
+          draggedPiece.mesh.position.z = draggedPiece.z;
+          const now = performance.now();
+          if (now - lastDragUpdate > 35) {
+            lastDragUpdate = now;
+            recomputeFieldGrid();
+            rebuildFlux3D();
+            updateTelemetry();
+          }
+        }
+        return;
+      }
+
+      const hoverHits = raycaster.intersectObjects(getInteractiveMeshes(), false);
+      renderer.domElement.style.cursor = hoverHits.length > 0 ? 'grab' : 'default';
+    });
+
+    renderer.domElement.addEventListener('pointerup', e => {
+      const movedDist = Math.hypot(e.clientX - pointerDownXY.x, e.clientY - pointerDownXY.y);
+      if (draggedPiece || draggingCompass) {
+        if (draggedPiece) { recomputeFieldGrid(); rebuildFlux3D(); updateTelemetry(); }
+        draggedPiece = null;
+        draggingCompass = false;
+        controls.enabled = true;
+        renderer.domElement.style.cursor = 'default';
+        return;
+      }
+      if (movedDist < 6 && state.showCompass) {
+        updatePointerNDC(e);
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hits = raycaster.intersectObject(cardboardMesh);
+        if (hits.length > 0) {
+          const pt = hits[0].point;
+          if (!isInsideAnyMagnet(pt.x, pt.z, 0.2)) {
+            state.compX = Math.max(-BOARD_W / 2 + 0.55, Math.min(BOARD_W / 2 - 0.55, pt.x));
+            state.compZ = Math.max(-BOARD_D / 2 + 0.55, Math.min(BOARD_D / 2 - 0.55, pt.z));
+            mainCompass.position.set(state.compX, BOARD_TOP_Y + 0.08, state.compZ);
+            updateTelemetry();
+          }
+        }
+      }
+    });
+
+    function updateTelemetry() {
+      const f = evaluateFieldAt(state.compX, state.compZ);
+      const bVal = Math.hypot(f.bx, f.bz) * 12.5;
+      document.getElementById('val-b-main').textContent = `${bVal.toFixed(1)} mT`;
+
+      const rBadge = document.getElementById('rule-badge');
+      const dirText = document.getElementById('val-comp-dir');
+      const take = document.getElementById('takeaway-text');
+
+      if (state.strength < 0.01) {
+        rBadge.textContent = 'لا يوجد مجال — الشمال (N)';
+        dirText.textContent = 'تشير للشمال (N)';
+        drawTeslameterScreen(0.0, 'بدون مغنطة — الشمال N');
+        take.textContent = 'عند انعدام المجال المغناطيسي (شدة المغنطة = 0%) تتجه إبرة البوصلة نحو الشمال الجغرافي (N) بتأثير مجال الأرض فقط.';
+        return;
+      }
+
+      dirText.textContent = 'مماسة لخط الفيض';
+      if (state.tab === 'bar') {
+        rBadge.textContent = state.splitCount === 1 ? 'مسارات مغلقة N→S' : `${state.splitCount} مغناطيسات مستقلة`;
+        take.textContent = state.splitCount === 1
+          ? 'خطوط الفيض المغناطيسي مسارات مغلقة تخرج من (N) إلى (S) خارج المغناطيس، وتكمل من (S) إلى (N) داخله (فعّل الشفافية لرؤيتها).'
+          : 'لا يوجد قطب مغناطيسي مفرد! عند تقسيم المغناطيس يتكوّن قطبان (N و S) في كل قطعة فوراً. اسحب أي قطعة بيدك للتجربة.';
+        drawTeslameterScreen(bVal, state.splitCount > 1 ? `قضيب مقسّم (${state.splitCount})` : 'قضيب مغناطيسي');
+      } else if (state.tab === 'disk') {
+        rBadge.textContent = state.polarity > 0 ? 'الوجه الأمامي: N' : 'الوجه الأمامي: S';
+        take.textContent = 'المغناطيس القرصي المصمت له وجه شمالي (N) وآخر جنوبي (S)، ويشبه في شكل مجاله الملف الدائري الذي يمر به تيار.';
+        drawTeslameterScreen(bVal, 'مغناطيس قرصي');
+      } else {
+        rBadge.textContent = 'مجال منتظم داخل الفجوة';
+        take.textContent = 'في مغناطيس حدوة الفرس تكون خطوط الفيض بين القطبين مستقيمة ومتوازية ومنتظمة الكثافة (لذلك يُستخدم في الجلفانومتر).';
+        drawTeslameterScreen(bVal, 'حدوة الفرس');
+      }
+    }
+
+    function refreshAll() {
+      buildMagnetPieces();
+      recomputeFieldGrid();
+      rebuildFlux3D();
+      positionCompassArray();
+      updateTelemetry();
+    }
+
+    document.querySelectorAll('.exp-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.tab = btn.dataset.tab;
+        document.querySelectorAll('.exp-tab').forEach(b => {
+          const act = b.dataset.tab === state.tab;
+          b.className = act
+            ? 'exp-tab px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-blue-600 text-white shadow'
+            : 'exp-tab px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition opacity-80 hover:opacity-100';
+        });
+        document.getElementById('ctrl-bar').classList.toggle('hidden', state.tab !== 'bar');
+        document.getElementById('ctrl-disk').classList.toggle('hidden', state.tab !== 'disk');
+        document.getElementById('ctrl-horseshoe').classList.toggle('hidden', state.tab !== 'horseshoe');
+        state.compX = 0.0;
+        state.compZ = state.tab === 'horseshoe' ? 0.1 : 2.35;
+        mainCompass.position.set(state.compX, BOARD_TOP_Y + 0.08, state.compZ);
+        refreshAll();
+      });
+    });
+
+    document.querySelectorAll('.split-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.splitCount = parseInt(btn.dataset.split, 10);
+        document.querySelectorAll('.split-btn').forEach(b => {
+          const act = parseInt(b.dataset.split, 10) === state.splitCount;
+          b.className = act
+            ? 'split-btn py-1.5 px-1 rounded-xl text-[11px] font-extrabold bg-blue-600 text-white shadow transition'
+            : 'split-btn ui-btn py-1.5 px-1 rounded-xl text-[11px] font-extrabold transition';
+        });
+        state.tapShake = 0.12;
+        refreshAll();
+      });
+    });
+
+    document.getElementById('sl-gap').addEventListener('input', e => {
+      state.horseshoeGap = parseFloat(e.target.value);
+      document.getElementById('val-gap').textContent = `${state.horseshoeGap.toFixed(1)} cm`;
+      refreshAll();
+    });
+
+    document.getElementById('sl-strength').addEventListener('input', e => {
+      const pct = parseInt(e.target.value, 10);
+      state.strength = pct / 100;
+      document.getElementById('val-strength').textContent = `${pct}%`;
+      recomputeFieldGrid();
+      rebuildFlux3D();
+      updateTelemetry();
+    });
+
+    document.getElementById('btn-flip').addEventListener('click', () => { state.polarity *= -1; refreshAll(); });
+    document.getElementById('btn-center-mag').addEventListener('click', () => { refreshAll(); });
+
+    document.getElementById('btn-tap').addEventListener('click', () => {
+      state.tapShake = 0.22;
+      state.targetAlignment = Math.min(1.0, state.targetAlignment + 0.35);
+      document.getElementById('align-badge').textContent = `محاذاة: ${Math.round(state.targetAlignment * 100)}%`;
+    });
+
+    document.getElementById('btn-scatter').addEventListener('click', () => {
+      state.autoAlign = false;
+      document.getElementById('chk-auto-align').checked = false;
+      state.targetAlignment = 0;
+      initRandomFilings();
+      recomputeFieldGrid();
+      document.getElementById('align-badge').textContent = 'محاذاة: 0%';
+    });
+
+    document.getElementById('chk-auto-align').addEventListener('change', e => {
+      state.autoAlign = e.target.checked;
+      if (state.autoAlign) {
+        state.targetAlignment = 1.0;
+        document.getElementById('align-badge').textContent = 'محاذاة: 100%';
+      }
+    });
+
+    document.getElementById('chk-xray').addEventListener('change', e => { state.xray = e.target.checked; applyXrayMaterial(); });
+    document.getElementById('chk-flux3d').addEventListener('change', e => { state.showFlux3D = e.target.checked; rebuildFlux3D(); });
+    document.getElementById('chk-filings').addEventListener('change', e => { state.showFilings = e.target.checked; filingsMesh.visible = state.showFilings; });
+    document.getElementById('chk-compass').addEventListener('change', e => { state.showCompass = e.target.checked; mainCompass.visible = state.showCompass; });
+    document.getElementById('chk-comp-array').addEventListener('change', e => { state.showCompArray = e.target.checked; compArrayGroup.visible = state.showCompArray; });
+    document.getElementById('chk-poles').addEventListener('change', e => {
+      state.showPoles = e.target.checked;
+      magnetPieces.forEach(p => { if (p.lblN) p.lblN.visible = state.showPoles; if (p.lblS) p.lblS.visible = state.showPoles; });
+    });
+
+    let camAnim = null;
+    const camPresets = {
+      iso:   { pos: new THREE.Vector3(5.8, 8.2, 9.4),  target: new THREE.Vector3(0, 0, 0) },
+      top:   { pos: new THREE.Vector3(0, 14.2, 0.05),  target: new THREE.Vector3(0, 0, 0) },
+      side:  { pos: new THREE.Vector3(0, 2.5, 13.0),   target: new THREE.Vector3(0, 0, 0) },
+      reset: { pos: new THREE.Vector3(5.8, 8.2, 9.4),  target: new THREE.Vector3(0, 0, 0) }
+    };
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = camPresets[btn.dataset.cam];
+        if (!p) return;
+        camAnim = { sPos: camera.position.clone(), ePos: p.pos.clone(), sTgt: controls.target.clone(), eTgt: p.target.clone(), t: 0 };
+      });
+    });
+
+    let panelOpen = true;
+    const panel = document.getElementById('control-panel');
+    document.getElementById('btn-toggle-panel').addEventListener('click', () => {
+      panelOpen = !panelOpen;
+      panel.style.transform = panelOpen ? 'translateX(0)' : 'translateX(105%)';
+      document.getElementById('toggle-panel-text').textContent = panelOpen ? 'إخفاء اللوحة' : 'إظهار اللوحة';
+    });
+
+    const btnTheme = document.getElementById('btn-theme');
+    btnTheme.addEventListener('click', () => {
+      state.isLightTheme = !state.isLightTheme;
+      document.body.classList.toggle('theme-light', state.isLightTheme);
+      document.body.classList.toggle('theme-dark', !state.isLightTheme);
+      scene.background = new THREE.Color(state.isLightTheme ? 0xffffff : 0x0f172a);
+      cardboardMesh.material = state.isLightTheme ? matCardboardLight : matCardboardDark;
+      btnTheme.textContent = state.isLightTheme ? '🌙 الوضع الداكن' : '☀️ وضع المذكرة';
+    });
+
+    const toast = document.getElementById('toast');
+    document.getElementById('btn-screenshot').addEventListener('click', () => {
+      try {
+        renderer.render(scene, camera);
+        const link = document.createElement('a');
+        link.download = `Physics_Fuel_Magnet_${state.tab}_${Date.now()}.png`;
+        link.href = renderer.domElement.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        toast.classList.remove('opacity-0');
+        setTimeout(() => toast.classList.add('opacity-0'), 2200);
+      } catch (err) { console.error(err); }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.inner
