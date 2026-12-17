@@ -153,7 +153,7 @@
     <div class="flex items-center justify-between mb-1.5">
       <div class="flex items-center gap-2">
         <span class="text-xs sm:text-sm font-extrabold">منحنى القوة الدافعة المستحثة (<span class="ltr-num">e</span>)</span>
-        <span class="text-[10px] opacity-70 hidden sm:inline">(اسحب على المنحنى لتغيير θ)</span>
+        <span class="text-[10px] opacity-70 hidden sm:inline">(اسحب لتجميد θ)</span>
       </div>
       <div class="flex items-center gap-2 text-[11px] font-bold">
         <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span><span class="ltr-num">e(θ)</span></span>
@@ -205,6 +205,11 @@
 
       <!-- 1. Live Physics Readout Card -->
       <section class="ui-card p-3 rounded-2xl border space-y-2">
+        <!-- Clear Faraday Status Pill -->
+        <div id="rd-state-pill" class="p-1.5 rounded-xl text-[11px] font-extrabold text-center bg-emerald-600/20 text-emerald-300 border border-emerald-500/40">
+          ▶ الملف يدور (ΔΦm/Δt ≠ 0 ← يتولد تيار مستحث)
+        </div>
+
         <div class="grid grid-cols-2 gap-2 text-center">
           <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
             <div class="text-[10px] opacity-75">الزاوية <span class="ltr-num">θ</span> (عمودي مع B)</div>
@@ -241,14 +246,23 @@
         </div>
       </section>
 
-      <!-- 2. Playback & Angle Control -->
+      <!-- 2. Distinct Playback Controls (Run vs Freeze Frame vs Actual Stop) -->
       <section class="ui-card p-3 rounded-2xl border space-y-2.5">
-        <div class="flex items-center gap-2">
-          <button id="btn-play" class="flex-1 py-2 rounded-xl text-xs font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow transition">
-            ⏸ إيقاف مؤقت
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="btn-run" class="py-2 px-1 rounded-xl text-[11px] font-extrabold bg-emerald-600 text-white shadow transition">
+            ▶ تشغيل
           </button>
-          <button id="btn-slow" class="ui-btn px-3 py-2 rounded-xl text-xs font-bold transition" title="حركة بطيئة للشرح">
-            🐢 بطيء
+          <button id="btn-freeze" class="ui-btn py-2 px-1 rounded-xl text-[11px] font-extrabold transition" title="تثبيت لحظة أثناء الدوران للشرح">
+            ❄️ تجميد لقطة
+          </button>
+          <button id="btn-stop" class="ui-btn py-2 px-1 rounded-xl text-[11px] font-extrabold transition" title="إيقاف الملف فعلياً فينعدم التيار">
+            ⏹ إيقاف الملف
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <button id="btn-slow" class="ui-btn flex-1 py-1.5 rounded-xl text-[11px] font-bold transition" title="حركة بطيئة للشرح">
+            🐢 تفعيل الحركة البطيئة
           </button>
         </div>
 
@@ -260,7 +274,7 @@
           <input id="sl-theta" type="range" min="0" max="360" step="1" value="0" class="w-full bg-purple-500/40" />
         </div>
 
-        <!-- Quick-Jump Exam Angle Buttons -->
+        <!-- Quick-Jump Exam Angle Buttons (auto-freezes frame at that instant) -->
         <div class="grid grid-cols-3 gap-1.5">
           <button data-ang="0" class="ang-btn ui-btn py-1.5 rounded-lg text-[10px] font-bold">0° (عمودي/صفر)</button>
           <button data-ang="30" class="ang-btn ui-btn py-1.5 rounded-lg text-[10px] font-bold">30° (نصف عظمى)</button>
@@ -280,7 +294,7 @@
             <span>التردد (<span class="ltr-num">f</span>)</span>
             <span id="val-f" class="ltr-num text-blue-400">0.5 Hz</span>
           </div>
-          <input id="sl-f" type="range" min="0.2" max="2.0" step="0.1" value="0.5" class="w-full bg-blue-500/40" />
+          <input id="sl-f" type="range" min="0.0" max="2.0" step="0.1" value="0.5" class="w-full bg-blue-500/40" />
         </div>
 
         <div class="space-y-1">
@@ -347,26 +361,30 @@
     // 1. STATE & PHYSICS CONSTANTS
     // =========================================================================
     const state = {
-      mode: 'ac',        // 'ac' | 'dc' | 'multi'
-      multiCount: 4,     // 4 or 6 coils
-      theta: 0,          // radians [0, 2π)
-      playing: true,
+      mode: 'ac',           // 'ac' | 'dc' | 'multi'
+      multiCount: 4,        // 4 or 6 coils
+      theta: 0,             // radians [0, 2π)
+      runMode: 'running',   // 'running' | 'frozen' (freeze-frame) | 'stopped' (physical stop: ω=0 -> I=0)
       slowMo: false,
-      f: 0.5,            // Hz
-      B: 0.8,            // Tesla
-      N: 150,            // Turns
-      A: 0.05,           // Area in m² (fixed realistic coil area)
+      f: 0.5,               // Hz (0.0 .. 2.0)
+      B: 0.8,               // Tesla
+      N: 150,               // Turns
+      A: 0.05,              // Area in m²
       showB: true,
       showNormal: true,
       showVI: true,
       showFluxGraph: true,
-      isLightTheme: false
+      isLightTheme: false,
+      galvDisplayNorm: 0    // Smooth needle transition when stopping coil
     };
 
-    // Coil dimensions in Three.js world units
-    const COIL_R = 1.35;      // Half-height (distance from Z axis to AB and CD)
-    const COIL_Z_FRONT = 1.5; // Front face (A, D)
-    const COIL_Z_BACK = -1.5; // Back face (B, C)
+    const COIL_R = 1.35;
+    const COIL_Z_FRONT = 1.5;
+    const COIL_Z_BACK = -1.5;
+
+    function isPhysicallyStopped() {
+      return state.runMode === 'stopped' || state.f <= 0.001;
+    }
 
     // =========================================================================
     // 2. THREE.JS SCENE, CAMERA, RENDERER & LIGHTING
@@ -380,7 +398,7 @@
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
-      preserveDrawingBuffer: true // Required for clean PNG screenshot capture
+      preserveDrawingBuffer: true
     });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -397,7 +415,6 @@
     controls.minDistance = 3.2;
     controls.maxDistance = 22;
 
-    // Studio Lighting
     const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 0.85);
     scene.add(hemiLight);
 
@@ -411,12 +428,10 @@
     fillLight.position.set(-7, 4, 5);
     scene.add(fillLight);
 
-    // Subtle Grid Floor
     let gridHelper = new THREE.GridHelper(18, 18, 0x334155, 0x1e293b);
     gridHelper.position.y = -2.75;
     scene.add(gridHelper);
 
-    // Helper: Crisp 3D Canvas Sprite Label
     function createLabelSprite(text, bgColor, textColor = '#ffffff', fontSize = 56, w = 160, h = 110, scale = 0.55) {
       const c = document.createElement('canvas');
       c.width = w;
@@ -426,7 +441,8 @@
       if (bgColor !== 'transparent') {
         ctx.fillStyle = bgColor;
         ctx.beginPath();
-        ctx.roundRect(8, 8, w - 16, h - 16, 22);
+        if (ctx.roundRect) ctx.roundRect(8, 8, w - 16, h - 16, 22);
+        else ctx.rect(8, 8, w - 16, h - 16);
         ctx.fill();
       }
       ctx.fillStyle = textColor;
@@ -448,7 +464,6 @@
     const matCopperAB = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.2, metalness: 0.85 });
     const matCopperCD = new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.25, metalness: 0.8 });
     const matCopperDim = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.35, metalness: 0.75 });
-    const matCopperActive = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.55, roughness: 0.2, metalness: 0.85 });
     const matBrass = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.24, metalness: 0.92 });
     const matInsulator = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7, metalness: 0.1 });
     const matGraphite = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.65, metalness: 0.3 });
@@ -464,7 +479,6 @@
       mesh.castShadow = true;
       mesh.receiveShadow = true;
 
-      // Embossed N / S letter on front face (+Z)
       const c = document.createElement('canvas');
       c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
@@ -483,7 +497,6 @@
     }
     scene.add(createMagnetPole(true), createMagnetPole(false));
 
-    // Uniform Magnetic Field Lines (B) from N (-X) to S (+X)
     const fieldGroup = new THREE.Group();
     scene.add(fieldGroup);
     for (let y of [-1.05, 0, 1.05]) {
@@ -506,40 +519,32 @@
     const rotorGroup = new THREE.Group();
     scene.add(rotorGroup);
 
-    // Central Insulated Shaft along Z-axis
     const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 6.2, 20), matInsulator);
     shaft.rotation.x = Math.PI / 2;
     shaft.position.z = 0.85;
     rotorGroup.add(shaft);
 
-    // --- Single Coil ABCD Group (used in AC and DC modes) ---
     const singleCoilGroup = new THREE.Group();
     rotorGroup.add(singleCoilGroup);
 
-    // Build Rectangular Coil ABCD in YZ plane (at theta=0):
-    // AB at y=-COIL_R, CD at y=+COIL_R, BC at z=COIL_Z_BACK, DA at z=COIL_Z_FRONT
     const wireRad = 0.068;
-    const lenZ = COIL_Z_FRONT - COIL_Z_BACK; // 3.0
-    const lenY = COIL_R * 2;                 // 2.7
+    const lenZ = COIL_Z_FRONT - COIL_Z_BACK;
+    const lenY = COIL_R * 2;
 
-    // Side AB (Bottom, warm gold/copper highlight)
     const sideAB = new THREE.Mesh(new THREE.CylinderGeometry(wireRad, wireRad, lenZ, 16), matCopperAB);
     sideAB.rotation.x = Math.PI / 2;
     sideAB.position.set(0, -COIL_R, 0);
     singleCoilGroup.add(sideAB);
 
-    // Side CD (Top, distinct copper/teal highlight)
     const sideCD = new THREE.Mesh(new THREE.CylinderGeometry(wireRad, wireRad, lenZ, 16), matCopperCD);
     sideCD.rotation.x = Math.PI / 2;
     sideCD.position.set(0, COIL_R, 0);
     singleCoilGroup.add(sideCD);
 
-    // Back Side BC (z = COIL_Z_BACK)
     const sideBC = new THREE.Mesh(new THREE.CylinderGeometry(wireRad, wireRad, lenY, 16), matCopper);
     sideBC.position.set(0, 0, COIL_Z_BACK);
     singleCoilGroup.add(sideBC);
 
-    // Front Vertical Leads from A and D toward the shaft
     const leadA_vert = new THREE.Mesh(new THREE.CylinderGeometry(wireRad, wireRad, COIL_R - 0.42, 16), matCopperAB);
     leadA_vert.position.set(0, -(COIL_R + 0.42) / 2, COIL_Z_FRONT);
     singleCoilGroup.add(leadA_vert);
@@ -548,7 +553,6 @@
     leadD_vert.position.set(0, (COIL_R + 0.22) / 2, COIL_Z_FRONT);
     singleCoilGroup.add(leadD_vert);
 
-    // Corner Labels A, B, C, D moving with the coil
     const lblA = createLabelSprite('A', 'rgba(245,158,11,0.92)', '#0f172a', 64, 110, 110, 0.46);
     lblA.position.set(0, -COIL_R - 0.32, COIL_Z_FRONT + 0.15);
     const lblB = createLabelSprite('B', 'rgba(245,158,11,0.92)', '#0f172a', 64, 110, 110, 0.46);
@@ -559,16 +563,15 @@
     lblD.position.set(0, COIL_R + 0.32, COIL_Z_FRONT + 0.15);
     singleCoilGroup.add(lblA, lblB, lblC, lblD);
 
-    // --- 3D Normal Vector (n) & Angle Sector Arc (θ between n and B) ---
+    // Normal Vector (n) & Angle Sector Arc (θ between n and B)
     const normalGroup = new THREE.Group();
-    scene.add(normalGroup); // World-space group so sector stays between +X (B) and n
+    scene.add(normalGroup);
 
     const arrowN = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 0), 1.65, 0xa855f7, 0.3, 0.16);
     const lblN = createLabelSprite('العمودي (n)', 'rgba(168,85,247,0.9)', '#ffffff', 42, 260, 90, 0.45);
     const arrowBRef = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 0), 1.65, 0x38bdf8, 0.25, 0.12);
     normalGroup.add(arrowN, lblN, arrowBRef);
 
-    // Dynamic Angle Sector Mesh for θ
     let thetaSectorMesh = new THREE.Mesh(
       new THREE.BufferGeometry(),
       new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.32, side: THREE.DoubleSide })
@@ -583,7 +586,6 @@
       arrowN.setDirection(new THREE.Vector3(nx, ny, 0));
       lblN.position.set(nx * 1.95, ny * 1.95, 0.1);
 
-      // Rebuild sector from 0 to -thetaRad in XY plane
       const segs = Math.max(2, Math.floor((thetaRad / (Math.PI * 2)) * 48));
       const rSec = 1.05;
       const verts = [];
@@ -600,25 +602,20 @@
       thetaSectorMesh.geometry = geo;
     }
 
-    // --- Velocity (v) and Induced Current (I) Arrows on Coil ---
+    // Velocity (v) and Induced Current (I) Arrows on Coil
     const viGroup = new THREE.Group();
     singleCoilGroup.add(viGroup);
 
-    // Velocity arrows in local coil coords:
-    // For clockwise rotation around +Z, AB at (0, -r) has local velocity along (-1, 0, 0)!
-    // Wait: let's verify! At theta=0, AB is at bottom (0,-r) moving LEFT (-x).
-    // At theta=90°, local -X rotated clockwise by 90° becomes +Y (UP)! Yes!
     const velAB = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, -COIL_R, 0), 0.85, 0x22d3ee, 0.24, 0.13);
     const velCD = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, COIL_R, 0), 0.85, 0x22d3ee, 0.24, 0.13);
     viGroup.add(velAB, velCD);
 
-    // Induced Current Arrows along AB, BC, CD (length scales with |sin(θ)|, flips every 180°)
     const curAB = new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, -COIL_R, 0.6), 1.2, 0xf43f5e, 0.28, 0.16);
     const curCD = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, COIL_R, -0.6), 1.2, 0xf43f5e, 0.28, 0.16);
     const curBC = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, -0.6, COIL_Z_BACK), 1.2, 0xf43f5e, 0.28, 0.16);
     viGroup.add(curAB, curCD, curBC);
 
-    // --- Multi-Coil Group (Mode 3) ---
+    // Multi-Coil Group (Mode 3)
     const multiCoilGroup = new THREE.Group();
     rotorGroup.add(multiCoilGroup);
     let multiCoilMeshes = [];
@@ -654,7 +651,6 @@
     // =========================================================================
     // 5. SLIP RINGS (MODE 1) vs SPLIT-RING COMMUTATOR (MODE 2 & 3)
     // =========================================================================
-    // Mode 1: Two Separate Brass Slip Rings (R1 at z=2.55, R2 at z=3.35)
     const acRingsGroup = new THREE.Group();
     rotorGroup.add(acRingsGroup);
 
@@ -668,13 +664,11 @@
     ringR2.position.z = 3.35;
     acRingsGroup.add(ringR1, ringR2);
 
-    // Lead from A (bottom) -> R1 (z=2.55)
     const leadA_to_R1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.05, 12), matCopperAB);
     leadA_to_R1.rotation.x = Math.PI / 2;
     leadA_to_R1.position.set(0, -0.45, 2.02);
     acRingsGroup.add(leadA_to_R1);
 
-    // Lead from D (top) -> passes cleanly through insulated inner channel past R1 -> connects to R2 (z=3.35)
     const leadD_inner = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.85, 12), matCopperCD);
     leadD_inner.rotation.x = Math.PI / 2;
     leadD_inner.position.set(0, 0.22, 2.42);
@@ -682,7 +676,6 @@
     leadD_step.position.set(0, 0.37, 3.35);
     acRingsGroup.add(leadD_inner, leadD_step);
 
-    // Mode 2 & 3: Split-Ring Commutator at z=2.95
     const dcCommGroup = new THREE.Group();
     rotorGroup.add(dcCommGroup);
 
@@ -690,28 +683,16 @@
       while (dcCommGroup.children.length > 0) {
         dcCommGroup.remove(dcCommGroup.children[0]);
       }
-      // Dark insulating core inside commutator
       const core = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.86, 32), matInsulator);
       core.rotation.x = Math.PI / 2;
       core.position.z = 2.95;
       dcCommGroup.add(core);
 
-      const gapAngle = 0.14; // Clear dark insulating slit
+      const gapAngle = 0.14;
       const segSpan = (Math.PI * 2) / numSegments - gapAngle;
 
       for (let i = 0; i < numSegments; i++) {
-        // For numSegments = 2:
-        // Gaps at angle = 0 (+X) and π (-X) -> HORIZONTAL slit at theta=0, right under brushes F1 (-X) & F2 (+X)!
         const startAng = i * ((Math.PI * 2) / numSegments) + gapAngle / 2;
-        // CylinderGeometry thetaStart=0 is along +Z; after rotateX(PI/2), +Z maps to -Y.
-        // Better: build custom extruded arc or CylinderGeometry rotated around Z!
-        const arcGeo = new THREE.CylinderGeometry(0.54, 0.54, 0.82, 24, 1, true, 0, segSpan);
-        arcGeo.rotateX(Math.PI / 2);
-        // After rotateX(PI/2), angle 0 is at (0, +r) or (0, -r). Let's align cleanly:
-        // In Three.js CylinderGeometry, x = r*sin(u), z = r*cos(u).
-        // After rotateX(PI/2): x' = r*sin(u), y' = -r*cos(u).
-        // So u=0 is at bottom (0, -r), u=PI/2 is at right (+r, 0), u=PI is at top (0, +r), u=3PI/2 is at left (-r, 0).
-        // We want gap at +X (u=PI/2) and -X (u=3PI/2)!
         const uOffset = Math.PI / 2 + startAng;
         const segGeo = new THREE.CylinderGeometry(0.54, 0.54, 0.82, 20, 1, true, uOffset, segSpan);
         segGeo.rotateX(Math.PI / 2);
@@ -720,7 +701,6 @@
         dcCommGroup.add(segMesh);
       }
 
-      // Leads from A (bottom) and D (top) to commutator halves
       const lA = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.45, 12), matCopperAB);
       lA.rotation.x = Math.PI / 2;
       lA.position.set(0, -0.46, 2.22);
@@ -744,12 +724,10 @@
     const lblF2 = createLabelSprite('F2', 'rgba(30,41,59,0.9)', '#ffffff', 52, 120, 95, 0.42);
     scene.add(lblF1, lblF2);
 
-    // External Circuit Wire Path (from F2 right -> down/front -> Light Bulb -> Resistor -> F1 left)
     let extPathCurve = null;
     let extWireMesh = new THREE.Mesh(new THREE.BufferGeometry(), matWireExt);
     scene.add(extWireMesh);
 
-    // Glowing Light Bulb in External Circuit
     const bulbGroup = new THREE.Group();
     bulbGroup.position.set(0.85, -1.55, 4.15);
     scene.add(bulbGroup);
@@ -767,7 +745,6 @@
     bulbGlass.position.y = 0.38;
     bulbGroup.add(bulbBase, bulbGlass);
 
-    // Mini 3D Galvanometer Dial in External Circuit
     const galvGroup = new THREE.Group();
     galvGroup.position.set(-0.95, -1.45, 4.15);
     scene.add(galvGroup);
@@ -795,7 +772,6 @@
       ctx.arc(128, 165, 110, Math.PI * 1.15, Math.PI * 1.85);
       ctx.stroke();
 
-      // Zero mark
       ctx.strokeStyle = '#dc2626';
       ctx.beginPath();
       ctx.moveTo(128, 55); ctx.lineTo(128, 75);
@@ -806,7 +782,6 @@
       ctx.textAlign = 'center';
       ctx.fillText('G', 128, 118);
 
-      // Oscillating Needle
       const ang = -Math.PI / 2 + normI * 0.95;
       ctx.strokeStyle = '#ef4444';
       ctx.lineWidth = 6;
@@ -839,7 +814,6 @@
       lblF1.position.set(-1.12, 0.32, zF1);
       lblF2.position.set(1.12, 0.32, zF2);
 
-      // Build smooth external wire path from F2 (+X) -> Bulb -> Galvanometer -> F1 (-X)
       const pts = [
         new THREE.Vector3(0.84, 0, zF2),
         new THREE.Vector3(1.85, 0, zF2),
@@ -857,17 +831,32 @@
     updateBrushesAndExternalCircuit();
 
     // =========================================================================
-    // 7. PHYSICS CALCULATION & SYNCHRONIZED 2D GRAPH (OSCILLOSCOPE)
+    // 7. STRICT FARADAY PHYSICS & SYNCHRONIZED 2D GRAPH (OSCILLOSCOPE)
     // =========================================================================
     function getPhysicsValues(thetaRad) {
+      const stopped = isPhysicallyStopped();
+      const phiMax = state.B * state.A;
+      // Magnetic flux Φm ALWAYS exists physically as long as B > 0, even when coil is stopped!
+      const flux = phiMax * Math.cos(thetaRad);
+
+      if (stopped) {
+        return {
+          stopped: true,
+          Emax: 0,
+          Eeff: 0,
+          eInst: 0,
+          flux,
+          phiMax,
+          normExt: 0
+        };
+      }
+
       const omega = 2 * Math.PI * state.f;
       const Emax = state.N * state.B * state.A * omega;
       const Eeff = Emax * Math.SQRT1_2;
-      const phiMax = state.B * state.A;
-      const flux = phiMax * Math.cos(thetaRad);
 
       let eInst = 0;
-      let normExt = 0; // [-1, +1] for external circuit & galvanometer
+      let normExt = 0;
 
       if (state.mode === 'ac') {
         eInst = Emax * Math.sin(thetaRad);
@@ -876,7 +865,6 @@
         eInst = Math.abs(Emax * Math.sin(thetaRad));
         normExt = Math.abs(Math.sin(thetaRad));
       } else {
-        // Multi-coil: envelope of max |sin(theta + k*pi/n)|
         let maxS = 0;
         for (let k = 0; k < state.multiCount; k++) {
           const s = Math.abs(Math.sin(thetaRad + (k * Math.PI) / state.multiCount));
@@ -886,10 +874,9 @@
         normExt = maxS;
       }
 
-      return { Emax, Eeff, eInst, flux, phiMax, normExt };
+      return { stopped: false, Emax, Eeff, eInst, flux, phiMax, normExt };
     }
 
-    // 2D Oscilloscope Canvas
     const graphCanvas = document.getElementById('graph-canvas');
     const gCtx = graphCanvas.getContext('2d');
 
@@ -900,6 +887,8 @@
       const plotW = w - padL - padR;
       const plotH = h - padT - padB;
       const midY = padT + plotH / 2;
+
+      const stopped = isPhysicallyStopped();
 
       gCtx.clearRect(0, 0, w, h);
       gCtx.fillStyle = state.isLightTheme ? '#f8fafc' : '#020617';
@@ -913,7 +902,6 @@
       gCtx.moveTo(padL, padT); gCtx.lineTo(padL, h - padB);
       gCtx.stroke();
 
-      // Angle markers (0°, 90°, 180°, 270°, 360°)
       gCtx.fillStyle = state.isLightTheme ? '#475569' : '#94a3b8';
       gCtx.font = 'bold 10px Cairo, sans-serif';
       gCtx.textAlign = 'center';
@@ -933,7 +921,7 @@
 
       // Reference lines: E_max and E_eff
       gCtx.setLineDash([4, 4]);
-      gCtx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+      gCtx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
       gCtx.beginPath();
       gCtx.moveTo(padL, midY - amp); gCtx.lineTo(w - padR, midY - amp);
       gCtx.stroke();
@@ -943,7 +931,7 @@
 
       if (state.mode === 'ac') {
         const yEff = midY - amp * 0.707;
-        gCtx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+        gCtx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
         gCtx.beginPath();
         gCtx.moveTo(padL, yEff); gCtx.lineTo(w - padR, yEff);
         gCtx.stroke();
@@ -951,7 +939,7 @@
         gCtx.fillText('Eeff', padL - 4, yEff + 4);
       }
 
-      // Optional Magnetic Flux Φm(θ) = cos(θ) dashed overlay
+      // Magnetic Flux Φm(θ) = cos(θ) overlay (ALWAYS active even when stopped!)
       if (state.showFluxGraph) {
         gCtx.strokeStyle = '#f59e0b';
         gCtx.lineWidth = 1.8;
@@ -965,8 +953,8 @@
         gCtx.stroke();
       }
 
-      // In Multi-Coil mode, draw faint individual rectified coil curves
-      if (state.mode === 'multi') {
+      // Multi-coil faint curves
+      if (state.mode === 'multi' && !stopped) {
         gCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
         gCtx.lineWidth = 1;
         for (let k = 0; k < state.multiCount; k++) {
@@ -982,10 +970,10 @@
         }
       }
 
-      // Main EMF Curve e(θ)
-      gCtx.setLineDash([]);
-      gCtx.strokeStyle = '#10b981';
-      gCtx.lineWidth = 2.6;
+      // Main EMF Curve e(θ) — faint ghost when physically stopped, solid when running/frozen!
+      gCtx.setLineDash(stopped ? [3, 4] : []);
+      gCtx.strokeStyle = stopped ? 'rgba(16, 185, 129, 0.25)' : '#10b981';
+      gCtx.lineWidth = stopped ? 1.5 : 2.6;
       gCtx.beginPath();
       for (let i = 0; i <= 240; i++) {
         const th = (i / 240) * Math.PI * 2;
@@ -1002,6 +990,16 @@
         if (i === 0) gCtx.moveTo(x, y); else gCtx.lineTo(x, y);
       }
       gCtx.stroke();
+      gCtx.setLineDash([]);
+
+      // When physically stopped, draw actual e = 0 flat line along horizontal axis
+      if (stopped) {
+        gCtx.strokeStyle = '#f43f5e';
+        gCtx.lineWidth = 2.4;
+        gCtx.beginPath();
+        gCtx.moveTo(padL, midY); gCtx.lineTo(w - padR, midY);
+        gCtx.stroke();
+      }
 
       // Current Tracking Vertical Cursor & Dots
       const curX = thetaToX(state.theta);
@@ -1013,7 +1011,7 @@
 
       const phys = getPhysicsValues(state.theta);
       const curY = midY - phys.normExt * amp;
-      gCtx.fillStyle = '#10b981';
+      gCtx.fillStyle = stopped ? '#f43f5e' : '#10b981';
       gCtx.beginPath();
       gCtx.arc(curX, curY, 5.5, 0, Math.PI * 2);
       gCtx.fill();
@@ -1028,9 +1026,26 @@
         gCtx.arc(curX, fluxY, 4.2, 0, Math.PI * 2);
         gCtx.fill();
       }
+
+      // Clear status label inside graph when Stopped or Frozen
+      if (stopped) {
+        gCtx.fillStyle = 'rgba(225, 29, 72, 0.9)';
+        gCtx.fillRect(padL + 10, padT + 4, 188, 22);
+        gCtx.fillStyle = '#ffffff';
+        gCtx.font = 'bold 11px Cairo, sans-serif';
+        gCtx.textAlign = 'center';
+        gCtx.fillText('⏹ الملف متوقف (ω = 0 ⇒ e = 0)', padL + 104, padT + 19);
+      } else if (state.runMode === 'frozen') {
+        gCtx.fillStyle = 'rgba(2, 132, 199, 0.9)';
+        gCtx.fillRect(padL + 10, padT + 4, 175, 22);
+        gCtx.fillStyle = '#ffffff';
+        gCtx.font = 'bold 11px Cairo, sans-serif';
+        gCtx.textAlign = 'center';
+        gCtx.fillText('❄️ لقطة مجمّدة للشرح اللحظي', padL + 97, padT + 19);
+      }
     }
 
-    // Click / Drag directly on Graph to scrub θ
+    // Click / Drag directly on Graph -> enters Freeze Frame mode at that angle
     let draggingGraph = false;
     function scrubGraph(clientX) {
       const rect = graphCanvas.getBoundingClientRect();
@@ -1038,8 +1053,12 @@
       const padR = 14 * (rect.width / graphCanvas.width);
       const u = Math.max(0, Math.min(1, (clientX - rect.left - padL) / (rect.width - padL - padR)));
       state.theta = u * Math.PI * 2;
-      state.playing = false;
-      updatePlayBtn();
+      if (state.f <= 0.001) {
+        state.f = 0.5;
+        document.getElementById('sl-f').value = 0.5;
+        document.getElementById('val-f').textContent = '0.5 Hz';
+      }
+      setRunMode('frozen');
     }
     graphCanvas.addEventListener('mousedown', e => { draggingGraph = true; scrubGraph(e.clientX); });
     window.addEventListener('mousemove', e => { if (draggingGraph) scrubGraph(e.clientX); });
@@ -1049,23 +1068,68 @@
     window.addEventListener('touchend', () => { draggingGraph = false; });
 
     // =========================================================================
-    // 8. UI CONTROLS & MODE SWITCHING
+    // 8. UI CONTROLS & 3-STATE PLAYBACK SYSTEM (RUN / FREEZE / ACTUAL STOP)
     // =========================================================================
-    function updatePlayBtn() {
-      const btn = document.getElementById('btn-play');
-      btn.textContent = state.playing ? '⏸ إيقاف مؤقت' : '▶ تشغيل الدوران';
+    const btnRun = document.getElementById('btn-run');
+    const btnFreeze = document.getElementById('btn-freeze');
+    const btnStop = document.getElementById('btn-stop');
+    const statePill = document.getElementById('rd-state-pill');
+
+    function setRunMode(mode) {
+      if (mode === 'running' && state.f <= 0.001) {
+        state.f = 0.5;
+        document.getElementById('sl-f').value = 0.5;
+        document.getElementById('val-f').textContent = '0.5 Hz';
+      }
+      state.runMode = mode;
+      syncRunButtonsUI();
     }
 
-    document.getElementById('btn-play').addEventListener('click', () => {
-      state.playing = !state.playing;
-      updatePlayBtn();
+    function syncRunButtonsUI() {
+      const stopped = isPhysicallyStopped();
+      const activeMode = stopped ? 'stopped' : state.runMode;
+
+      btnRun.className = activeMode === 'running'
+        ? 'py-2 px-1 rounded-xl text-[11px] font-extrabold bg-emerald-600 text-white shadow transition'
+        : 'ui-btn py-2 px-1 rounded-xl text-[11px] font-extrabold transition';
+
+      btnFreeze.className = activeMode === 'frozen'
+        ? 'py-2 px-1 rounded-xl text-[11px] font-extrabold bg-sky-600 text-white shadow transition'
+        : 'ui-btn py-2 px-1 rounded-xl text-[11px] font-extrabold transition';
+
+      btnStop.className = activeMode === 'stopped'
+        ? 'py-2 px-1 rounded-xl text-[11px] font-extrabold bg-rose-600 text-white shadow transition'
+        : 'ui-btn py-2 px-1 rounded-xl text-[11px] font-extrabold transition';
+
+      if (activeMode === 'running') {
+        statePill.className = 'p-1.5 rounded-xl text-[11px] font-extrabold text-center bg-emerald-600/20 text-emerald-300 border border-emerald-500/40';
+        statePill.textContent = '▶ الملف يدور (ΔΦm/Δt ≠ 0 ← يتولد تيار مستحث)';
+      } else if (activeMode === 'frozen') {
+        statePill.className = 'p-1.5 rounded-xl text-[11px] font-extrabold text-center bg-sky-600/20 text-sky-300 border border-sky-500/40';
+        statePill.textContent = '❄️ لقطة مجمّدة أثناء الدوران (لتوضيح القيمة اللحظية للشرح)';
+      } else {
+        statePill.className = 'p-1.5 rounded-xl text-[11px] font-extrabold text-center bg-rose-600/25 text-rose-300 border border-rose-500/50';
+        statePill.textContent = '⏹ الملف متوقف فعلياً (ω = 0 ⇒ ΔΦm/Δt = 0 ← لا يوجد تيار!)';
+      }
+    }
+
+    btnRun.addEventListener('click', () => setRunMode('running'));
+    btnFreeze.addEventListener('click', () => {
+      if (state.f <= 0.001) {
+        state.f = 0.5;
+        document.getElementById('sl-f').value = 0.5;
+        document.getElementById('val-f').textContent = '0.5 Hz';
+      }
+      setRunMode('frozen');
     });
+    btnStop.addEventListener('click', () => setRunMode('stopped'));
 
     const btnSlow = document.getElementById('btn-slow');
     btnSlow.addEventListener('click', () => {
       state.slowMo = !state.slowMo;
       btnSlow.classList.toggle('bg-amber-600', state.slowMo);
       btnSlow.classList.toggle('text-white', state.slowMo);
+      btnSlow.textContent = state.slowMo ? '🐢 الحركة البطيئة (مفعّلة)' : '🐢 تفعيل الحركة البطيئة';
     });
 
     // Mode Tabs
@@ -1094,7 +1158,6 @@
       });
     });
 
-    // Multi-coil count buttons
     document.querySelectorAll('.coil-cnt-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         state.multiCount = parseInt(btn.dataset.coils, 10);
@@ -1109,20 +1172,26 @@
       });
     });
 
-    // Manual Angle Slider & Exam Preset Buttons
+    // Manual Angle Slider: keeps 'stopped' if already stopped (to demonstrate static flux), else freezes frame
     const slTheta = document.getElementById('sl-theta');
     slTheta.addEventListener('input', e => {
       state.theta = (parseFloat(e.target.value) * Math.PI) / 180;
-      state.playing = false;
-      updatePlayBtn();
+      if (state.runMode === 'running') {
+        setRunMode('frozen');
+      }
     });
 
+    // Quick Exam Angle Buttons: always enter Freeze Frame so teacher can explain that instant!
     document.querySelectorAll('.ang-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const deg = parseFloat(btn.dataset.ang);
         state.theta = (deg * Math.PI) / 180;
-        state.playing = false;
-        updatePlayBtn();
+        if (state.f <= 0.001) {
+          state.f = 0.5;
+          document.getElementById('sl-f').value = 0.5;
+          document.getElementById('val-f').textContent = '0.5 Hz';
+        }
+        setRunMode('frozen');
       });
     });
 
@@ -1130,6 +1199,7 @@
     document.getElementById('sl-f').addEventListener('input', e => {
       state.f = parseFloat(e.target.value);
       document.getElementById('val-f').textContent = `${state.f.toFixed(1)} Hz`;
+      syncRunButtonsUI();
     });
     document.getElementById('sl-b').addEventListener('input', e => {
       state.B = parseFloat(e.target.value);
@@ -1150,7 +1220,6 @@
     });
     document.getElementById('chk-vi').addEventListener('change', e => {
       state.showVI = e.target.checked;
-      viGroup.visible = state.showVI;
     });
     document.getElementById('chk-flux-graph').addEventListener('change', e => {
       state.showFluxGraph = e.target.checked;
@@ -1239,23 +1308,27 @@
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
-      // 1. Advance Rotation Angle θ (clockwise around +Z)
-      if (state.playing) {
+      const stopped = isPhysicallyStopped();
+      const isRunning = state.runMode === 'running' && !stopped;
+
+      // 1. Advance Rotation Angle ONLY when actually running!
+      if (isRunning) {
         const speedScale = state.slowMo ? 0.25 : 1.0;
         state.theta = (state.theta + dt * state.f * Math.PI * 1.1 * speedScale) % (Math.PI * 2);
       }
 
-      // Apply exact clockwise rotation
       rotorGroup.rotation.z = -state.theta;
       updateNormalAndSector(state.theta);
 
-      // 2. Compute Live Physics
+      // 2. Compute Live Physics (Strict Faraday's Law!)
       const phys = getPhysicsValues(state.theta);
       const deg = (state.theta * 180) / Math.PI;
       const sinTh = Math.sin(state.theta);
 
-      // 3. Update Induced Current Arrows inside Single Coil (A->B->C->D for 0<θ<180, reversed for 180<θ<360)
-      if (state.showVI && state.mode !== 'multi') {
+      // 3. Velocity (v) & Induced Current (I) Arrows inside Single Coil
+      // Hide COMPLETELY when coil is physically stopped (v = 0, I = 0)!
+      viGroup.visible = state.showVI && state.mode !== 'multi' && !stopped;
+      if (viGroup.visible) {
         const absSin = Math.abs(sinTh);
         const showCur = absSin > 0.04;
         curAB.visible = showCur;
@@ -1278,32 +1351,53 @@
         }
       }
 
-      // 4. Highlight Active Coil in Multi-Coil Mode
+      // 4. Multi-Coil Highlight (turns off cleanly when stopped!)
       if (state.mode === 'multi') {
-        let bestIdx = 0;
-        let bestVal = -1;
-        multiCoilMeshes.forEach((c, idx) => {
-          const v = Math.abs(Math.sin(state.theta + c.angle));
-          if (v > bestVal) { bestVal = v; bestIdx = idx; }
-        });
-        multiCoilMeshes.forEach((c, idx) => {
-          const isAct = idx === bestIdx;
-          c.mat.color.setHex(isAct ? 0xfbbf24 : 0x92400e);
-          c.mat.emissive.setHex(isAct ? 0xd97706 : 0x000000);
-          c.mat.emissiveIntensity = isAct ? 0.65 : 0;
-        });
+        if (stopped) {
+          multiCoilMeshes.forEach(c => {
+            c.mat.color.setHex(0x92400e);
+            c.mat.emissive.setHex(0x000000);
+            c.mat.emissiveIntensity = 0;
+          });
+        } else {
+          let bestIdx = 0, bestVal = -1;
+          multiCoilMeshes.forEach((c, idx) => {
+            const v = Math.abs(Math.sin(state.theta + c.angle));
+            if (v > bestVal) { bestVal = v; bestIdx = idx; }
+          });
+          multiCoilMeshes.forEach((c, idx) => {
+            const isAct = idx === bestIdx;
+            c.mat.color.setHex(isAct ? 0xfbbf24 : 0x92400e);
+            c.mat.emissive.setHex(isAct ? 0xd97706 : 0x000000);
+            c.mat.emissiveIntensity = isAct ? 0.65 : 0;
+          });
+        }
       }
 
-      // 5. External Circuit: Bulb Glow, Mini Galvanometer, and Current Spheres
-      bulbGlassMat.emissiveIntensity = Math.min(2.2, phys.normExt * phys.normExt * 2.0);
-      drawMiniGalvanometer(phys.normExt);
+      // 5. External Circuit: Bulb Glow, Smooth Mini Galvanometer, and Current Spheres
+      const targetBulbGlow = stopped ? 0 : Math.min(2.2, phys.normExt * phys.normExt * 2.0);
+      bulbGlassMat.emissiveIntensity += (targetBulbGlow - bulbGlassMat.emissiveIntensity) * Math.min(1, dt * 12);
 
-      const hasExtI = Math.abs(phys.normExt) > 0.03;
+      // Smoothly drop galvanometer needle to 0 when stopped; snap/track when running or frozen
+      if (stopped) {
+        state.galvDisplayNorm += (0 - state.galvDisplayNorm) * Math.min(1, dt * 10);
+      } else {
+        state.galvDisplayNorm = phys.normExt;
+      }
+      drawMiniGalvanometer(state.galvDisplayNorm);
+
+      // External Current Spheres:
+      // - Stopped: hidden (no current!)
+      // - Frozen: visible in place if |normExt| > 0.03, but COMPLETELY FROZEN (no motion!)
+      // - Running: visible and moving proportional to normExt and frequency!
+      const hasExtI = !stopped && Math.abs(phys.normExt) > 0.03;
       extParticles.forEach(sp => {
         sp.visible = hasExtI;
         if (hasExtI && extPathCurve) {
-          // normExt > 0 => F2 -> F1 (u increases from 0 to 1)
-          sp.userData.u = (sp.userData.u + dt * phys.normExt * 0.48 + 10) % 1;
+          if (isRunning) {
+            const speedScale = state.slowMo ? 0.35 : 1.0;
+            sp.userData.u = (sp.userData.u + dt * phys.normExt * 0.48 * Math.max(0.4, state.f) * speedScale + 10) % 1;
+          }
           sp.position.copy(extPathCurve.getPointAt(sp.userData.u));
         }
       });
@@ -1321,7 +1415,10 @@
 
       const coilDirEl = document.getElementById('rd-coil-dir');
       const extDirEl = document.getElementById('rd-ext-dir');
-      if (state.mode === 'multi') {
+      if (stopped) {
+        coilDirEl.textContent = 'صفر (متوقف)';
+        extDirEl.textContent = 'صفر (متوقف)';
+      } else if (state.mode === 'multi') {
         coilDirEl.textContent = 'متغير (ملف نشط)';
         extDirEl.textContent = 'F2 → F1 (ثابت)';
       } else if (Math.abs(sinTh) < 0.03) {
@@ -1355,6 +1452,7 @@
     }
 
     window.onload = function () {
+      syncRunButtonsUI();
       animate(performance.now());
     };
   </script>
