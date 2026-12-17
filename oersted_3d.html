@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تجربة أورستد 3D — Physics Fuel | م/ إبراهيم أبوزيد</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: 'Cairo', Tahoma, sans-serif; user-select: none; }
+    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; touch-action: none; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .panel-scroll::-webkit-scrollbar { width: 5px; }
+    .panel-scroll::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.45); border-radius: 999px; }
+    input[type="range"] { -webkit-appearance: none; appearance: none; height: 7px; border-radius: 999px; outline: none; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #2563eb; border: 3px solid #fff; cursor: pointer; }
+    .ltr-num { direction: ltr; display: inline-block; font-variant-numeric: tabular-nums; }
+    .theme-dark .ui-panel { background: rgba(15,23,42,0.92); color: #f8fafc; border-color: rgba(148,163,184,0.22); }
+    .theme-dark .ui-card { background: rgba(30,41,59,0.75); border-color: rgba(148,163,184,0.18); }
+    .theme-dark .ui-btn { background: rgba(51,65,85,0.88); color: #f1f5f9; }
+    .theme-dark .ui-float { background: rgba(15,23,42,0.88); color: #f8fafc; border-color: rgba(148,163,184,0.28); }
+    .theme-light .ui-panel { background: rgba(255,255,255,0.95); color: #0f172a; border-color: rgba(15,23,42,0.14); }
+    .theme-light .ui-card { background: rgba(241,245,249,0.94); border-color: rgba(15,23,42,0.1); }
+    .theme-light .ui-btn { background: rgba(226,232,240,0.95); color: #0f172a; }
+    .theme-light .ui-float { background: rgba(255,255,255,0.94); color: #0f172a; border-color: rgba(15,23,42,0.16); }
+  </style>
+</head>
+<body class="theme-dark bg-slate-950 text-slate-100">
+  <div id="canvas-container"></div>
+
+  <div id="err-box" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-rose-900/95 text-white p-4 rounded-2xl max-w-md text-xs font-bold border border-rose-400 shadow-2xl"></div>
+  <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-5 py-2 rounded-full text-sm font-bold shadow-xl opacity-0 pointer-events-none transition bg-emerald-600 text-white">تم حفظ اللقطة بنجاح!</div>
+
+  <!-- Top-Left Toolbar -->
+  <div class="fixed top-14 sm:top-3 left-3 z-40 flex flex-wrap items-center gap-1.5">
+    <button id="btn-toggle-panel" class="ui-float px-3 py-2 rounded-xl font-extrabold text-xs shadow-lg border flex items-center gap-1.5">
+      <span>☰</span><span id="toggle-panel-text">إخفاء اللوحة</span>
+    </button>
+    <button id="btn-theme" class="ui-float px-3 py-2 rounded-xl font-bold text-xs shadow-lg border">☀️ وضع المذكرة</button>
+    <button id="btn-screenshot" class="px-3 py-2 rounded-xl font-bold text-xs shadow-lg bg-emerald-600 text-white">📸 PNG</button>
+  </div>
+
+  <!-- Bottom-Left Camera Controls & Direct Hint -->
+  <div class="fixed bottom-3 left-3 z-20 flex flex-col gap-1.5 max-w-[calc(100vw-24px)]">
+    <div class="ui-float px-3 py-1 rounded-xl border text-[11px] font-bold w-fit">👆 اضغط مباشرة على المفتاح السكيني لفتح وغلق الدائرة</div>
+    <div class="flex flex-wrap gap-1.5">
+      <button data-cam="iso" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white">منظور 3D</button>
+      <button data-cam="top" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold">علوي (Top)</button>
+      <button data-cam="side" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold">جانبي</button>
+      <button data-cam="reset" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold">↺ إعادة ضبط</button>
+    </div>
+  </div>
+
+  <!-- Right Control Panel -->
+  <aside id="control-panel" class="ui-panel fixed top-0 right-0 h-full w-80 sm:w-[345px] max-w-[88vw] z-30 transition-transform duration-300 flex flex-col border-l shadow-2xl">
+    <div class="p-3.5 border-b border-slate-500/20 flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-base font-extrabold leading-tight">تجربة أورستد 3D (1820)</h1>
+        <p class="text-[11px] opacity-75">Physics Fuel • م/ إبراهيم أبوزيد</p>
+      </div>
+      <button id="btn-close-panel" class="ui-btn px-2.5 py-1 rounded-xl text-xs font-extrabold">✕ إخفاء</button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto panel-scroll p-3.5 space-y-3">
+      <!-- 1. Circuit Switch & Polarity -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-extrabold opacity-85">الدائرة الكهربية والمفتاح</h2>
+          <span id="sw-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600/25 text-rose-400">الدائرة مفتوحة</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-switch" class="py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow">⚡ غلق المفتاح (K)</button>
+          <button id="btn-polarity" class="ui-btn py-2 rounded-xl text-xs font-extrabold">⇄ عكس البطارية</button>
+        </div>
+
+        <div class="space-y-1 pt-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span>الريوستات — شدة التيار (<span class="ltr-num">I</span>)</span>
+            <span id="val-i" class="ltr-num px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-extrabold">5.0 A</span>
+          </div>
+          <input id="sl-i" type="range" min="0" max="10" step="0.5" value="5" class="w-full bg-amber-500/40" />
+        </div>
+      </section>
+
+      <!-- 2. Live Physics Telemetry -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold opacity-85">قياسات المحصلة والانحراف</span>
+          <span id="dir-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-600/25 text-sky-300">الشمال (0°)</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 text-center">
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[9px] opacity-75">مجال السلك B</div>
+            <div id="val-bw" class="text-xs font-extrabold text-sky-400 ltr-num">0.0 µT</div>
+          </div>
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[9px] opacity-75">مجال الأرض</div>
+            <div class="text-xs font-extrabold text-emerald-400 ltr-num">35.0 µT</div>
+          </div>
+          <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[9px] opacity-75">زاوية الانحراف θ</div>
+            <div id="val-theta" class="text-xs font-extrabold text-amber-400 ltr-num">0.0°</div>
+          </div>
+        </div>
+        <p id="obs-text" class="text-[11px] leading-relaxed opacity-85 pt-1 border-t border-slate-500/20"></p>
+      </section>
+
+      <!-- 3. Wire & Compass Geometry -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <h2 class="text-xs font-extrabold opacity-85">موضع البوصلة واتجاه السلك</h2>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <button data-pos="below" class="pos-btn py-1.5 rounded-xl text-[11px] font-extrabold bg-blue-600 text-white">⬇ البوصلة أسفل السلك</button>
+          <button data-pos="above" class="pos-btn ui-btn py-1.5 rounded-xl text-[11px] font-extrabold">⬆ البوصلة أعلى السلك</button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span>المسافة الرأسية (<span class="ltr-num">d</span>)</span>
+            <span id="val-d" class="ltr-num text-cyan-400">2.0 cm</span>
+          </div>
+          <input id="sl-d" type="range" min="1.5" max="8.0" step="0.5" value="2.0" class="w-full bg-cyan-500/40" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span>زاوية السلك مع الشمال</span>
+            <span id="val-ang" class="ltr-num text-purple-400">0° (موازي)</span>
+          </div>
+          <input id="sl-ang" type="range" min="0" max="90" step="15" value="0" class="w-full bg-purple-500/40" />
+          <p class="text-[10px] opacity-75">💡 جرّب تدوير السلك إلى <strong>90° (شرق–غرب)</strong> لتفهم لماذا لم تنحرف الإبرة في محاولة أورستد الأولى!</p>
+        </div>
+      </section>
+
+      <!-- 4. Oersted's Barrier Test -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2">
+        <h2 class="text-xs font-extrabold opacity-85">اختبار الحواجز (بين السلك والبوصلة)</h2>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-bar="none" class="bar-btn py-1.5 rounded-xl text-[11px] font-extrabold bg-blue-600 text-white">هواء</button>
+          <button data-bar="glass" class="bar-btn ui-btn py-1.5 rounded-xl text-[11px] font-extrabold">زجاج</button>
+          <button data-bar="wood" class="bar-btn ui-btn py-1.5 rounded-xl text-[11px] font-extrabold">خشب</button>
+          <button data-bar="copper" class="bar-btn ui-btn py-1.5 rounded-xl text-[11px] font-extrabold">نحاس</button>
+          <button data-bar="iron" class="bar-btn ui-btn py-1.5 rounded-xl text-[11px] font-extrabold col-span-2">🧲 حديد مطاوع (حجب)</button>
+        </div>
+      </section>
+
+      <!-- 5. Visual Layers -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2">
+        <h2 class="text-xs font-extrabold opacity-85">طبقات التوضيح الفيزيائي</h2>
+        <label class="flex items-center justify-between text-xs font-semibold"><span>متجهات المجال (الأرض، السلك، المحصلة)</span><input id="chk-vec" type="checkbox" checked class="w-4 h-4 accent-emerald-500" /></label>
+        <label class="flex items-center justify-between text-xs font-semibold"><span>حلقات الفيض الدائرية حول السلك</span><input id="chk-rings" type="checkbox" checked class="w-4 h-4 accent-sky-500" /></label>
+        <label class="flex items-center justify-between text-xs font-semibold"><span>اتجاه التيار الاصطلاحي (أسهم)</span><input id="chk-curr" type="checkbox" checked class="w-4 h-4 accent-amber-500" /></label>
+      </section>
+    </div>
+  </aside>
+
+  <script>
+  try {
+    if (typeof THREE === 'undefined') throw new Error('مكتبة Three.js لم تتحمّل — تأكد من الاتصال بالإنترنت.');
+
+    const B_EARTH = 35.0; // µT horizontal component pointing strictly Geographic North (-Z)
+    const NORTH_YAW = Math.PI; // Red tip at local +Z rotated PI points to -Z (North)
+
+    const state = {
+      closed: false,
+      current: 5.0,
+      polarity: 1,
+      pos: 'below',
+      distCm: 2.0,
+      wireDeg: 0,
+      barrier: 'none',
+      showVec: true,
+      showRings: true,
+      showCurr: true,
+      isLight: false,
+      needleYaw: NORTH_YAW,
+      needleVel: 0,
+      targetYaw: NORTH_YAW,
+      switchAngle: 0.72
+    };
+
+    const BARRIER_TRANS = { none: 1.0, glass: 1.0, wood: 1.0, copper: 1.0, iron: 0.16 };
+
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+    const camera = new THREE.PerspectiveCamera(38, (window.innerWidth || 800) / (window.innerHeight || 600), 0.1, 120);
+    camera.position.set(6.4, 6.2, 8.6);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = THREE.OrbitControls ? new THREE.OrbitControls(camera, renderer.domElement) : null;
+    if (controls) {
+      controls.enableDamping = true; controls.dampingFactor = 0.07;
+      controls.target.set(0, 1.1, 0); controls.minDistance = 4; controls.maxDistance = 24;
+      controls.maxPolarAngle = Math.PI / 2 - 0.02;
+    }
+
+    function onResize() {
+      const w = Math.max(300, window.innerWidth), h = Math.max(300, window.innerHeight);
+      camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+    }
+    onResize(); window.addEventListener('resize', onResize); setTimeout(onResize, 250);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 0.92));
+    const keyL = new THREE.DirectionalLight(0xffffff, 1.1);
+    keyL.position.set(8, 14, 9); keyL.castShadow = true;
+    scene.add(keyL);
+    const fillL = new THREE.DirectionalLight(0x93c5fd, 0.4);
+    fillL.position.set(-8, 6, -7); scene.add(fillL);
+
+    const matTableDark = new THREE.MeshStandardMaterial({ color: 0x3b2f2f, roughness: 0.78, metalness: 0.05 });
+    const matTableLight = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.85, metalness: 0.02 });
+    const matCopper = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.28, metalness: 0.85 });
+    const matBrass = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.82 });
+    const matDarkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.65 });
+    const matPost = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.75 });
+
+    // 1. Lab Bench + Branded Nameplate + Geographic Cardinal Rose
+    const tableMesh = new THREE.Mesh(new THREE.BoxGeometry(12.6, 0.4, 8.6), matTableDark);
+    tableMesh.position.y = -0.2; tableMesh.receiveShadow = true; scene.add(tableMesh);
+
+    (function addBenchDetails() {
+      const c = document.createElement('canvas'); c.width = 640; c.height = 96;
+      const g = c.getContext('2d'); g.fillStyle = '#0f172a'; g.fillRect(0, 0, 640, 96);
+      g.strokeStyle = '#38bdf8'; g.lineWidth = 4; g.strokeRect(4, 4, 632, 88);
+      g.fillStyle = '#38bdf8'; g.font = 'bold 30px Cairo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('Physics Fuel  •  تجربة أورستد — م/ إبراهيم أبوزيد', 320, 49);
+      const plate = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.34), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+      plate.position.set(0, -0.2, 4.31); scene.add(plate);
+
+      const mC = document.createElement('canvas'); mC.width = 512; mC.height = 512;
+      const mg = mC.getContext('2d');
+      mg.strokeStyle = 'rgba(148,163,184,0.45)'; mg.lineWidth = 4;
+      mg.beginPath(); mg.arc(256, 256, 210, 0, Math.PI * 2); mg.stroke();
+      mg.setLineDash([10, 10]);
+      mg.beginPath(); mg.moveTo(256, 36); mg.lineTo(256, 476); mg.moveTo(36, 256); mg.lineTo(476, 256); mg.stroke();
+      mg.setLineDash([]);
+      mg.font = 'bold 42px Cairo, sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
+      mg.fillStyle = '#ef4444'; mg.fillText('N (شمال)', 256, 26);
+      mg.fillStyle = '#94a3b8'; mg.fillText('S (جنوب)', 256, 486);
+      mg.fillStyle = '#38bdf8'; mg.fillText('E', 490, 256); mg.fillText('W', 22, 256);
+      const rose = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(mC), transparent: true, depthWrite: false }));
+      rose.rotation.x = -Math.PI / 2; rose.position.set(0, 0.008, 0); scene.add(rose);
+    })();
+
+    // 2. Battery (Voltaic DC Supply)
+    const battGrp = new THREE.Group(); battGrp.position.set(4.5, 0, 1.4); scene.add(battGrp);
+    const battBody = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.3, 1.15), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 }));
+    battBody.position.y = 0.65; battBody.castShadow = true; battGrp.add(battBody);
+    const battTop = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.14, 1.18), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+    battTop.position.y = 1.32; battGrp.add(battTop);
+
+    const termA = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.25, 16), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+    termA.position.set(-0.45, 1.48, 0); battGrp.add(termA);
+    const termB = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.25, 16), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
+    termB.position.set(0.45, 1.48, 0); battGrp.add(termB);
+
+    const battSignC = document.createElement('canvas'); battSignC.width = 256; battSignC.height = 128;
+    const battSignG = battSignC.getContext('2d'); const battSignTex = new THREE.CanvasTexture(battSignC);
+    const battSign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.72), new THREE.MeshBasicMaterial({ map: battSignTex }));
+    battSign.position.set(0, 0.68, 0.585); battGrp.add(battSign);
+
+    function drawBatteryFace() {
+      const g = battSignG;
+      g.fillStyle = '#0b1324'; g.fillRect(0, 0, 256, 128);
+      g.strokeStyle = '#38bdf8'; g.lineWidth = 4; g.strokeRect(3, 3, 250, 122);
+      g.fillStyle = '#e2e8f0'; g.font = 'bold 20px Cairo, sans-serif'; g.textAlign = 'center';
+      g.fillText('مصدر تيار مستمر DC', 128, 32);
+      g.font = 'bold 46px Cairo, sans-serif';
+      const leftPlus = state.polarity > 0;
+      g.fillStyle = leftPlus ? '#ef4444' : '#3b82f6'; g.fillText(leftPlus ? '+' : '−', 64, 88);
+      g.fillStyle = leftPlus ? '#3b82f6' : '#ef4444'; g.fillText(leftPlus ? '−' : '+', 192, 88);
+      termA.material.color.setHex(leftPlus ? 0xdc2626 : 0x2563eb);
+      termB.material.color.setHex(leftPlus ? 0x2563eb : 0xdc2626);
+      battSignTex.needsUpdate = true;
+    }
+    drawBatteryFace();
+
+    // 3. Interactive Knife Switch (Tap/Click directly to open/close!)
+    const swGrp = new THREE.Group(); swGrp.position.set(3.4, 0, 3.0); scene.add(swGrp);
+    const swBase = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.18, 0.9), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 }));
+    swBase.position.y = 0.09; swBase.castShadow = true; swGrp.add(swBase);
+    const swHinge = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.34, 0.24), matBrass); swHinge.position.set(-0.55, 0.28, 0); swGrp.add(swHinge);
+    const swClip = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.34, 0.24), matBrass); swClip.position.set(0.55, 0.28, 0); swGrp.add(swClip);
+
+    const swPivot = new THREE.Group(); swPivot.position.set(-0.55, 0.35, 0); swGrp.add(swPivot);
+    const swBlade = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.07, 0.12), matCopper); swBlade.position.set(0.56, 0, 0); swPivot.add(swBlade);
+    const swHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.42, 16), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 }));
+    swHandle.rotation.z = Math.PI / 2; swHandle.position.set(1.26, 0.04, 0); swPivot.add(swHandle);
+
+    const swHitbox = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.2, 1.3), new THREE.MeshBasicMaterial({ visible: false }));
+    swHitbox.position.set(0, 0.55, 0); swHitbox.userData.isSwitch = true; swGrp.add(swHitbox);
+    [swBase, swBlade, swHandle].forEach(m => { m.userData.isSwitch = true; });
+
+    // 4. Sliding Rheostat
+    const rheoGrp = new THREE.Group(); rheoGrp.position.set(-4.3, 0, 2.2); scene.add(rheoGrp);
+    const rheoCoil = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 2.3, 24), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.4, metalness: 0.7 }));
+    rheoCoil.rotation.z = Math.PI / 2; rheoCoil.position.y = 0.55; rheoGrp.add(rheoCoil);
+    [-1.18, 1.18].forEach(x => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.95, 0.7), matDarkMetal); leg.position.set(x, 0.475, 0); rheoGrp.add(leg);
+    });
+    const rheoBar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.45, 12), matBrass);
+    rheoBar.rotation.z = Math.PI / 2; rheoBar.position.y = 1.05; rheoGrp.add(rheoBar);
+    const rheoWiper = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 0.44), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35 }));
+    rheoWiper.position.set(0, 1.02, 0); rheoGrp.add(rheoWiper);
+
+    // 5. Branded 3D Digital Ammeter
+    const amC = document.createElement('canvas'); amC.width = 360; amC.height = 200;
+    const amG = amC.getContext('2d'); const amTex = new THREE.CanvasTexture(amC);
+    function drawAmmeter(iEff) {
+      amG.fillStyle = '#09111f'; amG.fillRect(0, 0, 360, 200);
+      amG.strokeStyle = '#06b6d4'; amG.lineWidth = 5; amG.strokeRect(5, 5, 350, 190);
+      amG.fillStyle = '#38bdf8'; amG.font = 'bold 20px Cairo, sans-serif'; amG.textAlign = 'center';
+      amG.fillText('Physics Fuel • م/ إبراهيم أبوزيد', 180, 34);
+      amG.fillStyle = '#94a3b8'; amG.font = 'bold 16px Cairo, sans-serif';
+      amG.fillText('DIGITAL AMMETER — أميتر رقمي', 180, 62);
+      amG.fillStyle = '#0f293a'; amG.fillRect(28, 78, 304, 72);
+      amG.strokeStyle = state.closed ? '#10b981' : '#ef4444'; amG.lineWidth = 2; amG.strokeRect(28, 78, 304, 72);
+      amG.fillStyle = state.closed ? '#34d399' : '#f87171'; amG.font = 'bold 42px Cairo, sans-serif';
+      amG.fillText(iEff.toFixed(1) + ' A', 180, 127);
+      amG.fillStyle = '#fbbf24'; amG.font = 'bold 17px Cairo, sans-serif';
+      amG.fillText(state.closed ? 'الدائرة مغلقة — التيار يمر' : 'الدائرة مفتوحة (I = 0)', 180, 178);
+      amTex.needsUpdate = true;
+    }
+    const amGrp = new THREE.Group(); amGrp.position.set(-4.3, 0.72, -1.8); amGrp.rotation.y = 0.35; scene.add(amGrp);
+    amGrp.add(new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.35, 1.15), matDarkMetal));
+    const amScr = new THREE.Mesh(new THREE.PlaneGeometry(2.28, 1.12), new THREE.MeshBasicMaterial({ map: amTex }));
+    amScr.position.set(0, 0.02, 0.585); amGrp.add(amScr);
+
+    function addLead(pts, col) {
+      const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.045, 8, false), new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 })));
+    }
+    addLead([[4.05, 1.48, 1.4], [3.6, 0.25, 2.1], [2.85, 0.25, 3.0]], 0xdc2626);
+    addLead([[3.95, 0.25, 3.0], [2.2, 0.12, 3.3], [0, 0.12, 2.7]], 0xdc2626);
+    addLead([[4.95, 1.48, 1.4], [5.1, 0.15, -2.5], [-3.2, 0.15, -2.2]], 0x2563eb);
+    addLead([[-4.3, 0.25, -1.2], [-4.3, 0.25, 1.2], [-5.4, 0.5, 2.2]], 0x2563eb);
+    addLead([[-3.1, 0.5, 2.2], [-2.0, 0.12, 0.0], [0, 0.12, -2.7]], 0x2563eb);
+
+    // 6. Central Oersted Rotating Wire Bridge + Circular Base Track
+    const trackRing = new THREE.Mesh(new THREE.RingGeometry(2.62, 2.78, 48), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.4, metalness: 0.7, side: THREE.DoubleSide }));
+    trackRing.rotation.x = -Math.PI / 2; trackRing.position.y = 0.012; scene.add(trackRing);
+    const bridgeGrp = new THREE.Group(); scene.add(bridgeGrp);
+    const WIRE_LEN = 5.4;
+    const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 3.2, 16), matPost); postL.position.set(0, 1.6, -WIRE_LEN / 2); bridgeGrp.add(postL);
+    const postR = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 3.2, 16), matPost); postR.position.set(0, 1.6, WIRE_LEN / 2); bridgeGrp.add(postR);
+
+    const wireCarrier = new THREE.Group(); bridgeGrp.add(wireCarrier);
+    const mainWire = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, WIRE_LEN, 18), matCopper);
+    mainWire.rotation.x = Math.PI / 2; mainWire.castShadow = true; wireCarrier.add(mainWire);
+    [-WIRE_LEN / 2, WIRE_LEN / 2].forEach(z => {
+      const cl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.24), matBrass); cl.position.set(0, 0, z); wireCarrier.add(cl);
+    });
+
+    const currGrp = new THREE.Group(); wireCarrier.add(currGrp);
+    const currArrows = [];
+    const coneGeo = new THREE.ConeGeometry(0.11, 0.28, 12); coneGeo.rotateX(-Math.PI / 2);
+    const currMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+    for (let i = 0; i < 6; i++) {
+      const m = new THREE.Mesh(coneGeo, currMat);
+      currArrows.push({ mesh: m, phase: i / 6 });
+      currGrp.add(m);
+    }
+
+    const ringsGrp = new THREE.Group(); wireCarrier.add(ringsGrp);
+    function rebuildRings() {
+      while (ringsGrp.children.length) ringsGrp.remove(ringsGrp.children[0]);
+      if (!state.showRings || !state.closed || state.current < 0.05) return;
+      const pol = state.polarity;
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65 });
+      const headMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      [-1.4, 0, 1.4].forEach(zPos => {
+        [0.48, 0.88].forEach(rad => {
+          const torus = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.014, 8, 36), ringMat);
+          torus.position.z = zPos; ringsGrp.add(torus);
+          const topH = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.16, 8), headMat);
+          topH.position.set(0, rad, zPos); topH.rotation.z = pol > 0 ? -Math.PI / 2 : Math.PI / 2;
+          const botH = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.16, 8), headMat);
+          botH.position.set(0, -rad, zPos); botH.rotation.z = pol > 0 ? Math.PI / 2 : -Math.PI / 2;
+          ringsGrp.add(topH, botH);
+        });
+      });
+    }
+
+    // 7. Large Interactive 3D Compass on Adjustable Pedestal
+    const compStandGrp = new THREE.Group(); scene.add(compStandGrp);
+    const compPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.34, 1.0, 20), matDarkMetal);
+    compStandGrp.add(compPedestal);
+
+    const compDialC = document.createElement('canvas'); compDialC.width = 256; compDialC.height = 256;
+    const dg = compDialC.getContext('2d');
+    dg.fillStyle = '#f8fafc'; dg.fillRect(0, 0, 256, 256);
+    dg.strokeStyle = '#64748b'; dg.lineWidth = 5; dg.beginPath(); dg.arc(128, 128, 114, 0, Math.PI * 2); dg.stroke();
+    for (let a = 0; a < 360; a += 15) {
+      const r = a * Math.PI / 180;
+      dg.strokeStyle = a % 90 === 0 ? '#0f172a' : '#94a3b8'; dg.lineWidth = a % 90 === 0 ? 3 : 1.5;
+      dg.beginPath(); dg.moveTo(128 + Math.cos(r) * 96, 128 + Math.sin(r) * 96); dg.lineTo(128 + Math.cos(r) * 112, 128 + Math.sin(r) * 112); dg.stroke();
+    }
+    dg.font = 'bold 30px Cairo, sans-serif'; dg.textAlign = 'center';
+    dg.fillStyle = '#dc2626'; dg.fillText('N', 128, 48);
+    dg.fillStyle = '#334155'; dg.fillText('S', 128, 224); dg.fillText('E', 218, 138); dg.fillText('W', 38, 138);
+    dg.fillStyle = 'rgba(2,132,199,0.45)'; dg.font = 'bold 22px Cairo, sans-serif'; dg.fillText('PF', 128, 180);
+
+    const compassGrp = new THREE.Group(); compStandGrp.add(compassGrp);
+    const cRim = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.0, 0.24, 36), matBrass); cRim.castShadow = true; compassGrp.add(cRim);
+    const cFace = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 0.25, 36), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(compDialC), roughness: 0.6 }));
+    compassGrp.add(cFace);
+
+    const needlePivot = new THREE.Group(); needlePivot.position.y = 0.17; compassGrp.add(needlePivot);
+    const nGeo = new THREE.ConeGeometry(0.11, 0.72, 4); nGeo.rotateX(Math.PI / 2);
+    const nTip = new THREE.Mesh(nGeo, new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.25 })); nTip.position.z = 0.36;
+    const sGeo = new THREE.ConeGeometry(0.11, 0.72, 4); sGeo.rotateX(-Math.PI / 2);
+    const sTip = new THREE.Mesh(sGeo, new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.25 })); sTip.position.z = -0.36;
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.08, 16), matBrass);
+    needlePivot.add(nTip, sTip, cap);
+    needlePivot.rotation.y = NORTH_YAW;
+
+    // 8. Barrier Plate
+    const barrierMesh = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 2.6), new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35 }));
+    barrierMesh.visible = false; scene.add(barrierMesh);
+
+    const BARRIER_MATS = {
+      glass:  new THREE.MeshStandardMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.36, roughness: 0.1, metalness: 0.1 }),
+      wood:   new THREE.MeshStandardMaterial({ color: 0xa16207, roughness: 0.85, metalness: 0.02 }),
+      copper: new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.3, metalness: 0.85 }),
+      iron:   new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.82 })
+    };
+
+    // 9. Vector Overlay Group
+    const vecGrp = new THREE.Group(); scene.add(vecGrp);
+
+    function computeField() {
+      const iEff = state.closed ? state.current : 0.0;
+      const trans = BARRIER_TRANS[state.barrier] || 1.0;
+      const bWireMag = iEff > 0.01 ? ((20.0 * iEff) / state.distCm) * trans : 0.0;
+      const rad = (state.wireDeg * Math.PI) / 180;
+      const sPos = state.pos === 'below' ? -1 : 1;
+      const pol = state.polarity;
+
+      const bwX = bWireMag * pol * sPos * Math.cos(rad);
+      const bwZ = bWireMag * pol * sPos * Math.sin(rad);
+      const beX = 0, beZ = -B_EARTH;
+      const netX = beX + bwX, netZ = beZ + bwZ;
+
+      const targetYaw = Math.atan2(netX, netZ);
+      const deflDeg = (Math.atan2(netX, -netZ) * 180) / Math.PI;
+      return { iEff, bWireMag, bwX, bwZ, beX, beZ, netX, netZ, targetYaw, deflDeg };
+    }
+
+    function updateSceneLayout() {
+      const sep = 0.34 + state.distCm * 0.175;
+      let wireY, compY;
+      if (state.pos === 'below') { compY = 0.72; wireY = compY + sep; }
+      else { wireY = 0.85; compY = wireY + sep; }
+
+      wireCarrier.position.y = wireY;
+      bridgeGrp.rotation.y = -(state.wireDeg * Math.PI) / 180;
+      compassGrp.position.y = compY;
+      compPedestal.scale.y = Math.max(0.1, compY - 0.12);
+      compPedestal.position.y = (compY - 0.12) / 2;
+      rheoWiper.position.x = -0.95 + (state.current / 10.0) * 1.9;
+
+      if (state.barrier === 'none') {
+        barrierMesh.visible = false;
+      } else {
+        barrierMesh.visible = true;
+        barrierMesh.material = BARRIER_MATS[state.barrier];
+        barrierMesh.position.set(0, (wireY + compY) / 2, 0);
+      }
+
+      const res = computeField();
+      state.targetYaw = res.targetYaw;
+      drawBatteryFace();
+      drawAmmeter(res.iEff);
+      rebuildRings();
+
+      while (vecGrp.children.length) vecGrp.remove(vecGrp.children[0]);
+      if (state.showVec) {
+        const origin = new THREE.Vector3(0, compY + 0.32, 0);
+        const scale = 0.032;
+        vecGrp.add(new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), origin, B_EARTH * scale, 0x10b981, 0.24, 0.14));
+        if (res.bWireMag > 0.5) {
+          vecGrp.add(new THREE.ArrowHelper(new THREE.Vector3(res.bwX, 0, res.bwZ).normalize(), origin, Math.min(3.2, res.bWireMag * scale), 0x38bdf8, 0.24, 0.14));
+        }
+        const netMag = Math.hypot(res.netX, res.netZ);
+        if (netMag > 0.5) {
+          vecGrp.add(new THREE.ArrowHelper(new THREE.Vector3(res.netX, 0, res.netZ).normalize(), origin, Math.min(3.4, netMag * scale), 0xfbbf24, 0.28, 0.16));
+        }
+      }
+
+      document.getElementById('val-bw').textContent = res.bWireMag.toFixed(1) + ' µT';
+      document.getElementById('val-theta').textContent = Math.abs(res.deflDeg).toFixed(1) + '°';
+
+      const swBadge = document.getElementById('sw-badge');
+      const swBtn = document.getElementById('btn-switch');
+      swBadge.textContent = state.closed ? 'الدائرة مغلقة' : 'الدائرة مفتوحة';
+      swBadge.className = state.closed
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600/25 text-emerald-400'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600/25 text-rose-400';
+      swBtn.textContent = state.closed ? '🛑 فتح المفتاح (K)' : '⚡ غلق المفتاح (K)';
+      swBtn.className = state.closed
+        ? 'py-2 rounded-xl text-xs font-extrabold bg-rose-600 text-white shadow'
+        : 'py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow';
+
+      const dirBadge = document.getElementById('dir-badge');
+      const obs = document.getElementById('obs-text');
+      if (!state.closed || res.iEff < 0.05) {
+        dirBadge.textContent = 'الشمال (0°)';
+        obs.textContent = 'الدائرة مفتوحة (I = 0) — لا يوجد مجال حول السلك، فتستقر إبرة البوصلة نحو الشمال الجغرافي بتأثير مجال الأرض فقط.';
+      } else if (state.wireDeg === 90) {
+        dirBadge.textContent = Math.abs(res.deflDeg) > 150 ? 'انقلاب للجنوب (180°)' : 'بدون انحراف جانبي';
+        obs.textContent = Math.abs(res.deflDeg) > 150
+          ? 'السلك عمودي (شرق–غرب) ومجاله يعاكس مجال الأرض ويفوقه، فتنقلب الإبرة نحو الجنوب!'
+          : 'سر محاولة أورستد الأولى! عندما يكون السلك عمودياً على الإبرة (شرق–غرب) يكون مجاله على نفس خط الشمال–الجنوب فلا يحدث انحراف جانبي.';
+      } else {
+        const side = res.deflDeg > 1 ? 'شرقاً (E)' : (res.deflDeg < -1 ? 'غرباً (W)' : 'الشمال');
+        dirBadge.textContent = 'انحراف ' + side;
+        if (state.barrier === 'iron') {
+          obs.textContent = 'لوح الحديد المطاوع يمتص معظم خطوط الفيض (حجب مغناطيسي) فتقل زاوية انحراف البوصلة بشكل واضح!';
+        } else if (state.barrier !== 'none') {
+          obs.textContent = 'كما أثبت أورستد (1820): المجال المغناطيسي يخترق الزجاج والخشب والنحاس دون أن يضعف، فتظل زاوية الانحراف ثابتة!';
+        } else {
+          obs.textContent = 'بتطبيق قاعدة أمبير لليد اليمنى: ينشأ مجال مغناطيسي حول السلك يغيّر محصلة المجال، فتستقر الإبرة عند زاوية tan(θ) = B_wire / B_earth.';
+        }
+      }
+    }
+
+    // Direct 3D Click/Tap on Knife Switch
+    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+    let downPt = { x: 0, y: 0 };
+    renderer.domElement.addEventListener('pointerdown', e => { downPt = { x: e.clientX, y: e.clientY }; });
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 8) return;
+      const r = renderer.domElement.getBoundingClientRect();
+      ndc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      ndc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      ray.setFromCamera(ndc, camera);
+      const hits = ray.intersectObjects([swHitbox, swBase, swBlade, swHandle], false);
+      if (hits.length) { state.closed = !state.closed; updateSceneLayout(); }
+    });
+
+    // UI Listeners
+    document.getElementById('btn-switch').addEventListener('click', () => { state.closed = !state.closed; updateSceneLayout(); });
+    document.getElementById('btn-polarity').addEventListener('click', () => { state.polarity *= -1; updateSceneLayout(); });
+    document.getElementById('sl-i').addEventListener('input', e => {
+      state.current = parseFloat(e.target.value);
+      document.getElementById('val-i').textContent = state.current.toFixed(1) + ' A';
+      updateSceneLayout();
+    });
+    document.getElementById('sl-d').addEventListener('input', e => {
+      state.distCm = parseFloat(e.target.value);
+      document.getElementById('val-d').textContent = state.distCm.toFixed(1) + ' cm';
+      updateSceneLayout();
+    });
+    document.getElementById('sl-ang').addEventListener('input', e => {
+      state.wireDeg = parseInt(e.target.value, 10);
+      const tag = state.wireDeg === 0 ? ' (موازي)' : (state.wireDeg === 90 ? ' (عمودي)' : '');
+      document.getElementById('val-ang').textContent = state.wireDeg + '°' + tag;
+      updateSceneLayout();
+    });
+
+    document.querySelectorAll('.pos-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.pos = btn.dataset.pos;
+        document.querySelectorAll('.pos-btn').forEach(b => {
+          b.className = b.dataset.pos === state.pos ? 'pos-btn py-1.5 rounded-xl text-[11px] font-extrabold bg-blue-600 text-white' : 'pos-btn ui-btn py-1.5 rounded-xl text-[11px] font-extrabold';
+        });
+        updateSceneLayout();
+      });
+    });
+
+    document.querySelectorAll('.bar-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.barrier = btn.dataset.bar;
+        document.querySelectorAll('.bar-btn').forEach(b => {
+          const wide = b.dataset.bar === 'iron' ? ' col-span-2' : '';
+          b.className = (b.dataset.bar === state.barrier ? 'bar-btn py-1.5 rounded-xl text-[11px] font-extrabold bg-blue-600 text-white' : 'bar-btn ui-btn py-1.5 rounded-xl text-[11px] font-extrabold') + wide;
+        });
+        updateSceneLayout();
+      });
+    });
+
+    document.getElementById('chk-vec').addEventListener('change', e => { state.showVec = e.target.checked; updateSceneLayout(); });
+    document.getElementById('chk-rings').addEventListener('change', e => { state.showRings = e.target.checked; rebuildRings(); });
+    document.getElementById('chk-curr').addEventListener('change', e => { state.showCurr = e.target.checked; });
+
+    let camAnim = null;
+    const presets = { iso: [6.4, 6.2, 8.6], top: [0.01, 11.5, 0.05], side: [9.5, 2.2, 0.5], reset: [6.4, 6.2, 8.6] };
+    document.querySelectorAll('.cam-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        const v = presets[b.dataset.cam]; if (!v) return;
+        camAnim = { sp: camera.position.clone(), ep: new THREE.Vector3(v[0], v[1], v[2]), st: controls ? controls.target.clone() : new THREE.Vector3(0, 1.1, 0), t: 0 };
+      });
+    });
+
+    let panelOpen = window.innerWidth >= 768;
+    const panelEl = document.getElementById('control-panel');
+    function syncPanel() {
+      panelEl.style.transform = panelOpen ? 'translateX(0)' : 'translateX(105%)';
+      document.getElementById('toggle-panel-text').textContent = panelOpen ? 'إخفاء اللوحة' : 'إظهار اللوحة';
+    }
+    syncPanel();
+    document.getElementById('btn-toggle-panel').addEventListener('click', () => { panelOpen = !panelOpen; syncPanel(); });
+    document.getElementById('btn-close-panel').addEventListener('click', () => { panelOpen = false; syncPanel(); });
+
+    const btnTheme = document.getElementById('btn-theme');
+    btnTheme.addEventListener('click', () => {
+      state.isLight = !state.isLight;
+      document.body.classList.toggle('theme-light', state.isLight);
+      document.body.classList.toggle('theme-dark', !state.isLight);
+      scene.background = new THREE.Color(state.isLight ? 0xffffff : 0x0f172a);
+      tableMesh.material = state.isLight ? matTableLight : matTableDark;
+      btnTheme.textContent = state.isLight ? '🌙 الوضع الداكن' : '☀️ وضع المذكرة';
+    });
+
+    document.getElementById('btn-screenshot').addEventListener('click', () => {
+      renderer.render(scene, camera);
+      const a = document.createElement('a'); a.download = 'Physics_Fuel_Oersted_3D.png';
+      a.href = renderer.domElement.toDataURL('image/png'); a.click();
+      const t = document.getElementById('toast'); t.classList.remove('opacity-0'); setTimeout(() => t.classList.add('opacity-0'), 2000);
+    });
+
+    let lastT = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastT) / 1000, 0.05); lastT = now;
+
+      const tgtSw = state.closed ? 0.0 : 0.72;
+      state.switchAngle += (tgtSw - state.switchAngle) * Math.min(1, dt * 14);
+      swPivot.rotation.z = state.switchAngle;
+
+      let diff = state.targetYaw - state.needleYaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      state.needleVel += (diff * 42.0 - state.needleVel * 7.2) * dt;
+      state.needleYaw += state.needleVel * dt;
+      needlePivot.rotation.y = state.needleYaw;
+
+      const activeFlow = state.showCurr && state.closed && state.current > 0.05;
+      currGrp.visible = activeFlow;
+      if (activeFlow) {
+        const speed = 0.28 + state.current * 0.09;
+        currArrows.forEach(item => {
+          item.phase = (item.phase + dt * speed) % 1;
+          const u = state.polarity > 0 ? (0.5 - item.phase) : (item.phase - 0.5);
+          item.mesh.position.set(0, 0.14, u * (WIRE_LEN - 0.6));
+          item.mesh.rotation.y = state.polarity > 0 ? 0 : Math.PI;
+        });
+      }
+
+      if (camAnim) {
+        camAnim.t += dt * 2.4;
+        const e = 1 - Math.pow(1 - Math.min(camAnim.t, 1), 3);
+        camera.position.lerpVectors(camAnim.sp, camAnim.ep, e);
+        if (controls) controls.target.lerpVectors(camAnim.st, new THREE.Vector3(0, 1.1, 0), e);
+        if (camAnim.t >= 1) camAnim = null;
+      }
+
+      if (controls) controls.update();
+      renderer.render(scene, camera);
+    }
+
+    updateSceneLayout();
+    animate(performance.now());
+  } catch (err) {
+    const b = document.getElementById('err-box');
+    b.textContent = 'خطأ في التشغيل: ' + err.message;
+    b.classList.remove('hidden');
+  }
+  </script>
+</body>
+</html>
