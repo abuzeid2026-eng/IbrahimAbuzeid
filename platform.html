@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>منصة Physics Fuel — فيزياء الثانوية العامة | م/ إبراهيم أبوزيد</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b1120; --surface: #111827; --card: #162033; --pill: #1e293b;
+      --border: rgba(148,163,184,0.18); --text: #f8fafc; --muted: #94a3b8;
+      --cyan: #06b6d4; --blue: #2563eb; --amber: #f59e0b; --green: #10b981; --red: #ef4444;
+    }
+    body.light {
+      --bg: #f8fafc; --surface: #ffffff; --card: #ffffff; --pill: #e2e8f0;
+      --border: rgba(15,23,42,0.12); --text: #0f172a; --muted: #475569; --cyan: #0284c7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Cairo', Tahoma, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.5; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    a { color: inherit; text-decoration: none; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 40; background: var(--surface);
+      border-bottom: 1px solid var(--border); padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; font-size: 1rem;
+    }
+    .brand h1 { font-size: 1.05rem; font-weight: 800; line-height: 1.2; }
+    .brand p { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+    .nav-btns { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .btn {
+      padding: 7px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--pill); font-size: 0.8rem; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
+    }
+    .btn:hover { border-color: var(--cyan); }
+    .btn-primary { background: linear-gradient(135deg, #06b6d4, #2563eb); color: #fff; border: none; }
+    .btn-live { background: rgba(239,68,68,0.16); color: #f87171; border-color: rgba(239,68,68,0.4); }
+    .btn-green { background: #10b981; color: #fff; border: none; }
+    .btn-danger { background: #dc2626; color: #fff; border: none; }
+
+    .shell { display: grid; grid-template-columns: 310px 1fr; min-height: calc(100vh - 63px); }
+    .sidebar {
+      background: var(--surface); border-left: 1px solid var(--border);
+      padding: 14px; overflow-y: auto; max-height: calc(100vh - 63px);
+    }
+    .content { padding: 16px; overflow-y: auto; max-width: 1120px; width: 100%; margin: 0 auto; }
+
+    .student-chip {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 0.78rem;
+    }
+    .chap-box { margin-bottom: 10px; border: 1px solid var(--border); border-radius: 13px; overflow: hidden; background: var(--card); }
+    .chap-head {
+      width: 100%; text-align: right; background: transparent; border: none; padding: 10px 12px;
+      font-size: 0.86rem; font-weight: 800; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+    }
+    .chap-list { border-top: 1px solid var(--border); padding: 6px; display: flex; flex-direction: column; gap: 5px; }
+    .chap-list.hidden { display: none; }
+    .lesson-item {
+      width: 100%; text-align: right; background: transparent; border: 1px solid transparent;
+      border-radius: 9px; padding: 8px 10px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--muted);
+    }
+    .lesson-item:hover { background: var(--pill); color: var(--text); }
+    .lesson-item.active { background: rgba(6,182,212,0.16); border-color: rgba(6,182,212,0.45); color: var(--text); }
+    .tag-mini { font-size: 0.68rem; padding: 1px 6px; border-radius: 99px; background: var(--pill); color: var(--amber); }
+
+    .lesson-hdr {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px 16px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .lesson-hdr h2 { font-size: 1.15rem; font-weight: 800; }
+    .lesson-hdr small { color: var(--cyan); font-weight: 700; font-size: 0.78rem; }
+    .tabs { display: flex; gap: 7px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab-btn {
+      flex: 1; min-width: 110px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card); font-size: 0.84rem; font-weight: 800; cursor: pointer; text-align: center;
+    }
+    .tab-btn.active { background: linear-gradient(135deg, #06b6d4, #2563eb); color: #fff; border-color: transparent; }
+
+    .stage-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px; min-height: 430px; position: relative;
+    }
+    .media-wrap {
+      position: relative; width: 100%; aspect-ratio: 16 / 9; background: #020617;
+      border-radius: 12px; overflow: hidden; border: 1px solid var(--border);
+    }
+    .media-wrap iframe { width: 100%; height: 100%; border: none; display: block; }
+    .lab-frame { width: 100%; height: 68vh; min-height: 460px; border: none; border-radius: 12px; background: #020617; display: block; }
+    .pdf-frame { width: 100%; height: 70vh; min-height: 460px; border: none; border-radius: 12px; background: #fff; display: block; }
+
+    .watermark {
+      position: absolute; z-index: 15; pointer-events: none; user-select: none;
+      padding: 4px 10px; border-radius: 8px; background: rgba(15,23,42,0.42);
+      color: rgba(255,255,255,0.46); font-size: 0.76rem; font-weight: 800;
+      direction: ltr; transition: top 1.4s ease, left 1.4s ease; white-space: nowrap;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+    }
+    .empty-box {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; min-height: 300px; gap: 10px; color: var(--muted); padding: 20px;
+    }
+    .blur-guard { filter: blur(18px); }
+
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 100; background: rgba(2,6,23,0.82);
+      backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      width: 100%; max-width: 680px; max-height: 90vh; overflow-y: auto; padding: 18px;
+    }
+    .modal-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 0.78rem; font-weight: 700; margin-bottom: 4px; color: var(--muted); }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); font-size: 0.85rem; outline: none;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--cyan); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 200;
+      background: #10b981; color: #fff; padding: 8px 18px; border-radius: 99px;
+      font-size: 0.82rem; font-weight: 800; opacity: 0; pointer-events: none; transition: 0.25s;
+    }
+    .toast.show { opacity: 1; }
+
+    .mobile-menu-btn { display: none; }
+    @media (max-width: 860px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed; top: 62px; right: 0; bottom: 0; width: 86vw; max-width: 320px;
+        z-index: 50; transform: translateX(105%); transition: transform 0.25s ease; box-shadow: -8px 0 24px rgba(0,0,0,0.45);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-menu-btn { display: inline-flex; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <button id="btn-mob-menu" class="btn mobile-menu-btn" type="button">☰ الدروس</button>
+      <div class="logo">PF</div>
+      <div>
+        <h1>منصة Physics Fuel</h1>
+        <p>م/ إبراهيم أبوزيد • فيزياء الثانوية العامة</p>
+      </div>
+    </div>
+    <div class="nav-btns">
+      <button id="btn-live" class="btn btn-live" type="button">🔴 البث المباشر والتسجيل</button>
+      <a href="index.html" class="btn" title="فتح قائمة المعامل 3D الكاملة">🔬 كل المعامل 3D</a>
+      <button id="btn-teacher" class="btn" type="button">🔐 لوحة المدرس</button>
+      <button id="btn-theme" class="btn" type="button">☀️ سبورة بيضاء</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside id="sidebar" class="sidebar">
+      <div class="student-chip">
+        <div>
+          <div id="stu-name-lbl" style="font-weight:800;">مرحباً بالطالب</div>
+          <div id="stu-phone-lbl" style="color:var(--muted);font-size:0.72rem;direction:ltr;text-align:right;">--</div>
+        </div>
+        <button id="btn-change-stu" class="btn" style="padding:4px 8px;font-size:0.72rem;" type="button">تغيير</button>
+      </div>
+      <div id="chapters-container"></div>
+    </aside>
+
+    <main class="content">
+      <div class="lesson-hdr">
+        <div>
+          <small id="act-chap-lbl">الفصل الثاني</small>
+          <h2 id="act-title">اختر درساً من القائمة</h2>
+        </div>
+        <a id="btn-open-lab-ext" href="index.html" target="_blank" class="btn btn-primary" style="display:none;">↗ فتح المعمل بشاشة كاملة</a>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-pane="video" type="button">🎬 فيديو الشرح</button>
+        <button class="tab-btn" data-pane="lab" type="button">🔬 المعمل 3D</button>
+        <button class="tab-btn" data-pane="pdf" type="button">📄 المذكرة PDF</button>
+        <button class="tab-btn" data-pane="hw" type="button">📝 تسليم الواجب</button>
+      </div>
+
+      <section id="stage" class="stage-card"></section>
+    </main>
+  </div>
+
+  <!-- 1. Student Login Gate (For Dynamic Watermark) -->
+  <div id="modal-login" class="modal-bg">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-hdr">
+        <h3 style="font-weight:800;">دخول الطالب — Physics Fuel</h3>
+      </div>
+      <p style="font-size:0.8rem;color:var(--muted);margin-bottom:14px;">
+        سجّل اسمك ورقم موبايلك لفتح حصص فيزياء الثانوية العامة والمعامل التفاعلية 3D.
+      </p>
+      <div class="field"><label>اسم الطالب ثلاثي</label><input id="in-stu-name" type="text" placeholder="مثال: أحمد محمد علي" /></div>
+      <div class="field"><label>رقم الموبايل (أو كود الطالب)</label><input id="in-stu-phone" type="tel" placeholder="010xxxxxxxx" style="direction:ltr;text-align:left;" /></div>
+      <button id="btn-stu-enter" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;font-size:0.9rem;" type="button">دخول المنصة ▶</button>
+    </div>
+  </div>
+
+  <!-- 2. Live Broadcast & Built-in Screen Recorder Modal -->
+  <div id="modal-live" class="modal-bg">
+    <div class="modal">
+      <div class="modal-hdr">
+        <h3 style="font-weight:800;">🔴 غرفة البث المباشر وتسجيل الشاشة</h3>
+        <button class="btn" data-close="modal-live" type="button">✕ إغلاق</button>
+      </div>
+      <div id="live-body" style="margin-bottom:14px;"></div>
+
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div>
+            <div style="font-weight:800;font-size:0.86rem;">🎥 تسجيل الشاشة والصوت أثناء الشرح (للمدرس)</div>
+            <div id="rec-status" style="font-size:0.74rem;color:var(--muted);">يسجّل الشاشة والمعمل الـ 3D بصوتك ويحفظ الفيديو على جهازك مباشرة.</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button id="btn-rec-start" class="btn btn-danger" type="button">⏺ بدء التسجيل</button>
+            <button id="btn-rec-stop" class="btn btn-green" style="display:none;" type="button">⏹ إيقاف وحفظ</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Teacher Studio Modal -->
+  <div id="modal-teacher" class="modal-bg">
+    <div class="modal">
+      <div class="modal-hdr">
+        <h3 style="font-weight:800;">🔐 لوحة تحكم المدرس (م/ إبراهيم أبوزيد)</h3>
+        <button class="btn" data-close="modal-teacher" type="button">✕ إغلاق</button>
+      </div>
+
+      <div id="teacher-pin-box">
+        <div class="field"><label>الرقم السري للمدرس (الافتراضي: 2027)</label><input id="in-pin" type="password" placeholder="أدخل الرقم السري" /></div>
+        <button id="btn-unlock" class="btn btn-primary" type="button">فتح لوحة التحكم</button>
+      </div>
+
+      <div id="teacher-form-box" style="display:none;">
+        <div style="background:rgba(6,182,212,0.1);border:1px solid rgba(6,182,212,0.35);border-radius:12px;padding:10px;font-size:0.76rem;margin-bottom:12px;">
+          أضف الدرس أو حدّث رابط البث هنا، ثم اضغط <strong>«نسخ بيانات المنصة للنشر»</strong> والصقها في سطر البيانات بملف <code>platform.html</code> على GitHub لتظهر لكل طلابك.
+        </div>
+
+        <h4 style="font-size:0.86rem;font-weight:800;margin-bottom:8px;">➕ إضافة درس جديد</h4>
+        <div class="grid-2">
+          <div class="field">
+            <label>الفصل</label>
+            <select id="t-chap">
+              <option value="ch1">الفصل الأول: التيار الكهربي وقانون أوم</option>
+              <option value="ch2">الفصل الثاني: التأثير المغناطيسي للتيار</option>
+              <option value="ch3">الفصل الثالث: الحث الكهرومغناطيسي</option>
+              <option value="ch4">الفصل الرابع: دوائر التيار المتردد</option>
+              <option value="ch5">الفيزياء الحديثة</option>
+            </select>
+          </div>
+          <div class="field"><label>عنوان الدرس</label><input id="t-title" type="text" placeholder="مثال: قانون أوم للدائرة المغلقة" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>رابط فيديو يوتيوب (Unlisted)</label><input id="t-video" type="url" placeholder="https://youtu.be/..." style="direction:ltr;" /></div>
+          <div class="field">
+            <label>ربط معمل تفاعلي 3D</label>
+            <select id="t-lab">
+              <option value="">بدون معمل</option>
+              <option value="permanent_magnets_3d.html">معمل المغناطيس الدائم 3D</option>
+              <option value="magnetic_fields_lab_3d.html">معمل المجالات وبرادة الحديد</option>
+              <option value="magnetic_force_3d.html">معمل القوة المغناطيسية</option>
+              <option value="galvanometer_3d.html">معمل الجلفانومتر 3D</option>
+              <option value="ammeter_3d.html">معمل الأميتر ومجزئ التيار</option>
+              <option value="dynamo_3d.html">معمل الدينامو (المولد الكهربي)</option>
+              <option value="dc_motor_3d.html">معمل المحرك الكهربي (الموتور)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>رابط المذكرة PDF (Google Drive)</label><input id="t-pdf" type="url" placeholder="https://drive.google.com/file/d/..." style="direction:ltr;" /></div>
+          <div class="field"><label>رابط تسليم الواجب (Google Form)</label><input id="t-hw" type="url" placeholder="https://docs.google.com/forms/..." style="direction:ltr;" /></div>
+        </div>
+        <button id="btn-add-lesson" class="btn btn-green" style="margin-bottom:14px;" type="button">💾 حفظ الدرس في القائمة</button>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;" />
+        <h4 style="font-size:0.86rem;font-weight:800;margin-bottom:8px;">🔴 إعدادات البث المباشر</h4>
+        <div class="grid-2">
+          <div class="field"><label>عنوان وموعد الحصة القادمة</label><input id="t-live-title" type="text" /></div>
+          <div class="field"><label>رابط البث (YouTube Live أو Zoom/Meet)</label><input id="t-live-url" type="url" style="direction:ltr;" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <button id="btn-save-live" class="btn btn-primary" type="button">تحديث البث</button>
+          <button id="btn-export-data" class="btn btn-green" type="button">📋 نسخ بيانات المنصة للنشر</button>
+          <button id="btn-reset-data" class="btn" type="button">↺ استعادة الافتراضي</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // بيانات المنصة (الصق هنا البيانات المنسوخة من لوحة المدرس لنشرها لكل الطلاب)
+    // =========================================================================
+    const TEACHER_PIN = '2027';
+    const DEFAULT_DATA = {
+      live: {
+        title: 'مراجعة الفصل الثاني — حل مسائل السلك والملفات (الجمعة 8 مساءً)',
+        url: ''
+      },
+      chapters: [
+        {
+          id: 'ch1', title: 'الفصل الأول: التيار الكهربي وقانون أوم وكيرشوف',
+          lessons: [
+            { id: 'l101', title: 'التيار الكهربي والمقاومة الكهربية', video: '', lab: '', pdf: '', hw: '' },
+            { id: 'l102', title: 'قانون أوم للدائرة المغلقة وكيرشوف', video: '', lab: '', pdf: '', hw: '' }
+          ]
+        },
+        {
+          id: 'ch2', title: 'الفصل الثاني: التأثير المغناطيسي وأجهزة القياس',
+          lessons: [
+            { id: 'l201', title: 'الفيض المغناطيسي والمغناطيس الدائم', video: '', lab: 'permanent_magnets_3d.html', pdf: '', hw: '' },
+            { id: 'l202', title: 'المجال المغناطيسي للسلك والملف الدائري واللولبي', video: '', lab: 'magnetic_fields_lab_3d.html', pdf: '', hw: '' },
+            { id: 'l203', title: 'القوة المغناطيسية وعزم الازدواج', video: '', lab: 'magnetic_force_3d.html', pdf: '', hw: '' },
+            { id: 'l204', title: 'الجلفانومتر ذو الملف المتحرك', video: '', lab: 'galvanometer_3d.html', pdf: '', hw: '' },
+            { id: 'l205', title: 'الأميتر ومجزئ التيار', video: '', lab: 'ammeter_3d.html', pdf: '', hw: '' }
+          ]
+        },
+        {
+          id: 'ch3', title: 'الفصل الثالث: الحث الكهرومغناطيسي',
+          lessons: [
+            { id: 'l301', title: 'الدينامو (المولد الكهربي) والـ EMF اللحظية', video: '', lab: 'dynamo_3d.html', pdf: '', hw: '' },
+            { id: 'l302', title: 'المحرك الكهربي (الموتور)', video: '', lab: 'dc_motor_3d.html', pdf: '', hw: '' }
+          ]
+        },
+        {
+          id: 'ch4', title: 'الفصل الرابع: دوائر التيار المتردد',
+          lessons: [
+            { id: 'l401', title: 'دوائر المقاومة والملف والمكثف (RLC)', video: '', lab: '', pdf: '', hw: '' }
+          ]
+        },
+        {
+          id: 'ch5', title: 'الفيزياء الحديثة',
+          lessons: [
+            { id: 'l501', title: 'إشعاع الجسم الأسود والظاهرة الكهروضوئية', video: '', lab: '', pdf: '', hw: '' }
+          ]
+        }
+      ]
+    };
+
+    let data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    try {
+      const saved = localStorage.getItem('pf_platform_data');
+      if (saved) data = JSON.parse(saved);
+    } catch (e) {}
+
+    let student = null;
+    try {
+      const s = localStorage.getItem('pf_student');
+      if (s) student = JSON.parse(s);
+    } catch (e) {}
+
+    let activeChap = data.chapters[1] || data.chapters[0];
+    let activeLesson = activeChap.lessons[0];
+    let activePane = 'video';
+    let wmTimer = null;
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2300);
+    }
+
+    function toYouTubeEmbed(url) {
+      if (!url) return '';
+      const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|live\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+      return m ? ('https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0&modestbranding=1') : '';
+    }
+
+    function toDrivePreview(url) {
+      if (!url) return '';
+      const m = url.match(/drive\.google\.com\/file\/d\/([^\/]+)/);
+      if (m) return 'https://drive.google.com/file/d/' + m[1] + '/preview';
+      return url;
+    }
+
+    function toFormEmbed(url) {
+      if (!url) return '';
+      if (url.includes('docs.google.com/forms') && !url.includes('embedded=true')) {
+        return url + (url.includes('?') ? '&embedded=true' : '?embedded=true');
+      }
+      return url;
+    }
+
+    function renderSidebar() {
+      const box = document.getElementById('chapters-container');
+      box.innerHTML = data.chapters.map(ch => {
+        const isOpen = ch.id === activeChap.id;
+        return `
+          <div class="chap-box">
+            <button class="chap-head" data-chap="${ch.id}" type="button">
+              <span>${ch.title}</span>
+              <span>${isOpen ? '▾' : '◂'}</span>
+            </button>
+            <div class="chap-list ${isOpen ? '' : 'hidden'}">
+              ${ch.lessons.map(ls => `
+                <button class="lesson-item ${ls.id === activeLesson.id ? 'active' : ''}" data-cid="${ch.id}" data-lid="${ls.id}" type="button">
+                  <span>${ls.title}</span>
+                  ${ls.lab ? '<span class="tag-mini">3D</span>' : ''}
+                </button>
+              `).join('')}
+            </div>
+          </div>`;
+      }).join('');
+
+      box.querySelectorAll('.chap-head').forEach(btn => {
+        btn.addEventListener('click', () => btn.nextElementSibling.classList.toggle('hidden'));
+      });
+
+      box.querySelectorAll('.lesson-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ch = data.chapters.find(c => c.id === btn.dataset.cid);
+          const ls = ch && ch.lessons.find(l => l.id === btn.dataset.lid);
+          if (ch && ls) {
+            activeChap = ch; activeLesson = ls;
+            document.getElementById('sidebar').classList.remove('open');
+            renderSidebar(); renderStage();
+          }
+        });
+      });
+    }
+
+    function startWatermarkLoop() {
+      if (wmTimer) clearInterval(wmTimer);
+      const wm = document.getElementById('live-wm');
+      if (!wm) return;
+      function moveWm() {
+        wm.style.top = (10 + Math.random() * 72) + '%';
+        wm.style.left = (8 + Math.random() * 58) + '%';
+      }
+      moveWm();
+      wmTimer = setInterval(moveWm, 4200);
+    }
+
+    function renderStage() {
+      document.getElementById('act-chap-lbl').textContent = activeChap.title;
+      document.getElementById('act-title').textContent = activeLesson.title;
+
+      const extBtn = document.getElementById('btn-open-lab-ext');
+      if (activeLesson.lab) { extBtn.href = activeLesson.lab; extBtn.style.display = 'inline-flex'; }
+      else { extBtn.style.display = 'none'; }
+
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.pane === activePane));
+
+      const stage = document.getElementById('stage');
+      if (wmTimer) clearInterval(wmTimer);
+      const wmText = student ? (student.name + ' • ' + student.phone + ' • Physics Fuel') : 'Physics Fuel';
+
+      if (activePane === 'video') {
+        const emb = toYouTubeEmbed(activeLesson.video);
+        if (emb) {
+          stage.innerHTML = `
+            <div class="media-wrap" id="video-guard" oncontextmenu="return false;">
+              <iframe src="${emb}" allowfullscreen allow="accelerometer; autoplay; encrypted-media; picture-in-picture"></iframe>
+              <div id="live-wm" class="watermark">${wmText}</div>
+            </div>
+            <p style="font-size:0.76rem;color:var(--muted);margin-top:10px;">
+              🛡️ الفيديو محمي بعلامة مائية ديناميكية باسم الطالب ورقم هاتفه لمنع إعادة النشر.
+            </p>`;
+          startWatermarkLoop();
+        } else {
+          stage.innerHTML = `
+            <div class="empty-box">
+              <div style="font-size:2.4rem;">🎬</div>
+              <div style="font-weight:800;color:var(--text);">لم يتم إضافة فيديو الشرح لهذا الدرس بعد</div>
+              <div style="font-size:0.8rem;">افتح <strong>🔐 لوحة المدرس</strong> أعلى الصفحة والصق رابط فيديو يوتيوب (Unlisted) ليظهر هنا فوراً بالعلامة المائية.</div>
+              ${activeLesson.lab ? '<button class="btn btn-primary" onclick="switchPane(\'lab\')" type="button">🔬 جرّب المعمل 3D الخاص بالدرس الآن</button>' : ''}
+            </div>`;
+        }
+      } else if (activePane === 'lab') {
+        if (activeLesson.lab) {
+          stage.innerHTML = `<iframe class="lab-frame" src="${activeLesson.lab}" allowfullscreen></iframe>`;
+        } else {
+          stage.innerHTML = `
+            <div class="empty-box">
+              <div style="font-size:2.4rem;">🔬</div>
+              <div style="font-weight:800;color:var(--text);">لا يوجد معمل 3D مربوط بهذا الدرس حالياً</div>
+              <a href="index.html" class="btn btn-primary">فتح مكتبة المعامل التفاعلية</a>
+            </div>`;
+        }
+      } else if (activePane === 'pdf') {
+        if (activeLesson.pdf) {
+          const prev = toDrivePreview(activeLesson.pdf);
+          stage.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+              <span style="font-size:0.82rem;font-weight:700;">📄 مذكرة الدرس</span>
+              <a href="${activeLesson.pdf}" target="_blank" class="btn btn-primary">⬇ فتح / تحميل PDF</a>
+            </div>
+            <iframe class="pdf-frame" src="${prev}"></iframe>`;
+        } else {
+          stage.innerHTML = `
+            <div class="empty-box">
+              <div style="font-size:2.4rem;">📄</div>
+              <div style="font-weight:800;color:var(--text);">لم يتم رفع مذكرة PDF لهذا الدرس بعد</div>
+              <div style="font-size:0.8rem;">ارفع المذكرة على Google Drive (مشاركة: أي شخص لديه الرابط) والصق الرابط في <strong>لوحة المدرس</strong>.</div>
+            </div>`;
+        }
+      } else if (activePane === 'hw') {
+        if (activeLesson.hw) {
+          const emb = toFormEmbed(activeLesson.hw);
+          stage.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+              <span style="font-size:0.82rem;font-weight:700;">📝 نموذج رفع صور أو ملف PDF الواجب</span>
+              <a href="${activeLesson.hw}" target="_blank" class="btn btn-primary">↗ فتح النموذج في صفحة مستقلة</a>
+            </div>
+            <iframe class="pdf-frame" src="${emb}"></iframe>`;
+        } else {
+          stage.innerHTML = `
+            <div class="empty-box">
+              <div style="font-size:2.4rem;">📝</div>
+              <div style="font-weight:800;color:var(--text);">بوابة تسليم الواجب جاهزة للربط</div>
+              <div style="font-size:0.8rem;max-width:460px;">اعمل نموذج Google Form مجاني فيه خانة «تحميل ملف (File Upload)» والصق رابطه في <strong>لوحة المدرس</strong>؛ هيتفتح هنا جوه الدرس والواجبات توصلك مترتبة على Google Drive.</div>
+            </div>`;
+        }
+      }
+    }
+
+    function switchPane(pane) { activePane = pane; renderStage(); }
+    document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchPane(b.dataset.pane)));
+
+    document.addEventListener('visibilitychange', () => {
+      const vg = document.getElementById('video-guard');
+      if (vg) vg.classList.toggle('blur-guard', document.hidden);
+    });
+
+    function syncStudentUI() {
+      if (student && student.name) {
+        document.getElementById('stu-name-lbl').textContent = student.name;
+        document.getElementById('stu-phone-lbl').textContent = student.phone;
+        document.getElementById('modal-login').classList.remove('open');
+      } else {
+        document.getElementById('modal-login').classList.add('open');
+      }
+    }
+    document.getElementById('btn-stu-enter').addEventListener('click', () => {
+      const n = document.getElementById('in-stu-name').value.trim();
+      const p = document.getElementById('in-stu-phone').value.trim();
+      if (!n || !p) { toast('اكتب اسمك ورقم موبايلك أولاً'); return; }
+      student = { name: n, phone: p };
+      try { localStorage.setItem('pf_student', JSON.stringify(student)); } catch (e) {}
+      syncStudentUI(); renderStage(); toast('أهلاً بك يا ' + n);
+    });
+    document.getElementById('btn-change-stu').addEventListener('click', () => {
+      document.getElementById('in-stu-name').value = student ? student.name : '';
+      document.getElementById('in-stu-phone').value = student ? student.phone : '';
+      document.getElementById('modal-login').classList.add('open');
+    });
+
+    function renderLiveRoom() {
+      const body = document.getElementById('live-body');
+      const liveUrl = (data.live && data.live.url) || '';
+      const liveTitle = (data.live && data.live.title) || 'البث المباشر';
+      const yt = toYouTubeEmbed(liveUrl);
+
+      if (yt) {
+        body.innerHTML = `<div style="font-weight:800;margin-bottom:8px;">${liveTitle}</div><div class="media-wrap"><iframe src="${yt}" allowfullscreen></iframe></div>`;
+      } else if (liveUrl) {
+        body.innerHTML = `<div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;text-align:center;"><div style="font-weight:800;margin-bottom:8px;">${liveTitle}</div><a href="${liveUrl}" target="_blank" class="btn btn-danger" style="padding:10px 20px;font-size:0.9rem;">🔴 دخول غرفة البث المباشر الآن</a></div>`;
+      } else {
+        body.innerHTML = `<div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;text-align:center;"><div style="font-weight:800;margin-bottom:6px;">${liveTitle}</div><div style="font-size:0.8rem;color:var(--muted);">لم يتم وضع رابط بث حالياً — أضف رابط YouTube Live أو Zoom أو Google Meet من لوحة المدرس.</div></div>`;
+      }
+    }
+
+    document.getElementById('btn-live').addEventListener('click', () => {
+      renderLiveRoom(); document.getElementById('modal-live').classList.add('open');
+    });
+
+    let mediaRec = null, recChunks = [], recStream = null;
+    document.getElementById('btn-rec-start').addEventListener('click', async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        document.getElementById('rec-status').textContent = '⚠️ تسجيل الشاشة من المتصفح يعمل على اللاب توب والكمبيوتر (على الموبايل/التابلت استخدم مسجّل الشاشة المدمج بالجهاز).';
+        return;
+      }
+      try {
+        const screen = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+        let tracks = [...screen.getTracks()];
+        try {
+          const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+          tracks = [...screen.getVideoTracks(), ...mic.getAudioTracks()];
+        } catch (e) {}
+        recStream = new MediaStream(tracks);
+        recChunks = [];
+        mediaRec = new MediaRecorder(recStream);
+        mediaRec.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
+        mediaRec.onstop = () => {
+          const blob = new Blob(recChunks, { type: 'video/webm' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'Physics_Fuel_Live_' + Date.now() + '.webm';
+          a.click();
+          recStream.getTracks().forEach(t => t.stop());
+          document.getElementById('btn-rec-start').style.display = 'inline-flex';
+          document.getElementById('btn-rec-stop').style.display = 'none';
+          document.getElementById('rec-status').textContent = '✅ تم حفظ فيديو التسجيل على جهازك!';
+        };
+        mediaRec.start();
+        document.getElementById('btn-rec-start').style.display = 'none';
+        document.getElementById('btn-rec-stop').style.display = 'inline-flex';
+        document.getElementById('rec-status').textContent = '🔴 جارٍ التسجيل الآن... يمكنك إغلاق هذه النافذة والشرح على المعمل.';
+      } catch (err) {
+        document.getElementById('rec-status').textContent = 'تم إلغاء بدء التسجيل.';
+      }
+    });
+
+    document.getElementById('btn-rec-stop').addEventListener('click', () => {
+      if (mediaRec && mediaRec.state !== 'inactive') mediaRec.stop();
+    });
+
+    document.getElementById('btn-teacher').addEventListener('click', () => {
+      document.getElementById('t-live-title').value = (data.live && data.live.title) || '';
+      document.getElementById('t-live-url').value = (data.live && data.live.url) || '';
+      document.getElementById('modal-teacher').classList.add('open');
+    });
+
+    document.getElementById('btn-unlock').addEventListener('click', () => {
+      if (document.getElementById('in-pin').value.trim() === TEACHER_PIN) {
+        document.getElementById('teacher-pin-box').style.display = 'none';
+        document.getElementById('teacher-form-box').style.display = 'block';
+      } else {
+        toast('الرقم السري غير صحيح');
+      }
+    });
+
+    function persistData() {
+      try { localStorage.setItem('pf_platform_data', JSON.stringify(data)); } catch (e) {}
+    }
+
+    document.getElementById('btn-add-lesson').addEventListener('click', () => {
+      const cid = document.getElementById('t-chap').value;
+      const title = document.getElementById('t-title').value.trim();
+      if (!title) { toast('اكتب عنوان الدرس أولاً'); return; }
+      const ch = data.chapters.find(c => c.id === cid);
+      if (!ch) return;
+      const newLs = {
+        id: 'l' + Date.now(),
+        title: title,
+        video: document.getElementById('t-video').value.trim(),
+        lab: document.getElementById('t-lab').value,
+        pdf: document.getElementById('t-pdf').value.trim(),
+        hw: document.getElementById('t-hw').value.trim()
+      };
+      ch.lessons.push(newLs);
+      activeChap = ch; activeLesson = newLs;
+      persistData(); renderSidebar(); renderStage();
+      document.getElementById('t-title').value = '';
+      document.getElementById('t-video').value = '';
+      document.getElementById('t-pdf').value = '';
+      document.getElementById('t-hw').value = '';
+      toast('تم إضافة الدرس بنجاح!');
+    });
+
+    document.getElementById('btn-save-live').addEventListener('click', () => {
+      data.live = {
+        title: document.getElementById('t-live-title').value.trim() || 'البث المباشر',
+        url: document.getElementById('t-live-url').value.trim()
+      };
+      persistData(); toast('تم تحديث رابط البث المباشر!');
+    });
+
+    document.getElementById('btn-export-data').addEventListener('click', () => {
+      const snippet = 'const DEFAULT_DATA = ' + JSON.stringify(data, null, 2) + ';';
+      navigator.clipboard.writeText(snippet).then(() => {
+        toast('تم نسخ بيانات المنصة! الصقها مكان DEFAULT_DATA على GitHub');
+      }).catch(() => {
+        prompt('انسخ النص التالي:', snippet);
+      });
+    });
+
+    document.getElementById('btn-reset-data').addEventListener('click', () => {
+      try { localStorage.removeItem('pf_platform_data'); } catch (e) {}
+      data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      activeChap = data.chapters[1]; activeLesson = activeChap.lessons[0];
+      renderSidebar(); renderStage(); toast('تم استعادة الإعدادات الافتراضية');
+    });
+
+    document.querySelectorAll('[data-close]').forEach(b => {
+      b.addEventListener('click', () => document.getElementById(b.dataset.close).classList.remove('open'));
+    });
+    document.getElementById('btn-mob-menu').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('open');
+    });
+
+    const themeBtn = document.getElementById('btn-theme');
+    themeBtn.addEventListener('click', () => {
+      const isL = document.body.classList.toggle('light');
+      themeBtn.textContent = isL ? '🌙 وضع ليلي' : '☀️ سبورة بيضاء';
+    });
+
+    syncStudentUI();
+    renderSidebar();
+    renderStage();
+  </script>
+</body>
+</html>
