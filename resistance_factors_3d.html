@@ -48,20 +48,20 @@
   <!-- Bottom-Left Direct 3D Hints & Camera Presets -->
   <div class="fixed bottom-3 left-3 z-20 flex flex-col gap-1.5 max-w-[calc(100vw-24px)]">
     <div class="ui-float px-3 py-1.5 rounded-xl border text-[11px] font-bold w-fit leading-snug">
-      <span class="text-amber-400">↔ اسحب المقبض البرتقالي</span> لتغيير الطول <span class="ltr-num">L</span> •
-      <span class="text-emerald-400">↕ اسحب المقبض الأخضر</span> لتغيير المقطع <span class="ltr-num">A</span> •
+      <span class="text-amber-400">↔ اسحب المقبض البرتقالي</span> للطول <span class="ltr-num">L</span> •
+      <span class="text-emerald-400">↕ اسحب الأخضر</span> للمقطع <span class="ltr-num">A</span> •
       <span class="text-rose-400">⚡ اضغط المفتاح</span>
     </div>
     <div class="flex flex-wrap gap-1.5">
       <button data-cam="iso" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white">منظور 3D</button>
-      <button data-cam="front" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold">أمامي (مسطرة)</button>
+      <button data-cam="front" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold">أمامي (البنية الداخلية)</button>
       <button data-cam="top" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold">علوي (Top)</button>
       <button data-cam="reset" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold">↺ إعادة ضبط</button>
     </div>
   </div>
 
   <!-- Right Control Panel -->
-  <aside id="control-panel" class="ui-panel fixed top-0 right-0 h-full w-80 sm:w-[355px] max-w-[89vw] z-30 transition-transform duration-300 flex flex-col border-l shadow-2xl">
+  <aside id="control-panel" class="ui-panel fixed top-0 right-0 h-full w-80 sm:w-[360px] max-w-[89vw] z-30 transition-transform duration-300 flex flex-col border-l shadow-2xl">
     <div class="p-3.5 border-b border-slate-500/20 flex items-center justify-between gap-2">
       <div>
         <h1 class="text-base font-extrabold leading-tight">العوامل المؤثرة على المقاومة 3D</h1>
@@ -71,7 +71,7 @@
     </div>
 
     <div class="flex-1 overflow-y-auto panel-scroll p-3.5 space-y-3">
-      <!-- 1. Resistance & Ratios Card -->
+      <!-- 1. Resistance, Lamp Response & Ratios -->
       <section class="ui-card p-3 rounded-2xl border space-y-2.5">
         <div class="flex items-center justify-between gap-1">
           <span class="text-xs font-extrabold opacity-85">المقاومة الأومية (<span class="ltr-num">R = ρ·L / A</span>)</span>
@@ -81,11 +81,21 @@
         <div class="grid grid-cols-2 gap-1.5 text-center">
           <div class="p-2 rounded-xl bg-slate-950/30 border border-amber-500/25">
             <div class="text-[10px] opacity-75">المقاومة (<span class="ltr-num">R</span>)</div>
-            <div id="val-r" class="text-sm font-extrabold text-amber-400 ltr-num">15.2 mΩ</div>
+            <div id="val-r" class="text-sm font-extrabold text-amber-400 ltr-num">34.2 mΩ</div>
           </div>
           <div class="p-2 rounded-xl bg-slate-950/30 border border-sky-500/25">
-            <div class="text-[10px] opacity-75">نسبة التغيّر (<span class="ltr-num">R / R₀</span>)</div>
+            <div class="text-[10px] opacity-75">مقارنة بالمرجع (<span class="ltr-num">R / R₀</span>)</div>
             <div id="val-rratio" class="text-sm font-extrabold text-sky-400 ltr-num">1.00×</div>
+          </div>
+        </div>
+
+        <div class="p-2 rounded-xl bg-slate-950/25 border border-slate-500/15 space-y-1">
+          <div class="flex items-center justify-between text-[10px] font-bold">
+            <span>💡 استجابة مصباح الاختبار ومرور التيار</span>
+            <span id="flow-label" class="text-emerald-400 font-extrabold">قوي جداً</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-700/60 overflow-hidden" dir="ltr">
+            <div id="flow-bar" class="h-full rounded-full transition-all duration-200 bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400" style="width: 88%;"></div>
           </div>
         </div>
 
@@ -100,11 +110,13 @@
           </div>
           <div id="vol-box" class="p-1.5 rounded-xl bg-slate-950/20 border border-slate-500/15">
             <div class="opacity-70">الحجم <span class="ltr-num">V</span></div>
-            <div id="val-vol" class="font-extrabold text-purple-400 ltr-num">1.13 cm³</div>
+            <div id="val-vol" class="font-extrabold text-purple-400 ltr-num">0.50 cm³</div>
           </div>
         </div>
 
-        <div class="space-y-1 text-[11px] px-1 pt-0.5 border-t border-slate-500/15">
+        <div id="ref-caption" class="text-[10px] opacity-75 px-1 text-center"></div>
+
+        <div class="space-y-1 text-[11px] px-1 pt-1 border-t border-slate-500/15">
           <div class="flex items-center justify-between">
             <span class="opacity-75">المقاومية النوعية (<span class="ltr-num">ρ</span>):</span>
             <span id="val-rho" class="font-extrabold text-sky-300 ltr-num">1.72 × 10<sup>−8</sup> Ω·m</span>
@@ -122,7 +134,43 @@
         <p id="obs-text" class="text-[11px] leading-relaxed opacity-90 pt-1.5 border-t border-slate-500/20"></p>
       </section>
 
-      <!-- 2. Geometry Mode -->
+      <!-- 2. Material & Temperature -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-extrabold opacity-90">نوع المادة (المقاومية والبنية الذرية)</h2>
+          <span id="mat-rel-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300 ltr-num">1.0× Cu</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <button data-mat="cu" class="mat-btn py-1.5 px-2 rounded-xl text-[11px] font-extrabold bg-blue-600 text-white flex items-center justify-between">
+            <span>نحاس (Cu)</span><span class="text-[9px] opacity-85 ltr-num">1×</span>
+          </button>
+          <button data-mat="al" class="mat-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-extrabold flex items-center justify-between">
+            <span>ألومنيوم (Al)</span><span class="text-[9px] opacity-75 ltr-num">1.6×</span>
+          </button>
+          <button data-mat="fe" class="mat-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-extrabold flex items-center justify-between">
+            <span>حديد (Fe)</span><span class="text-[9px] opacity-75 ltr-num">5.6×</span>
+          </button>
+          <button data-mat="mn" class="mat-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-extrabold flex items-center justify-between">
+            <span>منجنين (سبيكة)</span><span class="text-[9px] opacity-75 ltr-num">28×</span>
+          </button>
+          <button data-mat="ni" class="mat-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-extrabold col-span-2 flex items-center justify-between">
+            <span>نيكروم (سبيكة نيكل-كروم للتسخين)</span><span class="text-[10px] opacity-80 ltr-num">64× Cu</span>
+          </button>
+        </div>
+
+        <div id="mat-micro-note" class="text-[10px] leading-relaxed p-2 rounded-xl bg-slate-950/25 border border-slate-500/15 opacity-90"></div>
+
+        <div class="space-y-1 pt-0.5">
+          <div class="flex justify-between text-xs font-bold">
+            <span>🔥 درجة الحرارة (<span class="ltr-num">T</span>)</span>
+            <span id="val-temp" class="ltr-num font-extrabold text-orange-400">20 °C</span>
+          </div>
+          <input id="sl-temp" dir="ltr" type="range" min="0" max="150" step="5" value="20" class="w-full bg-orange-500/40" />
+        </div>
+      </section>
+
+      <!-- 3. Geometry Mode -->
       <section class="ui-card p-3 rounded-2xl border space-y-2.5">
         <div class="flex items-center justify-between">
           <h2 class="text-xs font-extrabold opacity-90">وضع تغيير أبعاد السلك</h2>
@@ -151,41 +199,22 @@
         <div class="space-y-1">
           <div class="flex justify-between text-xs font-bold">
             <span class="text-emerald-400">↕ نصف القطر (<span class="ltr-num">r</span>)</span>
-            <span id="val-rad" class="ltr-num font-extrabold text-emerald-300">0.60 mm</span>
+            <span id="val-rad" class="ltr-num font-extrabold text-emerald-300">0.40 mm</span>
           </div>
-          <input id="sl-rad" dir="ltr" type="range" min="0.25" max="1.50" step="0.01" value="0.60" class="w-full bg-emerald-500/40" />
+          <input id="sl-rad" dir="ltr" type="range" min="0.20" max="1.20" step="0.01" value="0.40" class="w-full bg-emerald-500/40" />
           <div class="flex justify-between text-[11px] opacity-80">
             <span>مساحة المقطع (<span class="ltr-num">A = πr²</span>):</span>
-            <span id="val-area" class="ltr-num font-extrabold text-emerald-300">1.13 mm²</span>
+            <span id="val-area" class="ltr-num font-extrabold text-emerald-300">0.50 mm²</span>
           </div>
-        </div>
-      </section>
-
-      <!-- 3. Material & Temperature -->
-      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
-        <h2 class="text-xs font-extrabold opacity-90">نوع المادة ودرجة الحرارة</h2>
-        <div class="grid grid-cols-2 gap-1.5">
-          <button data-mat="cu" class="mat-btn py-1.5 rounded-xl text-[11px] font-extrabold bg-blue-600 text-white">نحاس (Cu)</button>
-          <button data-mat="al" class="mat-btn ui-btn py-1.5 rounded-xl text-[11px] font-extrabold">ألومنيوم (Al)</button>
-          <button data-mat="fe" class="mat-btn ui-btn py-1.5 rounded-xl text-[11px] font-extrabold">حديد (Fe)</button>
-          <button data-mat="ni" class="mat-btn ui-btn py-1.5 rounded-xl text-[11px] font-extrabold">نيكروم (سبيكة)</button>
-        </div>
-
-        <div class="space-y-1 pt-0.5">
-          <div class="flex justify-between text-xs font-bold">
-            <span>🔥 درجة الحرارة (<span class="ltr-num">T</span>)</span>
-            <span id="val-temp" class="ltr-num font-extrabold text-orange-400">20 °C</span>
-          </div>
-          <input id="sl-temp" dir="ltr" type="range" min="0" max="150" step="5" value="20" class="w-full bg-orange-500/40" />
         </div>
       </section>
 
       <!-- 4. Visual Layers -->
       <section class="ui-card p-3 rounded-2xl border space-y-2">
-        <h2 class="text-xs font-extrabold opacity-90">طبقات التوضيح داخل السلك</h2>
-        <label class="flex items-center justify-between text-xs font-semibold"><span>الذرات المهتزة بالحرارة داخل السلك</span><input id="chk-lattice" type="checkbox" checked class="w-4 h-4 accent-orange-500" /></label>
-        <label class="flex items-center justify-between text-xs font-semibold"><span>حركة الشحنات / التيار داخل الدائرة</span><input id="chk-flow" type="checkbox" checked class="w-4 h-4 accent-amber-500" /></label>
-        <label class="flex items-center justify-between text-xs font-semibold"><span>سلك شبه شفاف (رؤية البنية الداخلية)</span><input id="chk-xray" type="checkbox" checked class="w-4 h-4 accent-cyan-500" /></label>
+        <h2 class="text-xs font-extrabold opacity-90">طبقات البنية الداخلية للسلك</h2>
+        <label class="flex items-center justify-between text-xs font-semibold"><span>أيونات الشبكة البلورية والشوائب</span><input id="chk-lattice" type="checkbox" checked class="w-4 h-4 accent-orange-500" /></label>
+        <label class="flex items-center justify-between text-xs font-semibold"><span>حركة الإلكترونات الحرة والتصادمات</span><input id="chk-flow" type="checkbox" checked class="w-4 h-4 accent-cyan-500" /></label>
+        <label class="flex items-center justify-between text-xs font-semibold"><span>أنبوب سلك شفاف (لرؤية الداخل بوضوح)</span><input id="chk-xray" type="checkbox" checked class="w-4 h-4 accent-sky-500" /></label>
       </section>
     </div>
   </aside>
@@ -195,30 +224,59 @@
     if (typeof THREE === 'undefined') throw new Error('مكتبة Three.js لم تتحمّل — تأكد من الاتصال بالإنترنت.');
 
     const MATERIALS = {
-      cu: { name: 'نحاس (Cu)',      rho20: 1.72e-8, alpha: 0.0039, color: 0xea7a23, emissive: 0x7c2d12 },
-      al: { name: 'ألومنيوم (Al)',  rho20: 2.82e-8, alpha: 0.0039, color: 0xcbd5e1, emissive: 0x334155 },
-      fe: { name: 'حديد (Fe)',      rho20: 9.71e-8, alpha: 0.0050, color: 0x94a3b8, emissive: 0x1e293b },
-      ni: { name: 'نيكروم (سبيكة)', rho20: 1.10e-6, alpha: 0.0004, color: 0x9ca3af, emissive: 0x451a03 }
+      cu: {
+        name: 'نحاس (Cu)', shortName: 'نحاس', rho20: 1.72e-8, alpha: 0.0039,
+        shellColor: 0xea7a23, ringColor: 0xfb923c, ionColor: 0xf59e0b, ionEmissive: 0x92400e,
+        impurityFrac: 0.0, impurityColor: 0xf59e0b, scatterBase: 0.08, thermalVibGain: 1.0,
+        microNote: '<strong>نحاس نقي:</strong> شبكة بلورية منتظمة جداً بدون شوائب معيقة، فتتحرك الإلكترونات الحرة بسرعة عالية وتصادمات نادرة — لذلك يُستخدم في أسلاك التوصيل.'
+      },
+      al: {
+        name: 'ألومنيوم (Al)', shortName: 'ألومنيوم', rho20: 2.82e-8, alpha: 0.0039,
+        shellColor: 0xdbeafe, ringColor: 0x93c5fd, ionColor: 0xe2e8f0, ionEmissive: 0x475569,
+        impurityFrac: 0.05, impurityColor: 0x94a3b8, scatterBase: 0.16, thermalVibGain: 1.05,
+        microNote: '<strong>ألومنيوم:</strong> مقاومته النوعية أكبر من النحاس بنحو <span class="ltr-num">1.64×</span> وتصادمات الإلكترونات أكثر قليلاً، لكنه خفيف الوزن فيُستخدم في خطوط نقل الضغط العالي.'
+      },
+      fe: {
+        name: 'حديد (Fe)', shortName: 'حديد', rho20: 9.71e-8, alpha: 0.0050,
+        shellColor: 0x64748b, ringColor: 0x94a3b8, ionColor: 0x94a3b8, ionEmissive: 0x334155,
+        impurityFrac: 0.18, impurityColor: 0xf97316, scatterBase: 0.38, thermalVibGain: 1.35,
+        microNote: '<strong>حديد:</strong> مقاوميته <span class="ltr-num">5.6×</span> النحاس، وتشتت الإلكترونات فيه أوضح، كما أن حساسيته للحرارة عالية (<span class="ltr-num">α = 0.005/°C</span>) فتهتز ذراته بقوة عند التسخين!'
+      },
+      mn: {
+        name: 'منجنين (سبيكة)', shortName: 'منجنين', rho20: 4.82e-7, alpha: 0.00002,
+        shellColor: 0xb45309, ringColor: 0xfbbf24, ionColor: 0xd97706, ionEmissive: 0x78350f,
+        impurityFrac: 0.42, impurityColor: 0xc084fc, scatterBase: 0.72, thermalVibGain: 0.45,
+        microNote: '<strong>سبيكة المنجنين (Cu-Mn-Ni):</strong> ذرات المنجنيز والنيكل (البنفسجية) تعيق مسار الإلكترونات فترتفع المقاومة <span class="ltr-num">28×</span> النحاس — وميزتها الشهيرة أن <strong>مقاومتها لا تتأثر تقريباً بالحرارة</strong> (<span class="ltr-num">α ≈ 0</span>)!'
+      },
+      ni: {
+        name: 'نيكروم (سبيكة)', shortName: 'نيكروم', rho20: 1.10e-6, alpha: 0.0004,
+        shellColor: 0x71717a, ringColor: 0xa1a1aa, ionColor: 0xa1a1aa, ionEmissive: 0x3f3f46,
+        impurityFrac: 0.52, impurityColor: 0xec4899, scatterBase: 0.92, thermalVibGain: 0.55,
+        microNote: '<strong>سبيكة النيكروم (Ni-Cr):</strong> كثافة عالية من ذرات السبائك (الوردية) تسبب تصادمات عنيفة ومتكررة للإلكترونات فترتفع المقاومة <span class="ltr-num">64×</span> النحاس وتُحوّل الطاقة لحرارة في السخانات!'
+      }
     };
 
     const T0 = 20.0;
+    const R_LAMP = 0.25;
     const MIN_L = 0.50, MAX_L = 4.00;
-    const MIN_R = 0.25, MAX_R = 1.50;
+    const MIN_R = 0.20, MAX_R = 1.20;
 
-    const LEFT_POST_X = -4.9;
+    const LEFT_POST_X = -4.95;
     const UNITS_PER_M = 1.65;
-    const WIRE_Y = 1.38;
-    const WIRE_Z = 0.0;
-    const VIS_RAD_SCALE = 0.28;
+    const WIRE_Y = 1.48;
+    const WIRE_Z = -0.15;
+
+    function radiusToVis(radMm) { return 0.055 + radMm * 0.165; }
+    function visToRadius(vis) { return (vis - 0.055) / 0.165; }
 
     const state = {
       closed: true,
       matKey: 'cu',
       tempC: 20.0,
       lenM: 1.00,
-      radMm: 0.60,
+      radMm: 0.40,
       constantVolume: false,
-      lockedVol: 1.00 * Math.PI * 0.60 * 0.60,
+      lockedVol: 1.00 * Math.PI * 0.40 * 0.40,
       showLattice: true,
       showFlow: true,
       xrayWire: true,
@@ -237,7 +295,7 @@
 
     function formatOhm(r) {
       if (r >= 1.0) return r.toFixed(2) + ' Ω';
-      return (r * 1e3).toFixed(2) + ' mΩ';
+      return (r * 1e3).toFixed(1) + ' mΩ';
     }
 
     function computePhysics(lenM, radMm, matKey, tempC) {
@@ -248,12 +306,18 @@
       const areaM2 = areaMm2 * 1e-6;
       const rOhm = (rho * lenM) / areaM2;
       const volCm3 = lenM * areaMm2;
-      return { mat, rho, sigma, areaMm2, areaM2, rOhm, volCm3 };
+      const relCurrent = state.closed ? (R_LAMP / (R_LAMP + rOhm)) : 0.0;
+      const lampPower = relCurrent * relCurrent;
+      const relToCu = rho / MATERIALS.cu.rho20;
+      return { mat, rho, sigma, areaMm2, areaM2, rOhm, volCm3, relCurrent, lampPower, relToCu };
     }
 
     function captureRef() {
       const p = computePhysics(state.lenM, state.radMm, state.matKey, state.tempC);
-      state.ref = { lenM: state.lenM, radMm: state.radMm, areaMm2: p.areaMm2, rOhm: p.rOhm, volCm3: p.volCm3 };
+      state.ref = {
+        matName: p.mat.shortName, lenM: state.lenM, radMm: state.radMm,
+        areaMm2: p.areaMm2, tempC: state.tempC, rOhm: p.rOhm, volCm3: p.volCm3
+      };
     }
     captureRef();
 
@@ -262,8 +326,8 @@
     scene.background = new THREE.Color(0x0f172a);
     const camera = new THREE.PerspectiveCamera(38, (window.innerWidth || 800) / (window.innerHeight || 600), 0.1, 140);
     const isPortrait = (window.innerHeight || 600) > (window.innerWidth || 800);
-    const DEF_CAM = isPortrait ? [0.2, 9.6, 15.2] : [0.4, 6.2, 10.6];
-    const DEF_TGT = [-0.6, 1.05, 0.2];
+    const DEF_CAM = isPortrait ? [0.1, 8.8, 15.0] : [0.3, 5.4, 10.4];
+    const DEF_TGT = [-0.5, 1.05, 0.15];
     camera.position.set(DEF_CAM[0], DEF_CAM[1], DEF_CAM[2]);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -276,7 +340,7 @@
     if (controls) {
       controls.enableDamping = true; controls.dampingFactor = 0.07;
       controls.target.set(DEF_TGT[0], DEF_TGT[1], DEF_TGT[2]);
-      controls.minDistance = 4; controls.maxDistance = 28;
+      controls.minDistance = 3.2; controls.maxDistance = 28;
       controls.maxPolarAngle = Math.PI / 2 - 0.02;
     }
 
@@ -287,33 +351,36 @@
     onResize(); window.addEventListener('resize', onResize); setTimeout(onResize, 250);
 
     scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 0.95));
-    const keyL = new THREE.DirectionalLight(0xffffff, 1.12);
+    const keyL = new THREE.DirectionalLight(0xffffff, 1.08);
     keyL.position.set(7, 15, 10); keyL.castShadow = true;
     scene.add(keyL);
-    const fillL = new THREE.DirectionalLight(0x93c5fd, 0.42);
+    const fillL = new THREE.DirectionalLight(0x93c5fd, 0.45);
     fillL.position.set(-9, 6, -7); scene.add(fillL);
 
-    const heaterLight = new THREE.PointLight(0xff4500, 0, 5.5);
-    heaterLight.position.set(-2.2, 0.55, 0);
+    const heaterLight = new THREE.PointLight(0xff4500, 0, 4.2);
+    heaterLight.position.set(-2.5, 0.55, WIRE_Z);
     scene.add(heaterLight);
 
-    const matTableDark = new THREE.MeshStandardMaterial({ color: 0x332b2b, roughness: 0.8, metalness: 0.05 });
-    const matTableLight = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.85, metalness: 0.02 });
-    const matBrass = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.28, metalness: 0.85 });
-    const matCopper = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.3, metalness: 0.82 });
-    const matDarkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.48, metalness: 0.62 });
-    const matSteel = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.78 });
+    const bulbLight = new THREE.PointLight(0xffd27d, 0, 5.5);
+    scene.add(bulbLight);
 
-    // 1. Lab Bench + Crisp Elevated Brand Plaque
-    const tableMesh = new THREE.Mesh(new THREE.BoxGeometry(13.6, 0.42, 8.6), matTableDark);
+    const matTableDark = new THREE.MeshStandardMaterial({ color: 0x332b2b, roughness: 0.85, metalness: 0.04 });
+    const matTableLight = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.88, metalness: 0.02 });
+    const matBrass = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.82 });
+    const matCopper = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.3, metalness: 0.82 });
+    const matDarkBase = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85, metalness: 0.15 });
+    const matDarkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.55 });
+    const matSteel = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.38, metalness: 0.72 });
+
+    const tableMesh = new THREE.Mesh(new THREE.BoxGeometry(14.4, 0.42, 8.8), matTableDark);
     tableMesh.position.y = -0.21; tableMesh.receiveShadow = true; scene.add(tableMesh);
 
     (function addBrandPlaque() {
       const stand = new THREE.Group();
-      stand.position.set(-0.8, 0, 3.82);
+      stand.position.set(-0.6, 0, 3.85);
       scene.add(stand);
 
-      const base = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.1, 0.45), matDarkMetal);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.1, 0.44), matDarkMetal);
       base.position.y = 0.05; stand.add(base);
 
       const c = document.createElement('canvas'); c.width = 1024; c.height = 128;
@@ -324,25 +391,22 @@
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText('Physics Fuel  •  العوامل المؤثرة على المقاومة الكهربية — م/ إبراهيم أبوزيد', 512, 66);
 
-      const tex = new THREE.CanvasTexture(c);
-      tex.anisotropy = 4;
+      const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
       const plaque = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.72, 0.08), [
         matDarkMetal, matDarkMetal, matDarkMetal, matDarkMetal,
         new THREE.MeshBasicMaterial({ map: tex }), matDarkMetal
       ]);
-      plaque.position.set(0, 0.42, 0);
-      plaque.rotation.x = -0.32;
+      plaque.position.set(0, 0.42, 0); plaque.rotation.x = -0.32;
       stand.add(plaque);
     })();
 
-    // 2. Specimen Platform + Engraved Meter Ruler + Thermal Heater Bed
-    const specBase = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.18, 2.7), matDarkMetal);
-    specBase.position.set(-1.55, 0.09, 0); specBase.receiveShadow = true; specBase.castShadow = true;
+    const specBase = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.18, 2.6), matDarkBase);
+    specBase.position.set(-1.6, 0.09, WIRE_Z); specBase.receiveShadow = true; specBase.castShadow = true;
     scene.add(specBase);
 
     (function addMeterRuler() {
       const rulerLen = 4.0 * UNITS_PER_M;
-      const pad = 0.25;
+      const pad = 0.24;
       const totalW = rulerLen + pad * 2;
       const c = document.createElement('canvas'); c.width = 1024; c.height = 140;
       const g = c.getContext('2d');
@@ -351,7 +415,6 @@
 
       const x0 = (pad / totalW) * 1024;
       const span = (rulerLen / totalW) * 1024;
-
       for (let m10 = 0; m10 <= 40; m10++) {
         const x = x0 + (m10 / 40) * span;
         const isMajor = m10 % 10 === 0;
@@ -368,60 +431,73 @@
         }
       }
       const rTex = new THREE.CanvasTexture(c); rTex.anisotropy = 4;
-      const rulerMesh = new THREE.Mesh(new THREE.PlaneGeometry(totalW, 0.72), new THREE.MeshBasicMaterial({ map: rTex }));
+      const rulerMesh = new THREE.Mesh(new THREE.PlaneGeometry(totalW, 0.68), new THREE.MeshBasicMaterial({ map: rTex }));
       rulerMesh.rotation.x = -Math.PI / 2;
-      rulerMesh.position.set(LEFT_POST_X + rulerLen / 2, 0.186, 0.92);
+      rulerMesh.position.set(LEFT_POST_X + rulerLen / 2, 0.186, WIRE_Z + 0.87);
       scene.add(rulerMesh);
     })();
 
-    [-0.45, 0.45].forEach(zOff => {
-      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 7.6, 12), matSteel);
-      rail.rotation.z = Math.PI / 2; rail.position.set(-1.55, 0.25, zOff); scene.add(rail);
+    [-0.44, 0.44].forEach(zOff => {
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 7.6, 12), matSteel);
+      rail.rotation.z = Math.PI / 2; rail.position.set(-1.6, 0.24, WIRE_Z + zOff); scene.add(rail);
     });
 
-    const heaterBed = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.12, 0.65), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 }));
-    heaterBed.position.set(LEFT_POST_X + 3.3, 0.24, 0); scene.add(heaterBed);
-    const matHeaterCoil = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.65, emissive: 0xff3b00, emissiveIntensity: 0 });
-    for (let i = 0; i < 16; i++) {
-      const coil = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.032, 8, 18), matHeaterCoil);
-      coil.position.set(LEFT_POST_X + 0.35 + i * 0.4, 0.33, 0);
+    const heaterBed = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.1, 0.56), matDarkBase);
+    heaterBed.position.set(LEFT_POST_X + 3.3, 0.23, WIRE_Z); scene.add(heaterBed);
+    const matCoilCool = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65, metalness: 0.45 });
+    const matCoilHot = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.45, metalness: 0.4, emissive: 0xff3b00, emissiveIntensity: 0 });
+    const heaterCoils = [];
+    for (let i = 0; i < 20; i++) {
+      const cx = LEFT_POST_X + 0.18 + i * 0.33;
+      const coil = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.026, 8, 18), matCoilCool);
+      coil.position.set(cx, 0.31, WIRE_Z);
       coil.rotation.y = Math.PI / 2;
       scene.add(coil);
+      heaterCoils.push({ mesh: coil, x: cx });
     }
 
-    // 3. Fixed Left Clamping Post
+    const heatPartsGrp = new THREE.Group(); scene.add(heatPartsGrp);
+    const heatParts = [];
+    const heatPartGeo = new THREE.SphereGeometry(0.035, 8, 8);
+    const heatPartMat = new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.35 });
+    for (let i = 0; i < 16; i++) {
+      const m = new THREE.Mesh(heatPartGeo, heatPartMat);
+      heatParts.push({ mesh: m, u: (i + 0.3) / 16, phase: i / 16 });
+      heatPartsGrp.add(m);
+    }
+
     const leftClampGrp = new THREE.Group();
     leftClampGrp.position.set(LEFT_POST_X, 0, WIRE_Z);
     scene.add(leftClampGrp);
-    const leftBlock = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 1.15), matDarkMetal);
-    leftBlock.position.set(-0.16, 0.34, 0); leftClampGrp.add(leftBlock);
-    const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(0.22, WIRE_Y + 0.15, 0.34), matSteel);
-    leftPillar.position.set(-0.14, (WIRE_Y + 0.15) / 2 + 0.15, 0); leftPillar.castShadow = true; leftClampGrp.add(leftPillar);
-    const leftTerm = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.22, 16), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
-    leftTerm.rotation.x = Math.PI / 2; leftTerm.position.set(-0.16, 0.42, 0.66); leftClampGrp.add(leftTerm);
-    const leftCollar = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.12, 32), matBrass);
-    leftCollar.rotation.z = Math.PI / 2; leftCollar.position.set(-0.04, WIRE_Y, 0); leftClampGrp.add(leftCollar);
+    const leftBlock = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.32, 1.08), matDarkMetal);
+    leftBlock.position.set(-0.22, 0.34, 0); leftClampGrp.add(leftBlock);
+    const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(0.16, WIRE_Y - 0.12, 0.24), matSteel);
+    leftPillar.position.set(-0.14, (WIRE_Y - 0.12) / 2 + 0.18, 0); leftPillar.castShadow = true; leftClampGrp.add(leftPillar);
+    const leftTerm = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.24, 16), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+    leftTerm.rotation.z = Math.PI / 2; leftTerm.position.set(-0.46, 0.38, 0); leftClampGrp.add(leftTerm);
+    const leftCollar = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.13, 14, 36), matBrass);
+    leftCollar.rotation.y = Math.PI / 2; leftCollar.position.set(-0.02, WIRE_Y, 0); leftClampGrp.add(leftCollar);
 
-    // 4. Movable Right Clamping Post + Direct Length Handle (↔ L) + Ruler Needle
     const rightClampGrp = new THREE.Group();
+    rightClampGrp.position.set(LEFT_POST_X + UNITS_PER_M, 0, WIRE_Z);
     scene.add(rightClampGrp);
-    const rightBlock = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.32, 1.18), matDarkMetal);
-    rightBlock.position.set(0.18, 0.34, 0); rightBlock.castShadow = true; rightClampGrp.add(rightBlock);
-    const rightPillar = new THREE.Mesh(new THREE.BoxGeometry(0.22, WIRE_Y + 0.15, 0.34), matSteel);
-    rightPillar.position.set(0.14, (WIRE_Y + 0.15) / 2 + 0.15, 0); rightPillar.castShadow = true; rightClampGrp.add(rightPillar);
-    const rightTermBack = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.22, 16), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
-    rightTermBack.rotation.x = Math.PI / 2; rightTermBack.position.set(0.18, 0.42, -0.66); rightClampGrp.add(rightTermBack);
-    const rightCollar = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.12, 32), matBrass);
-    rightCollar.rotation.z = Math.PI / 2; rightCollar.position.set(0.04, WIRE_Y, 0); rightClampGrp.add(rightCollar);
+    const rightBlock = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.32, 1.08), matDarkMetal);
+    rightBlock.position.set(0.22, 0.34, 0); rightBlock.castShadow = true; rightClampGrp.add(rightBlock);
+    const rightPillar = new THREE.Mesh(new THREE.BoxGeometry(0.16, WIRE_Y - 0.12, 0.24), matSteel);
+    rightPillar.position.set(0.14, (WIRE_Y - 0.12) / 2 + 0.18, 0); rightPillar.castShadow = true; rightClampGrp.add(rightPillar);
+    const rightTermBack = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.24, 16), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
+    rightTermBack.rotation.x = Math.PI / 2; rightTermBack.position.set(0.22, 0.38, -0.62); rightClampGrp.add(rightTermBack);
+    const rightCollar = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.13, 14, 36), matBrass);
+    rightCollar.rotation.y = Math.PI / 2; rightCollar.position.set(0.02, WIRE_Y, 0); rightClampGrp.add(rightCollar);
 
-    const rulerNeedle = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.38, 12), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.35 }));
-    rulerNeedle.rotation.x = Math.PI / 2; rulerNeedle.position.set(0, 0.25, 0.72); rightClampGrp.add(rulerNeedle);
+    const rulerNeedle = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.34, 12), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.35 }));
+    rulerNeedle.rotation.x = Math.PI / 2; rulerNeedle.position.set(0, 0.24, 0.68); rightClampGrp.add(rulerNeedle);
 
     const matLenHandle = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25, metalness: 0.25, emissive: 0xd97706, emissiveIntensity: 0.22 });
-    const lenStem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.42, 14), matBrass);
-    lenStem.rotation.z = Math.PI / 2; lenStem.position.set(0.36, WIRE_Y, 0); rightClampGrp.add(lenStem);
-    const lenGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.62, 20), matLenHandle);
-    lenGrip.position.set(0.58, WIRE_Y, 0); lenGrip.castShadow = true; rightClampGrp.add(lenGrip);
+    const lenStem = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.42, 14), matBrass);
+    lenStem.rotation.z = Math.PI / 2; lenStem.position.set(0.35, WIRE_Y, 0); rightClampGrp.add(lenStem);
+    const lenGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.56, 20), matLenHandle);
+    lenGrip.position.set(0.56, WIRE_Y, 0); lenGrip.castShadow = true; rightClampGrp.add(lenGrip);
 
     function makeBadgeSprite(text, bg, border, fg) {
       const c = document.createElement('canvas'); c.width = 256; c.height = 96;
@@ -441,82 +517,91 @@
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(text, 128, 50);
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
-      sp.scale.set(0.95, 0.36, 1);
+      sp.scale.set(0.92, 0.34, 1);
       return sp;
     }
     const lenBadge = makeBadgeSprite('↔ L', 'rgba(15,23,42,0.92)', '#f59e0b', '#fbbf24');
-    lenBadge.position.set(0.58, WIRE_Y + 0.54, 0); rightClampGrp.add(lenBadge);
+    lenBadge.position.set(0.56, WIRE_Y + 0.48, 0); rightClampGrp.add(lenBadge);
 
-    const lenHitbox = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.5, 1.3), new THREE.MeshBasicMaterial({ visible: false }));
+    const lenHitbox = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.4, 1.25), new THREE.MeshBasicMaterial({ visible: false }));
     lenHitbox.position.set(0.45, WIRE_Y, 0); rightClampGrp.add(lenHitbox);
     const lenPickTargets = [lenHitbox, lenGrip, lenStem, rightPillar, rightBlock];
 
-    // 5. Direct Cross-Section / Radius Caliper Handle (↕ A / r)
     const radHandleGrp = new THREE.Group();
+    radHandleGrp.position.z = WIRE_Z;
     scene.add(radHandleGrp);
     const matRadHandle = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.25, metalness: 0.25, emissive: 0x059669, emissiveIntensity: 0.22 });
-    const caliperRing = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.04, 12, 42), new THREE.MeshStandardMaterial({ color: 0x34d399, roughness: 0.25, metalness: 0.5, emissive: 0x059669, emissiveIntensity: 0.35 }));
+    const caliperRing = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.045, 12, 42), new THREE.MeshStandardMaterial({ color: 0x34d399, roughness: 0.25, metalness: 0.5, emissive: 0x059669, emissiveIntensity: 0.35 }));
     caliperRing.rotation.y = Math.PI / 2; caliperRing.position.y = WIRE_Y; radHandleGrp.add(caliperRing);
-    const radStem = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.34, 14), matSteel);
+    const radStem = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.30, 14), matSteel);
     radHandleGrp.add(radStem);
-    const radKnob = new THREE.Mesh(new THREE.SphereGeometry(0.18, 22, 22), matRadHandle);
+    const radKnob = new THREE.Mesh(new THREE.SphereGeometry(0.155, 22, 22), matRadHandle);
     radKnob.castShadow = true; radHandleGrp.add(radKnob);
     const radBadge = makeBadgeSprite('↕ A / r', 'rgba(15,23,42,0.92)', '#10b981', '#34d399');
     radHandleGrp.add(radBadge);
-    const radHitbox = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.0, 1.1), new THREE.MeshBasicMaterial({ visible: false }));
+    const radHitbox = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.95, 1.05), new THREE.MeshBasicMaterial({ visible: false }));
     radHandleGrp.add(radHitbox);
     const radPickTargets = [radHitbox, radKnob, radStem];
 
-    // 6. Semi-Transparent Specimen Wire + Silhouette Rings
     const matWire = new THREE.MeshStandardMaterial({
-      color: 0xea7a23, roughness: 0.22, metalness: 0.65,
-      transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide
+      color: 0xea7a23, roughness: 0.16, metalness: 0.42,
+      transparent: true, opacity: 0.20, depthWrite: false, side: THREE.DoubleSide
     });
-    const wireMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 1.0, 36, 1, false), matWire);
-    wireMesh.rotation.z = -Math.PI / 2; wireMesh.position.y = WIRE_Y; wireMesh.renderOrder = 3;
+    const wireMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 1.0, 36, 1, true), matWire);
+    wireMesh.rotation.z = -Math.PI / 2; wireMesh.position.set(0, WIRE_Y, WIRE_Z); wireMesh.renderOrder = 4;
     scene.add(wireMesh);
 
     const silRings = [];
-    const silMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.35 });
-    for (let i = 0; i < 3; i++) {
-      const r = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.012, 8, 36), silMat);
-      r.rotation.y = Math.PI / 2; r.position.y = WIRE_Y; scene.add(r);
+    const silMat = new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.45 });
+    for (let i = 0; i < 4; i++) {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.013, 8, 36), silMat);
+      r.rotation.y = Math.PI / 2; r.position.set(0, WIRE_Y, WIRE_Z); scene.add(r);
       silRings.push(r);
     }
 
-    // 7. Internal Atomic Lattice
-    const latticeGrp = new THREE.Group(); latticeGrp.position.y = WIRE_Y; scene.add(latticeGrp);
+    const latticeGrp = new THREE.Group();
+    latticeGrp.position.set(0, WIRE_Y, WIRE_Z);
+    scene.add(latticeGrp);
+
     const atoms = [];
-    const atomGeo = new THREE.SphereGeometry(0.036, 10, 10);
-    const atomMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.3, metalness: 0.35, emissive: 0xd97706, emissiveIntensity: 0.25 });
-    const LATTICE_RINGS = 12;
-    for (let ix = 0; ix < LATTICE_RINGS; ix++) {
-      const u = (ix + 0.5) / LATTICE_RINGS;
-      const offsets = [[0, 0], [0.56, 0], [-0.56, 0], [0, 0.56], [0, -0.56]];
-      offsets.forEach(([oy, oz], idx) => {
-        const m = new THREE.Mesh(atomGeo, atomMat);
-        atoms.push({ mesh: m, u, oy, oz, phase: ix * 1.15 + idx * 1.7 });
+    const atomGeo = new THREE.SphereGeometry(0.044, 12, 12);
+    const matHostIon = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25, metalness: 0.3, emissive: 0x92400e, emissiveIntensity: 0.45 });
+    const matImpurityIon = new THREE.MeshStandardMaterial({ color: 0xc084fc, roughness: 0.2, metalness: 0.25, emissive: 0x7e22ce, emissiveIntensity: 0.7 });
+
+    const LATTICE_SLICES = 14;
+    const SLICE_OFFSETS = [[0, 0], [0.58, 0], [-0.58, 0], [0, 0.58], [0, -0.58]];
+    for (let ix = 0; ix < LATTICE_SLICES; ix++) {
+      const u = (ix + 0.5) / LATTICE_SLICES;
+      SLICE_OFFSETS.forEach(([oy, oz], idx) => {
+        const hash = Math.abs(Math.sin((ix * 17.3 + idx * 31.7) * 12.9898) * 43758.5453) % 1;
+        const m = new THREE.Mesh(atomGeo, matHostIon);
+        atoms.push({ mesh: m, u, oy, oz, hash, phase: ix * 1.15 + idx * 1.83 });
         latticeGrp.add(m);
       });
     }
 
-    // 8. Internal Charge Carriers
-    const wireFlowGrp = new THREE.Group(); wireFlowGrp.position.y = WIRE_Y; scene.add(wireFlowGrp);
-    const wireCarriers = [];
-    const carrierGeo = new THREE.SphereGeometry(0.032, 10, 10);
-    const carrierMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-    for (let i = 0; i < 22; i++) {
+    const wireFlowGrp = new THREE.Group();
+    wireFlowGrp.position.set(0, WIRE_Y, WIRE_Z);
+    scene.add(wireFlowGrp);
+
+    const electrons = [];
+    const elecGeo = new THREE.SphereGeometry(0.036, 10, 10);
+    const matElecNormal = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    const matElecFlash = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    for (let i = 0; i < 32; i++) {
       const ang = i * 2.39996;
-      const radFrac = 0.22 + ((i % 5) / 5) * 0.55;
-      const m = new THREE.Mesh(carrierGeo, carrierMat);
-      wireCarriers.push({ mesh: m, phase: i / 22, oy: Math.cos(ang) * radFrac, oz: Math.sin(ang) * radFrac });
+      const radFrac = 0.16 + ((i % 6) / 6) * 0.62;
+      const m = new THREE.Mesh(elecGeo, matElecNormal);
+      electrons.push({
+        mesh: m, u: i / 32, oy: Math.cos(ang) * radFrac, oz: Math.sin(ang) * radFrac,
+        jy: 0, jz: 0, flashT: 0, seed: i * 3.17
+      });
       wireFlowGrp.add(m);
     }
 
-    // 9. Simple DC Battery
     const battGrp = new THREE.Group();
-    battGrp.position.set(4.85, 0, -0.35);
-    battGrp.rotation.y = -0.22;
+    battGrp.position.set(5.1, 0, -1.25);
+    battGrp.rotation.y = -0.18;
     scene.add(battGrp);
     const battBody = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.45, 1.25), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45 }));
     battBody.position.y = 0.725; battBody.castShadow = true; battGrp.add(battBody);
@@ -546,39 +631,95 @@
     const BATT_PLUS_W = termPlus.getWorldPosition(new THREE.Vector3());
     const BATT_MINUS_W = termMinus.getWorldPosition(new THREE.Vector3());
 
-    // 10. Interactive Knife Switch
-    const swGrp = new THREE.Group(); swGrp.position.set(4.2, 0, 1.95); scene.add(swGrp);
-    const swBase = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.18, 0.92), matDarkMetal);
+    // Series Test Indicator Bulb
+    const bulbGrp = new THREE.Group();
+    bulbGrp.position.set(5.05, 0, 0.95);
+    scene.add(bulbGrp);
+    const bulbPlinth = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 0.22, 28), matDarkMetal);
+    bulbPlinth.position.y = 0.11; bulbPlinth.castShadow = true; bulbGrp.add(bulbPlinth);
+    const bulbSocket = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.34, 24), matBrass);
+    bulbSocket.position.y = 0.38; bulbGrp.add(bulbSocket);
+    const bulbTermBack = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.18, 12), matBrass);
+    bulbTermBack.position.set(0, 0.28, -0.45); bulbGrp.add(bulbTermBack);
+    const bulbTermFront = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.18, 12), matBrass);
+    bulbTermFront.position.set(0, 0.28, 0.45); bulbGrp.add(bulbTermFront);
+
+    const matFilament = new THREE.MeshStandardMaterial({ color: 0x475569, emissive: 0xffd166, emissiveIntensity: 0, roughness: 0.3 });
+    const filCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.11, 0.56, 0),
+      new THREE.Vector3(-0.08, 0.96, 0),
+      new THREE.Vector3(0, 1.06, 0),
+      new THREE.Vector3(0.08, 0.96, 0),
+      new THREE.Vector3(0.11, 0.56, 0)
+    ]);
+    bulbGrp.add(new THREE.Mesh(new THREE.TubeGeometry(filCurve, 20, 0.024, 8, false), matFilament));
+
+    const matGlass = new THREE.MeshStandardMaterial({
+      color: 0xffffff, transparent: true, opacity: 0.24, roughness: 0.08, metalness: 0.1,
+      emissive: 0xffc857, emissiveIntensity: 0, depthWrite: false
+    });
+    const bulbGlass = new THREE.Mesh(new THREE.SphereGeometry(0.46, 24, 20), matGlass);
+    bulbGlass.position.y = 0.95; bulbGlass.renderOrder = 5; bulbGrp.add(bulbGlass);
+
+    const haloTex = (function makeHaloTex() {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+      grad.addColorStop(0, 'rgba(255,248,200,1)');
+      grad.addColorStop(0.35, 'rgba(255,196,70,0.65)');
+      grad.addColorStop(1, 'rgba(255,140,0,0)');
+      g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    })();
+    const bulbHaloMat = new THREE.SpriteMaterial({ map: haloTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const bulbHalo = new THREE.Sprite(bulbHaloMat);
+    bulbHalo.position.set(0, 0.98, 0); bulbHalo.scale.set(2.4, 2.4, 1);
+    bulbGrp.add(bulbHalo);
+
+    const bulbLbl = makeBadgeSprite('مصباح اختبار', 'rgba(15,23,42,0.88)', '#fbbf24', '#fef08a');
+    bulbLbl.position.set(0, 1.66, 0); bulbLbl.scale.set(1.25, 0.36, 1); bulbGrp.add(bulbLbl);
+    bulbLight.position.set(5.05, 1.15, 0.95);
+
+    const swGrp = new THREE.Group(); swGrp.position.set(3.45, 0, 2.35); scene.add(swGrp);
+    const swBase = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.18, 0.9), matDarkMetal);
     swBase.position.y = 0.09; swBase.castShadow = true; swGrp.add(swBase);
-    const swHinge = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.34, 0.24), matBrass); swHinge.position.set(-0.56, 0.28, 0); swGrp.add(swHinge);
-    const swClip = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.34, 0.24), matBrass); swClip.position.set(0.56, 0.28, 0); swGrp.add(swClip);
-    const swPivot = new THREE.Group(); swPivot.position.set(-0.56, 0.36, 0); swGrp.add(swPivot);
-    const swBlade = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.07, 0.12), matCopper); swBlade.position.set(0.58, 0, 0); swPivot.add(swBlade);
-    const swHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.42, 16), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 }));
-    swHandle.rotation.z = Math.PI / 2; swHandle.position.set(1.28, 0.04, 0); swPivot.add(swHandle);
+    const swHinge = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.34, 0.24), matBrass); swHinge.position.set(-0.54, 0.28, 0); swGrp.add(swHinge);
+    const swClip = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.34, 0.24), matBrass); swClip.position.set(0.54, 0.28, 0); swGrp.add(swClip);
+    const swPivot = new THREE.Group(); swPivot.position.set(-0.54, 0.36, 0); swGrp.add(swPivot);
+    const swBlade = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.07, 0.12), matCopper); swBlade.position.set(0.56, 0, 0); swPivot.add(swBlade);
+    const swHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.4, 16), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 }));
+    swHandle.rotation.z = Math.PI / 2; swHandle.position.set(1.24, 0.04, 0); swPivot.add(swHandle);
     const swHitbox = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.3, 1.4), new THREE.MeshBasicMaterial({ visible: false }));
     swHitbox.position.set(0, 0.55, 0); swGrp.add(swHitbox);
     const swPickTargets = [swHitbox, swBase, swBlade, swHandle];
 
-    // 11. Circuit Leads (Fixed Red + Dynamic Blue attached to Movable Right Post!)
     const matRedLead = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 });
     const matBlueLead = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.45 });
 
     const redCurve1 = new THREE.CatmullRomCurve3([
       BATT_PLUS_W.clone(),
-      new THREE.Vector3(4.2, 0.55, 0.75),
-      new THREE.Vector3(4.76, 0.28, 1.95)
+      new THREE.Vector3(4.55, 0.68, -0.3),
+      new THREE.Vector3(5.05, 0.28, 0.50)
     ]);
-    scene.add(new THREE.Mesh(new THREE.TubeGeometry(redCurve1, 24, 0.048, 10, false), matRedLead));
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(redCurve1, 20, 0.046, 10, false), matRedLead));
 
     const redCurve2 = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(3.64, 0.28, 1.95),
-      new THREE.Vector3(2.4, 0.1, 2.55),
-      new THREE.Vector3(-1.5, 0.1, 2.65),
-      new THREE.Vector3(-5.06, 0.12, 2.35),
-      new THREE.Vector3(LEFT_POST_X - 0.16, 0.42, 0.72)
+      new THREE.Vector3(5.05, 0.28, 1.40),
+      new THREE.Vector3(4.85, 0.14, 2.25),
+      new THREE.Vector3(3.99, 0.28, 2.35)
     ]);
-    scene.add(new THREE.Mesh(new THREE.TubeGeometry(redCurve2, 40, 0.048, 10, false), matRedLead));
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(redCurve2, 20, 0.046, 10, false), matRedLead));
+
+    const redCurve3 = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(2.91, 0.28, 2.35),
+      new THREE.Vector3(0.5, 0.07, 2.35),
+      new THREE.Vector3(-4.2, 0.07, 2.35),
+      new THREE.Vector3(-6.05, 0.08, 2.05),
+      new THREE.Vector3(-6.15, 0.14, 0.55),
+      new THREE.Vector3(-6.00, 0.38, WIRE_Z),
+      new THREE.Vector3(LEFT_POST_X - 0.54, 0.38, WIRE_Z)
+    ]);
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(redCurve3, 56, 0.046, 10, false), matRedLead));
 
     let blueCurve = null;
     let blueLeadMesh = null;
@@ -587,27 +728,28 @@
         scene.remove(blueLeadMesh);
         blueLeadMesh.geometry.dispose();
       }
-      const termPos = new THREE.Vector3(rightX + 0.18, 0.42, -0.72);
-      const midX = (rightX + BATT_MINUS_W.x) * 0.5;
+      const termPos = new THREE.Vector3(rightX + 0.22, 0.38, WIRE_Z - 0.72);
+      const midBackX = Math.max(rightX + 0.9, (rightX + BATT_MINUS_W.x) * 0.5);
       blueCurve = new THREE.CatmullRomCurve3([
         termPos,
-        new THREE.Vector3(rightX + 0.25, 0.14, -2.05),
-        new THREE.Vector3(Math.max(rightX + 0.8, midX), 0.14, -2.45),
-        new THREE.Vector3(5.45, 0.22, -2.15),
-        new THREE.Vector3(5.45, 0.85, -1.1),
+        new THREE.Vector3(rightX + 0.22, 0.38, -1.52),
+        new THREE.Vector3(rightX + 0.38, 0.08, -2.18),
+        new THREE.Vector3(midBackX, 0.08, -2.42),
+        new THREE.Vector3(5.85, 0.16, -2.25),
+        new THREE.Vector3(5.80, 0.95, -1.55),
         BATT_MINUS_W.clone()
       ]);
-      blueLeadMesh = new THREE.Mesh(new THREE.TubeGeometry(blueCurve, 44, 0.048, 10, false), matBlueLead);
+      blueLeadMesh = new THREE.Mesh(new THREE.TubeGeometry(blueCurve, 48, 0.046, 10, false), matBlueLead);
       scene.add(blueLeadMesh);
     }
 
     const leadPulseGrp = new THREE.Group(); scene.add(leadPulseGrp);
-    const pulseGeo = new THREE.SphereGeometry(0.072, 10, 10);
-    const pulseMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    const pulseGeo = new THREE.SphereGeometry(0.068, 10, 10);
+    const pulseMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
     const leadPulses = [];
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 14; i++) {
       const m = new THREE.Mesh(pulseGeo, pulseMat);
-      leadPulses.push({ mesh: m, phase: i / 12 });
+      leadPulses.push({ mesh: m, phase: i / 14 });
       leadPulseGrp.add(m);
     }
 
@@ -629,9 +771,7 @@
       const [lMin, lMax] = getValidLengthBounds();
       const clampedL = Math.max(lMin, Math.min(lMax, Math.round(newL * 20) / 20));
       state.lenM = clampedL;
-      if (state.constantVolume) {
-        state.radMm = Math.sqrt(state.lockedVol / (Math.PI * clampedL));
-      }
+      if (state.constantVolume) state.radMm = Math.sqrt(state.lockedVol / (Math.PI * clampedL));
       updateScene();
     }
 
@@ -639,90 +779,141 @@
       const [rMin, rMax] = getValidRadiusBounds();
       const clampedR = Math.max(rMin, Math.min(rMax, Math.round(newR * 100) / 100));
       state.radMm = clampedR;
-      if (state.constantVolume) {
-        state.lenM = state.lockedVol / (Math.PI * clampedR * clampedR);
-      }
+      if (state.constantVolume) state.lenM = state.lockedVol / (Math.PI * clampedR * clampedR);
       updateScene();
     }
 
     function setGeometryMode(constVol) {
       state.constantVolume = constVol;
-      if (constVol) {
-        state.lockedVol = state.lenM * Math.PI * state.radMm * state.radMm;
-      }
+      if (constVol) state.lockedVol = state.lenM * Math.PI * state.radMm * state.radMm;
       captureRef();
       updateScene();
     }
 
     let currentLen3D = 1.65;
-    let currentVisRad = 0.168;
-    let currentR = 0.015;
+    let currentVisRad = 0.121;
+    let currentPhys = computePhysics(state.lenM, state.radMm, state.matKey, state.tempC);
 
     function updateScene() {
       const res = computePhysics(state.lenM, state.radMm, state.matKey, state.tempC);
-      currentR = res.rOhm;
+      currentPhys = res;
       currentLen3D = state.lenM * UNITS_PER_M;
-      currentVisRad = state.radMm * VIS_RAD_SCALE;
+      currentVisRad = radiusToVis(state.radMm);
       const rightX = LEFT_POST_X + currentLen3D;
       const midX = LEFT_POST_X + currentLen3D * 0.5;
+      const heatFrac = Math.max(0, (state.tempC - 20) / 130);
 
       wireMesh.scale.set(currentVisRad, currentLen3D, currentVisRad);
       wireMesh.position.x = midX;
-      matWire.color.setHex(res.mat.color);
-      matWire.emissive.setHex(res.mat.emissive);
-      const heatFrac = Math.max(0, (state.tempC - 20) / 130);
-      matWire.emissiveIntensity = 0.08 + heatFrac * 0.45;
+      matWire.color.setHex(res.mat.shellColor);
+      matWire.emissive.setHex(res.mat.ionEmissive);
+      matWire.emissiveIntensity = 0.08 + heatFrac * 0.32;
       matWire.transparent = state.xrayWire;
-      matWire.opacity = state.xrayWire ? 0.38 : 0.96;
+      matWire.opacity = state.xrayWire ? 0.20 : 0.94;
       matWire.depthWrite = !state.xrayWire;
       matWire.needsUpdate = true;
 
-      const collarR = currentVisRad + 0.045;
-      leftCollar.scale.set(collarR, 1, collarR);
-      rightCollar.scale.set(collarR, 1, collarR);
-      rightClampGrp.position.x = rightX;
-
+      silMat.color.setHex(res.mat.ringColor);
       silRings.forEach((ring, idx) => {
-        const frac = (idx + 1) / 4;
+        const frac = (idx + 1) / 5;
         ring.position.x = LEFT_POST_X + frac * currentLen3D;
-        ring.scale.setScalar(currentVisRad + 0.006);
+        ring.scale.setScalar(currentVisRad + 0.004);
         ring.visible = state.xrayWire;
       });
+
+      const collarScale = currentVisRad + 0.015;
+      leftCollar.scale.setScalar(collarScale);
+      rightCollar.scale.setScalar(collarScale);
+      rightClampGrp.position.x = rightX;
 
       rebuildBlueLead(rightX);
 
       radHandleGrp.position.x = midX;
-      caliperRing.scale.setScalar(currentVisRad + 0.03);
-      const stemBot = WIRE_Y + currentVisRad + 0.03;
-      const knobY = stemBot + 0.34;
-      radStem.position.y = stemBot + 0.17;
+      caliperRing.scale.setScalar(currentVisRad + 0.022);
+      const stemBot = WIRE_Y + currentVisRad + 0.022;
+      const knobY = stemBot + 0.30;
+      radStem.position.y = stemBot + 0.15;
       radKnob.position.y = knobY;
-      radBadge.position.set(0, knobY + 0.42, 0);
+      radBadge.position.set(0, knobY + 0.38, 0);
       radHitbox.position.y = knobY;
 
-      matHeaterCoil.emissiveIntensity = heatFrac * 2.2;
-      matHeaterCoil.color.setHex(heatFrac > 0.15 ? 0x7c2d12 : 0x475569);
-      heaterLight.intensity = heatFrac * 2.4;
+      matCoilHot.emissiveIntensity = heatFrac * 1.45;
+      heaterCoils.forEach(c => {
+        const underWire = c.x <= rightX + 0.05 && heatFrac > 0.03;
+        c.mesh.material = underWire ? matCoilHot : matCoilCool;
+      });
+      heaterLight.intensity = heatFrac * 0.85;
       heaterLight.position.x = midX;
+      heatPartsGrp.visible = heatFrac > 0.12;
 
       latticeGrp.visible = state.showLattice;
-      atomMat.emissiveIntensity = 0.2 + heatFrac * 1.1;
+      matHostIon.color.setHex(res.mat.ionColor);
+      matHostIon.emissive.setHex(heatFrac > 0.4 ? 0xd97706 : res.mat.ionEmissive);
+      matHostIon.emissiveIntensity = 0.35 + heatFrac * 0.75;
+      matImpurityIon.color.setHex(res.mat.impurityColor);
+      matImpurityIon.emissive.setHex(res.mat.impurityColor);
+      matImpurityIon.emissiveIntensity = 0.55 + heatFrac * 0.4;
+
+      const atomScale = Math.max(0.65, Math.min(1.25, currentVisRad / 0.145));
       atoms.forEach(a => {
+        const isImpurity = a.hash < res.mat.impurityFrac;
+        a.mesh.material = isImpurity ? matImpurityIon : matHostIon;
         a.mesh.position.x = LEFT_POST_X + 0.12 + a.u * Math.max(0.2, currentLen3D - 0.24);
-        a.mesh.scale.setScalar(Math.max(0.55, Math.min(1.15, currentVisRad / 0.19)));
+        a.mesh.scale.setScalar(atomScale * (isImpurity ? 1.22 : 1.0));
       });
+
+      const glow = state.closed ? res.lampPower : 0;
+      const visualGlow = Math.pow(glow, 0.55);
+      matFilament.emissiveIntensity = visualGlow * 4.5;
+      matFilament.color.setHex(glow > 0.02 ? 0xffedd5 : 0x475569);
+      matGlass.emissiveIntensity = visualGlow * 1.15;
+      bulbHaloMat.opacity = visualGlow * 0.92;
+      const hScale = 1.0 + visualGlow * 2.1;
+      bulbHalo.scale.set(hScale, hScale, 1);
+      bulbLight.intensity = visualGlow * 2.2;
 
       document.getElementById('val-r').textContent = formatOhm(res.rOhm);
       document.getElementById('val-rho').innerHTML = formatSciHTML(res.rho, 2) + ' Ω·m';
       document.getElementById('val-sigma').innerHTML = formatSciHTML(res.sigma, 2) + ' (Ω·m)<sup>−1</sup>';
+      document.getElementById('mat-rel-badge').textContent = res.relToCu.toFixed(1) + '× Cu';
+      document.getElementById('mat-micro-note').innerHTML = res.mat.microNote;
 
       const rRatio = state.ref ? res.rOhm / state.ref.rOhm : 1.0;
       const lRatio = state.ref ? state.lenM / state.ref.lenM : 1.0;
       const aRatio = state.ref ? res.areaMm2 / state.ref.areaMm2 : 1.0;
-      document.getElementById('val-rratio').textContent = rRatio.toFixed(2) + '×';
+      document.getElementById('val-rratio').textContent = (rRatio < 0.1 ? rRatio.toFixed(3) : rRatio.toFixed(2)) + '×';
       document.getElementById('val-lratio').textContent = lRatio.toFixed(2) + '×';
       document.getElementById('val-aratio').textContent = aRatio.toFixed(2) + '×';
       document.getElementById('val-vol').textContent = res.volCm3.toFixed(2) + ' cm³';
+
+      if (state.ref) {
+        document.getElementById('ref-caption').innerHTML =
+          `المرجع <span class="ltr-num">R₀</span>: ${state.ref.matName} • <span class="ltr-num">${state.ref.lenM.toFixed(2)}m</span> • <span class="ltr-num">${state.ref.areaMm2.toFixed(2)}mm²</span> • <span class="ltr-num">${state.ref.tempC}°C</span>`;
+      }
+
+      const flowBar = document.getElementById('flow-bar');
+      const flowLabel = document.getElementById('flow-label');
+      const pct = Math.round(res.relCurrent * 100);
+      flowBar.style.width = pct + '%';
+      if (!state.closed) {
+        flowLabel.textContent = 'متوقف (الدائرة مفتوحة)';
+        flowLabel.className = 'text-rose-400 font-extrabold';
+      } else if (pct >= 85) {
+        flowLabel.textContent = 'قوي جداً (مقاومة صغيرة جداً)';
+        flowLabel.className = 'text-emerald-400 font-extrabold';
+      } else if (pct >= 65) {
+        flowLabel.textContent = 'قوي (مقاومة صغيرة)';
+        flowLabel.className = 'text-lime-400 font-extrabold';
+      } else if (pct >= 38) {
+        flowLabel.textContent = 'متوسط (مقاومة ملحوظة)';
+        flowLabel.className = 'text-amber-400 font-extrabold';
+      } else if (pct >= 16) {
+        flowLabel.textContent = 'ضعيف (مقاومة كبيرة)';
+        flowLabel.className = 'text-orange-400 font-extrabold';
+      } else {
+        flowLabel.textContent = 'ضعيف جداً (مقاومة ضخمة)';
+        flowLabel.className = 'text-rose-400 font-extrabold';
+      }
 
       const volBox = document.getElementById('vol-box');
       volBox.className = state.constantVolume
@@ -767,15 +958,17 @@
         ? 'py-2 rounded-xl text-[11px] font-extrabold bg-rose-600 text-white shadow'
         : 'py-2 rounded-xl text-[11px] font-extrabold bg-emerald-600 text-white shadow';
 
+      const rStr = `<span class="ltr-num font-extrabold text-amber-300">${(rRatio < 0.1 ? rRatio.toFixed(3) : rRatio.toFixed(2))}×</span>`;
+      const lStr = `<span class="ltr-num font-extrabold text-cyan-300">${lRatio.toFixed(2)}×</span>`;
+      const aStr = `<span class="ltr-num font-extrabold text-emerald-300">${aRatio.toFixed(2)}×</span>`;
       const obs = document.getElementById('obs-text');
       if (state.constantVolume) {
-        obs.innerHTML = `سحب بثبوت الحجم (${res.volCm3.toFixed(2)} cm³): عند تغيّر الطول إلى <strong>${lRatio.toFixed(2)}×</strong> تتغيّر المساحة تلقائياً إلى <strong>${aRatio.toFixed(2)}×</strong> فتصبح المقاومة <strong>${rRatio.toFixed(2)}×</strong> من المرجع.`;
+        obs.innerHTML = `سحب بثبوت الحجم (<span class="ltr-num">${res.volCm3.toFixed(2)} cm³</span>): الطول ${lStr} والمساحة تلقائياً ${aStr} ← المقاومة أصبحت ${rStr} من <span class="ltr-num">R₀</span>.`;
       } else {
-        obs.innerHTML = `تغيير مستقل (${res.mat.name} عند ${state.tempC}°C): الطول <strong>${lRatio.toFixed(2)}×</strong> والمساحة <strong>${aRatio.toFixed(2)}×</strong> ← المقاومة <strong>${rRatio.toFixed(2)}×</strong> من المرجع.`;
+        obs.innerHTML = `${res.mat.name} عند <span class="ltr-num">${state.tempC}°C</span>: الطول ${lStr} والمساحة ${aStr} ← المقاومة أصبحت ${rStr} من <span class="ltr-num">R₀</span>.`;
       }
     }
 
-    // Direct 3D Dragging (Length Handle + Radius Handle + Knife Switch)
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
     const tmpW0 = new THREE.Vector3();
     let downPt = { x: 0, y: 0 };
@@ -799,7 +992,7 @@
       return (b * ev - d) / denom;
     }
 
-    const LEN_ORIGIN = new THREE.Vector3(LEFT_POST_X, WIRE_Y, 0);
+    const LEN_ORIGIN = new THREE.Vector3(LEFT_POST_X, WIRE_Y, WIRE_Z);
     const LEN_AXIS = new THREE.Vector3(1, 0, 0);
     const RAD_AXIS = new THREE.Vector3(0, 1, 0);
     const radLineOrigin = new THREE.Vector3();
@@ -807,7 +1000,6 @@
     renderer.domElement.addEventListener('pointerdown', e => {
       downPt = { x: e.clientX, y: e.clientY };
       setNDC(e); ray.setFromCamera(ndc, camera);
-
       if (ray.intersectObjects(radPickTargets, false).length) {
         activeDrag = 'rad';
         if (controls) controls.enabled = false;
@@ -827,31 +1019,20 @@
     renderer.domElement.addEventListener('pointermove', e => {
       if (activeDrag === 'len') {
         const s = projectRayToLine(e, LEN_ORIGIN, LEN_AXIS);
-        if (s !== null) {
-          const lenM = (s - 0.50) / UNITS_PER_M;
-          setLengthM(lenM);
-        }
+        if (s !== null) setLengthM((s - 0.50) / UNITS_PER_M);
         return;
       }
       if (activeDrag === 'rad') {
-        radLineOrigin.set(LEFT_POST_X + currentLen3D * 0.5, WIRE_Y, 0);
+        radLineOrigin.set(LEFT_POST_X + currentLen3D * 0.5, WIRE_Y, WIRE_Z);
         const yOff = projectRayToLine(e, radLineOrigin, RAD_AXIS);
-        if (yOff !== null) {
-          const newRadMm = (yOff - 0.37) / VIS_RAD_SCALE;
-          setRadiusMm(newRadMm);
-        }
+        if (yOff !== null) setRadiusMm(visToRadius(yOff - 0.32));
         return;
       }
       setNDC(e); ray.setFromCamera(ndc, camera);
-      if (ray.intersectObjects(radPickTargets, false).length) {
-        renderer.domElement.style.cursor = 'ns-resize';
-      } else if (ray.intersectObjects(lenPickTargets, false).length) {
-        renderer.domElement.style.cursor = 'ew-resize';
-      } else if (ray.intersectObjects(swPickTargets, false).length) {
-        renderer.domElement.style.cursor = 'pointer';
-      } else {
-        renderer.domElement.style.cursor = 'default';
-      }
+      if (ray.intersectObjects(radPickTargets, false).length) renderer.domElement.style.cursor = 'ns-resize';
+      else if (ray.intersectObjects(lenPickTargets, false).length) renderer.domElement.style.cursor = 'ew-resize';
+      else if (ray.intersectObjects(swPickTargets, false).length) renderer.domElement.style.cursor = 'pointer';
+      else renderer.domElement.style.cursor = 'default';
     });
 
     function stopDrag() {
@@ -867,17 +1048,13 @@
       if (activeDrag) { stopDrag(); return; }
       if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 8) return;
       setNDC(e); ray.setFromCamera(ndc, camera);
-      if (ray.intersectObjects(swPickTargets, false).length) {
-        state.closed = !state.closed;
-        updateScene();
-      }
+      if (ray.intersectObjects(swPickTargets, false).length) { state.closed = !state.closed; updateScene(); }
     });
     renderer.domElement.addEventListener('pointercancel', stopDrag);
 
     document.getElementById('btn-switch').addEventListener('click', () => { state.closed = !state.closed; updateScene(); });
     document.getElementById('btn-set-ref').addEventListener('click', () => {
-      captureRef();
-      updateScene();
+      captureRef(); updateScene();
       const t = document.getElementById('toast');
       t.textContent = 'تم تثبيت القيم الحالية كمرجع R₀ (1.00×)';
       t.classList.remove('opacity-0'); setTimeout(() => { t.classList.add('opacity-0'); t.textContent = 'تم حفظ اللقطة بنجاح!'; }, 2000);
@@ -885,7 +1062,6 @@
 
     document.getElementById('mode-indep').addEventListener('click', () => setGeometryMode(false));
     document.getElementById('mode-constv').addEventListener('click', () => setGeometryMode(true));
-
     document.getElementById('sl-len').addEventListener('input', e => setLengthM(parseFloat(e.target.value)));
     document.getElementById('sl-rad').addEventListener('input', e => setRadiusMm(parseFloat(e.target.value)));
     document.getElementById('sl-temp').addEventListener('input', e => { state.tempC = parseFloat(e.target.value); updateScene(); });
@@ -894,9 +1070,10 @@
       btn.addEventListener('click', () => {
         state.matKey = btn.dataset.mat;
         document.querySelectorAll('.mat-btn').forEach(b => {
-          b.className = b.dataset.mat === state.matKey
-            ? 'mat-btn py-1.5 rounded-xl text-[11px] font-extrabold bg-blue-600 text-white'
-            : 'mat-btn ui-btn py-1.5 rounded-xl text-[11px] font-extrabold';
+          const span2 = b.dataset.mat === 'ni' ? ' col-span-2' : '';
+          b.className = (b.dataset.mat === state.matKey
+            ? 'mat-btn py-1.5 px-2 rounded-xl text-[11px] font-extrabold bg-blue-600 text-white flex items-center justify-between'
+            : 'mat-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-extrabold flex items-center justify-between') + span2;
         });
         updateScene();
       });
@@ -909,14 +1086,16 @@
     let camAnim = null;
     const presets = {
       iso: DEF_CAM,
-      front: [-1.4, 2.3, isPortrait ? 14.2 : 9.8],
+      front: [-2.2, 2.0, isPortrait ? 9.8 : 6.4],
       top: [-0.8, isPortrait ? 15.0 : 12.2, 0.25],
       reset: DEF_CAM
     };
     document.querySelectorAll('.cam-btn').forEach(b => {
       b.addEventListener('click', () => {
         const v = presets[b.dataset.cam]; if (!v) return;
-        const endTgt = b.dataset.cam === 'front' ? new THREE.Vector3(-1.5, 1.1, 0) : new THREE.Vector3(DEF_TGT[0], DEF_TGT[1], DEF_TGT[2]);
+        const endTgt = b.dataset.cam === 'front'
+          ? new THREE.Vector3(LEFT_POST_X + currentLen3D * 0.5, WIRE_Y, WIRE_Z)
+          : new THREE.Vector3(DEF_TGT[0], DEF_TGT[1], DEF_TGT[2]);
         camAnim = { sp: camera.position.clone(), ep: new THREE.Vector3(v[0], v[1], v[2]), st: controls ? controls.target.clone() : endTgt, et: endTgt, t: 0 };
       });
     });
@@ -958,14 +1137,28 @@
       swPivot.rotation.z = state.switchAngle;
 
       const heatFrac = Math.max(0, state.tempC / 150);
+      const mat = currentPhys.mat;
+
       if (state.showLattice) {
-        const atomR = currentVisRad * 0.72;
-        const vibAmp = (0.004 + heatFrac * 0.028) * Math.min(1.2, currentVisRad / 0.16);
-        const freq = 0.012 + heatFrac * 0.022;
+        const atomR = currentVisRad * 0.74;
+        const vibAmp = (0.004 + heatFrac * 0.028 * mat.thermalVibGain) * Math.min(1.25, currentVisRad / 0.13);
+        const freq = 0.014 + heatFrac * 0.028 * mat.thermalVibGain;
         const tSec = now * freq;
         atoms.forEach(a => {
           a.mesh.position.y = a.oy * atomR + Math.sin(tSec + a.phase) * vibAmp;
-          a.mesh.position.z = a.oz * atomR + Math.cos(tSec * 1.17 + a.phase) * vibAmp;
+          a.mesh.position.z = a.oz * atomR + Math.cos(tSec * 1.19 + a.phase) * vibAmp;
+        });
+      }
+
+      if (heatPartsGrp.visible) {
+        heatParts.forEach(hp => {
+          hp.phase = (hp.phase + dt * (0.45 + heatFrac * 0.6)) % 1;
+          hp.mesh.position.set(
+            LEFT_POST_X + 0.12 + hp.u * Math.max(0.2, currentLen3D - 0.24),
+            0.35 + hp.phase * (WIRE_Y - 0.55),
+            WIRE_Z + Math.sin(now * 0.008 + hp.u * 12) * 0.14
+          );
+          hp.mesh.scale.setScalar((1 - hp.phase) * (0.6 + heatFrac * 0.8));
         });
       }
 
@@ -973,28 +1166,49 @@
       wireFlowGrp.visible = activeFlow;
       leadPulseGrp.visible = activeFlow;
       if (activeFlow) {
-        const speed = Math.max(0.08, Math.min(1.25, 0.34 / Math.pow(Math.max(0.004, currentR / 0.015), 0.45)));
-        const innerR = currentVisRad * 0.74;
-        const scatter = heatFrac * 0.018;
-        wireCarriers.forEach((c, idx) => {
-          c.phase = (c.phase + dt * speed * (1.65 / Math.max(0.8, currentLen3D))) % 1;
-          c.mesh.position.set(
-            LEFT_POST_X + 0.08 + c.phase * Math.max(0.2, currentLen3D - 0.16),
-            c.oy * innerR + Math.sin(now * 0.025 + idx) * scatter,
-            c.oz * innerR + Math.cos(now * 0.022 + idx) * scatter
+        const driftRate = 0.08 + currentPhys.relCurrent * 1.15;
+        const collisionProb = (mat.scatterBase + heatFrac * 0.45 * mat.thermalVibGain) * dt * 4.5;
+        const innerR = currentVisRad * 0.76;
+        const elecScale = Math.max(0.65, Math.min(1.15, currentVisRad / 0.145));
+
+        electrons.forEach(e => {
+          e.u -= dt * driftRate * (1.65 / Math.max(0.75, currentLen3D));
+          if (e.u < 0) e.u += 1.0;
+
+          if (Math.random() < collisionProb) {
+            e.jy = (Math.random() - 0.5) * 0.07;
+            e.jz = (Math.random() - 0.5) * 0.07;
+            e.u = Math.min(0.99, e.u + 0.012);
+            e.flashT = 0.14;
+          }
+          e.jy *= Math.max(0, 1 - dt * 10);
+          e.jz *= Math.max(0, 1 - dt * 10);
+          if (e.flashT > 0) {
+            e.flashT -= dt;
+            e.mesh.material = matElecFlash;
+          } else {
+            e.mesh.material = matElecNormal;
+          }
+
+          e.mesh.position.set(
+            LEFT_POST_X + 0.06 + e.u * Math.max(0.2, currentLen3D - 0.12),
+            e.oy * innerR + e.jy,
+            e.oz * innerR + e.jz
           );
-          c.mesh.scale.setScalar(Math.max(0.55, Math.min(1.1, currentVisRad / 0.18)));
+          e.mesh.scale.setScalar(elecScale * (e.flashT > 0 ? 1.35 : 1.0));
         });
 
         leadPulses.forEach(p => {
-          p.phase = (p.phase + dt * speed * 0.32) % 1;
+          p.phase = (p.phase + dt * driftRate * 0.28) % 1;
           let pt;
-          if (p.phase < 0.18) {
-            pt = redCurve1.getPoint(p.phase / 0.18);
-          } else if (p.phase < 0.58) {
-            pt = redCurve2.getPoint((p.phase - 0.18) / 0.40);
-          } else if (blueCurve) {
-            pt = blueCurve.getPoint((p.phase - 0.58) / 0.42);
+          if (p.phase < 0.38 && blueCurve) {
+            pt = blueCurve.getPoint(1.0 - p.phase / 0.38);
+          } else if (p.phase < 0.78) {
+            pt = redCurve3.getPoint(1.0 - (p.phase - 0.38) / 0.40);
+          } else if (p.phase < 0.90) {
+            pt = redCurve2.getPoint(1.0 - (p.phase - 0.78) / 0.12);
+          } else {
+            pt = redCurve1.getPoint(1.0 - (p.phase - 0.90) / 0.10);
           }
           if (pt) p.mesh.position.copy(pt);
         });
