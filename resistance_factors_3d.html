@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>العوامل المؤثرة على المقاومة 3D — Physics Fuel | م/ إبراهيم أبوزيد</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: 'Cairo', Tahoma, sans-serif; user-select: none; }
+    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; touch-action: none; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .panel-scroll::-webkit-scrollbar { width: 5px; }
+    .panel-scroll::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.45); border-radius: 999px; }
+    input[type="range"] { -webkit-appearance: none; appearance: none; height: 7px; border-radius: 999px; outline: none; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #0284c7; border: 3px solid #fff; cursor: pointer; }
+    .ltr-num { direction: ltr; display: inline-block; font-variant-numeric: tabular-nums; }
+    .theme-dark .ui-panel { background: rgba(15,23,42,0.92); color: #f8fafc; border-color: rgba(148,163,184,0.22); }
+    .theme-dark .ui-card { background: rgba(30,41,59,0.75); border-color: rgba(148,163,184,0.18); }
+    .theme-dark .ui-btn { background: rgba(51,65,85,0.88); color: #f1f5f9; }
+    .theme-dark .ui-float { background: rgba(15,23,42,0.88); color: #f8fafc; border-color: rgba(148,163,184,0.28); }
+    .theme-light .ui-panel { background: rgba(255,255,255,0.95); color: #0f172a; border-color: rgba(15,23,42,0.14); }
+    .theme-light .ui-card { background: rgba(241,245,249,0.94); border-color: rgba(15,23,42,0.1); }
+    .theme-light .ui-btn { background: rgba(226,232,240,0.95); color: #0f172a; }
+    .theme-light .ui-float { background: rgba(255,255,255,0.94); color: #0f172a; border-color: rgba(15,23,42,0.16); }
+  </style>
+</head>
+<body class="theme-dark bg-slate-950 text-slate-100">
+  <div id="canvas-container"></div>
+
+  <div id="err-box" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-rose-900/95 text-white p-4 rounded-2xl max-w-md text-xs font-bold border border-rose-400 shadow-2xl"></div>
+  <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-5 py-2 rounded-full text-sm font-bold shadow-xl opacity-0 pointer-events-none transition bg-emerald-600 text-white">تم حفظ اللقطة بنجاح!</div>
+
+  <!-- Top-Left Toolbar -->
+  <div class="fixed top-14 sm:top-3 left-3 z-40 flex flex-wrap items-center gap-1.5">
+    <button id="btn-toggle-panel" class="ui-float px-3 py-2 rounded-xl font-extrabold text-xs shadow-lg border flex items-center gap-1.5">
+      <span>☰</span><span id="toggle-panel-text">إخفاء اللوحة</span>
+    </button>
+    <button id="btn-theme" class="ui-float px-3 py-2 rounded-xl font-bold text-xs shadow-lg border">☀️ وضع المذكرة</button>
+    <button id="btn-screenshot" class="px-3 py-2 rounded-xl font-bold text-xs shadow-lg bg-emerald-600 text-white">📸 PNG</button>
+  </div>
+
+  <!-- Bottom-Left Camera Controls & Direct Hint -->
+  <div class="fixed bottom-3 left-3 z-20 flex flex-col gap-1.5 max-w-[calc(100vw-24px)]">
+    <div class="ui-float px-3 py-1 rounded-xl border text-[11px] font-bold w-fit">👆 اسحب المقبض الأيمن للسلك لتغيير الطول • أو اضغط المفتاح لفتح/غلق الدائرة</div>
+    <div class="flex flex-wrap gap-1.5">
+      <button data-cam="iso" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white">منظور 3D</button>
+      <button data-cam="top" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold">علوي (Top)</button>
+      <button data-cam="side" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold">جانبي</button>
+      <button data-cam="reset" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold">↺ إعادة ضبط</button>
+    </div>
+  </div>
+
+  <!-- Right Control Panel -->
+  <aside id="control-panel" class="ui-panel fixed top-0 right-0 h-full w-80 sm:w-[345px] max-w-[88vw] z-30 transition-transform duration-300 flex flex-col border-l shadow-2xl">
+    <div class="p-3.5 border-b border-slate-500/20 flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-base font-extrabold leading-tight">العوامل المؤثرة على المقاومة 3D</h1>
+        <p class="text-[11px] opacity-75">Physics Fuel • م/ إبراهيم أبوزيد (الجزء 1)</p>
+      </div>
+      <button id="btn-close-panel" class="ui-btn px-2.5 py-1 rounded-xl text-xs font-extrabold">✕ إخفاء</button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto panel-scroll p-3.5 space-y-3">
+      <!-- 1. Resistance & Material Readout -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold opacity-85">المقاومة الأومية (<span class="ltr-num">R = ρ·L/A</span>)</span>
+          <span id="sw-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600/25 text-rose-400">المفتاح مفتوح</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 text-center">
+          <div class="p-2 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[10px] opacity-75">مقاومة السلك (<span class="ltr-num">R</span>)</div>
+            <div id="val-r" class="text-sm font-extrabold text-amber-400 ltr-num">0.000 Ω</div>
+          </div>
+          <div class="p-2 rounded-xl bg-slate-950/25 border border-slate-500/15">
+            <div class="text-[10px] opacity-75">التوصيلية (<span class="ltr-num">σ = 1/ρ</span>)</div>
+            <div id="val-sigma" class="text-sm font-extrabold text-cyan-400 ltr-num">5.8×10⁷</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] px-1 pt-0.5">
+          <span class="opacity-75">المقاومية النوعية (<span class="ltr-num">ρ</span>):</span>
+          <span id="val-rho" class="font-extrabold text-sky-400 ltr-num">1.72×10⁻⁸ Ω·m</span>
+        </div>
+
+        <button id="btn-switch" class="w-full py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow">⚡ غلق المفتاح لتتبع التيار</button>
+        <p id="obs-text" class="text-[11px] leading-relaxed opacity-85 pt-1 border-t border-slate-500/20"></p>
+      </section>
+
+      <!-- 2. Material & Temperature -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <h2 class="text-xs font-extrabold opacity-85">نوع المادة ودرجة الحرارة</h2>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button data-mat="cu" class="mat-btn py-1.5 rounded-xl text-[11px] font-extrabold bg-blue-600 text-white">نحاس (Cu)</button>
+          <button data-mat="al" class="mat-btn ui-btn py-1.5 rounded-xl text-[11px] font-extrabold">ألومنيوم (Al)</button>
+          <button data-mat="fe" class="mat-btn ui-btn py-1.5 rounded-xl text-[11px] font-extrabold">حديد (Fe)</button>
+          <button data-mat="mn" class="mat-btn ui-btn py-1.5 rounded-xl text-[11px] font-extrabold">منجنين (سبائك)</button>
+        </div>
+
+        <div class="space-y-1 pt-0.5">
+          <div class="flex justify-between text-xs font-bold">
+            <span>درجة الحرارة (<span class="ltr-num">T</span>)</span>
+            <span id="val-temp" class="ltr-num text-orange-400">20 °C</span>
+          </div>
+          <input id="sl-temp" type="range" min="0" max="120" step="5" value="20" class="w-full bg-orange-500/40" />
+        </div>
+      </section>
+
+      <!-- 3. Length & Cross-Sectional Area -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-extrabold opacity-85">طول السلك ومساحة المقطع</h2>
+          <button id="btn-stretch" class="ui-btn px-2.5 py-1 rounded-lg text-[10px] font-extrabold border border-amber-500/40 text-amber-300">سحب بثبوت الحجم: مغلق</button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span>طول السلك (<span class="ltr-num">L</span>)</span>
+            <span id="val-len" class="ltr-num text-cyan-400">1.00 m</span>
+          </div>
+          <input id="sl-len" type="range" min="0.5" max="3.0" step="0.05" value="1.0" class="w-full bg-cyan-500/40" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span>نصف القطر (<span class="ltr-num">r</span>) • المساحة (<span class="ltr-num">A</span>)</span>
+            <span id="val-rad" class="ltr-num text-emerald-400">1.00 mm</span>
+          </div>
+          <input id="sl-rad" type="range" min="0.4" max="2.2" step="0.05" value="1.0" class="w-full bg-emerald-500/40" />
+          <div class="flex justify-between text-[10px] opacity-75">
+            <span>المساحة الفعلية:</span>
+            <span id="val-area" class="ltr-num font-bold">3.14 mm²</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Visual Layers -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2">
+        <h2 class="text-xs font-extrabold opacity-85">طبقات الرؤية</h2>
+        <label class="flex items-center justify-between text-xs font-semibold"><span>حركة التيار في الدائرة (أسهم)</span><input id="chk-flow" type="checkbox" checked class="w-4 h-4 accent-amber-500" /></label>
+        <label class="flex items-center justify-between text-xs font-semibold"><span>الشبكة الذرية وتأثير الحرارة</span><input id="chk-lattice" type="checkbox" checked class="w-4 h-4 accent-orange-500" /></label>
+      </section>
+    </div>
+  </aside>
+
+  <script>
+  try {
+    if (typeof THREE === 'undefined') throw new Error('مكتبة Three.js لم تتحمّل — تأكد من الاتصال بالإنترنت.');
+
+    const MATERIALS = {
+      cu: { name: 'نحاس (Cu)', rho20: 1.72e-8, alpha: 0.0039, color: 0xd97706, emissive: 0x78350f },
+      al: { name: 'ألومنيوم (Al)', rho20: 2.82e-8, alpha: 0.0039, color: 0xcbd5e1, emissive: 0x334155 },
+      fe: { name: 'حديد (Fe)', rho20: 9.71e-8, alpha: 0.0050, color: 0x64748b, emissive: 0x1e293b },
+      mn: { name: 'منجنين (سبائك)', rho20: 4.82e-7, alpha: 0.00002, color: 0xb45309, emissive: 0x451a03 }
+    };
+
+    const T0 = 20.0;
+    const BASE_VOL_MM3 = 1.0 * Math.PI * (1.0 * 1.0);
+
+    const state = {
+      closed: false,
+      matKey: 'cu',
+      tempC: 20.0,
+      lenM: 1.0,
+      radMm: 1.0,
+      constantVolume: false,
+      showFlow: true,
+      showLattice: true,
+      isLight: false,
+      switchAngle: 0.72
+    };
+
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+    const camera = new THREE.PerspectiveCamera(38, (window.innerWidth || 800) / (window.innerHeight || 600), 0.1, 120);
+    const isPortrait = (window.innerHeight || 600) > (window.innerWidth || 800);
+    camera.position.set(isPortrait ? 5.6 : 6.2, isPortrait ? 8.8 : 5.8, isPortrait ? 12.6 : 8.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = THREE.OrbitControls ? new THREE.OrbitControls(camera, renderer.domElement) : null;
+    if (controls) {
+      controls.enableDamping = true; controls.dampingFactor = 0.07;
+      controls.target.set(0, 1.0, 0); controls.minDistance = 4; controls.maxDistance = 24;
+      controls.maxPolarAngle = Math.PI / 2 - 0.02;
+    }
+
+    function onResize() {
+      const w = Math.max(300, window.innerWidth), h = Math.max(300, window.innerHeight);
+      camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+    }
+    onResize(); window.addEventListener('resize', onResize); setTimeout(onResize, 250);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 0.92));
+    const keyL = new THREE.DirectionalLight(0xffffff, 1.1);
+    keyL.position.set(8, 14, 9); keyL.castShadow = true;
+    scene.add(keyL);
+    const fillL = new THREE.DirectionalLight(0x93c5fd, 0.4);
+    fillL.position.set(-8, 6, -7); scene.add(fillL);
+
+    const matTableDark = new THREE.MeshStandardMaterial({ color: 0x3b2f2f, roughness: 0.78, metalness: 0.05 });
+    const matTableLight = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.85, metalness: 0.02 });
+    const matBrass = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.82 });
+    const matDarkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.65 });
+
+    const tableMesh = new THREE.Mesh(new THREE.BoxGeometry(12.4, 0.4, 8.2), matTableDark);
+    tableMesh.position.y = -0.2; tableMesh.receiveShadow = true; scene.add(tableMesh);
+
+    (function addNameplate() {
+      const c = document.createElement('canvas'); c.width = 640; c.height = 96;
+      const g = c.getContext('2d'); g.fillStyle = '#0f172a'; g.fillRect(0, 0, 640, 96);
+      g.strokeStyle = '#38bdf8'; g.lineWidth = 4; g.strokeRect(4, 4, 632, 88);
+      g.fillStyle = '#38bdf8'; g.font = 'bold 28px Cairo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('Physics Fuel  •  العوامل المؤثرة على المقاومة — م/ إبراهيم أبوزيد', 320, 49);
+      const plate = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 0.34), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+      plate.position.set(0, -0.2, 4.11); scene.add(plate);
+    })();
+
+    const battGrp = new THREE.Group(); battGrp.position.set(4.4, 0, 1.2); scene.add(battGrp);
+    const battBody = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.25, 1.1), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 }));
+    battBody.position.y = 0.625; battBody.castShadow = true; battGrp.add(battBody);
+    const termPlus = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.24, 16), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+    termPlus.position.set(-0.42, 1.4, 0); battGrp.add(termPlus);
+    const termMinus = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.24, 16), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
+    termMinus.position.set(0.42, 1.4, 0); battGrp.add(termMinus);
+
+    (function addBattLabel() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 112;
+      const g = c.getContext('2d'); g.fillStyle = '#0b1324'; g.fillRect(0, 0, 256, 112);
+      g.strokeStyle = '#38bdf8'; g.lineWidth = 3; g.strokeRect(3, 3, 250, 106);
+      g.fillStyle = '#e2e8f0'; g.font = 'bold 20px Cairo, sans-serif'; g.textAlign = 'center';
+      g.fillText('بطارية (دائرة بسيطة)', 128, 32);
+      g.font = 'bold 38px Cairo, sans-serif';
+      g.fillStyle = '#ef4444'; g.fillText('+', 64, 82);
+      g.fillStyle = '#3b82f6'; g.fillText('−', 192, 82);
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.64), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+      sign.position.set(0, 0.65, 0.56); battGrp.add(sign);
+    })();
+
+    const swGrp = new THREE.Group(); swGrp.position.set(3.2, 0, 2.7); scene.add(swGrp);
+    const swBase = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.16, 0.85), matDarkMetal);
+    swBase.position.y = 0.08; swBase.castShadow = true; swGrp.add(swBase);
+    const swHinge = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.3, 0.22), matBrass); swHinge.position.set(-0.5, 0.25, 0); swGrp.add(swHinge);
+    const swClip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.3, 0.22), matBrass); swClip.position.set(0.5, 0.25, 0); swGrp.add(swClip);
+    const swPivot = new THREE.Group(); swPivot.position.set(-0.5, 0.32, 0); swGrp.add(swPivot);
+    const swBlade = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.065, 0.11), matBrass); swBlade.position.set(0.52, 0, 0); swPivot.add(swBlade);
+    const swHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.38, 16), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 }));
+    swHandle.rotation.z = Math.PI / 2; swHandle.position.set(1.16, 0.04, 0); swPivot.add(swHandle);
+    const swHitbox = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.1, 1.2), new THREE.MeshBasicMaterial({ visible: false }));
+    swHitbox.position.set(0, 0.5, 0); swGrp.add(swHitbox);
+    const swPickTargets = [swHitbox, swBase, swBlade, swHandle];
+
+    const WIRE_Y = 1.25;
+    const LEFT_POST_X = -2.2;
+    const MIN_LEN_3D = 2.0, MAX_LEN_3D = 5.4;
+
+    const specBase = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.16, 2.2), matDarkMetal);
+    specBase.position.set(-0.4, 0.08, 0); specBase.receiveShadow = true; scene.add(specBase);
+
+    const leftPost = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, WIRE_Y + 0.1, 18), matBrass);
+    leftPost.position.set(LEFT_POST_X, WIRE_Y / 2, 0); leftPost.castShadow = true; scene.add(leftPost);
+
+    const rightPostGrp = new THREE.Group(); rightPostGrp.position.set(LEFT_POST_X + 3.2, 0, 0); scene.add(rightPostGrp);
+    const rightPostMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, WIRE_Y + 0.1, 18), matBrass);
+    rightPostMesh.position.y = WIRE_Y / 2; rightPostMesh.castShadow = true; rightPostGrp.add(rightPostMesh);
+    const rightGrabKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.24, 20), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.28, emissive: 0xd97706, emissiveIntensity: 0.2 }));
+    rightGrabKnob.position.y = WIRE_Y + 0.14; rightPostGrp.add(rightGrabKnob);
+    const rightHitbox = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.1, 1.1), new THREE.MeshBasicMaterial({ visible: false }));
+    rightHitbox.position.y = WIRE_Y / 2; rightPostGrp.add(rightHitbox);
+    const rightPickTargets = [rightHitbox, rightGrabKnob, rightPostMesh];
+
+    const matWire = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.3, metalness: 0.82 });
+    const wireMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 1.0, 32), matWire);
+    wireMesh.rotation.z = -Math.PI / 2; wireMesh.position.y = WIRE_Y; wireMesh.castShadow = true;
+    scene.add(wireMesh);
+
+    const latticeGrp = new THREE.Group(); latticeGrp.position.y = WIRE_Y; scene.add(latticeGrp);
+    const atoms = [];
+    const atomGeo = new THREE.SphereGeometry(0.045, 10, 10);
+    const atomMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.35, metalness: 0.4 });
+    for (let ix = 0; ix < 10; ix++) {
+      for (let iy = -1; iy <= 1; iy++) {
+        for (let iz = -1; iz <= 1; iz++) {
+          const m = new THREE.Mesh(atomGeo, atomMat);
+          const u = (ix + 0.5) / 10;
+          atoms.push({ mesh: m, u, baseY: iy * 0.11, baseZ: iz * 0.11, phase: (ix * 1.3 + iy * 2.1 + iz * 0.7) });
+          latticeGrp.add(m);
+        }
+      }
+    }
+
+    const flowGrp = new THREE.Group(); scene.add(flowGrp);
+    const flowArrows = [];
+    const arrowGeo = new THREE.ConeGeometry(0.1, 0.25, 12); arrowGeo.rotateZ(-Math.PI / 2);
+    const arrowMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+    for (let i = 0; i < 6; i++) {
+      const m = new THREE.Mesh(arrowGeo, arrowMat);
+      flowArrows.push({ mesh: m, phase: i / 6 });
+      flowGrp.add(m);
+    }
+
+    function addLead(pts, col) {
+      const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.04, 8, false), new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 })));
+    }
+    addLead([[3.98, 1.4, 1.2], [3.65, 0.22, 1.9], [2.7, 0.22, 2.7]], 0xdc2626);
+    addLead([[3.7, 0.22, 2.7], [3.2, 0.1, 3.35], [-2.2, 0.1, 3.35], [-2.2, WIRE_Y, 0]], 0xdc2626);
+    addLead([[4.82, 1.4, 1.2], [5.15, 0.12, -0.5], [5.15, 0.12, -3.25], [2.4, 0.12, -3.25], [2.4, WIRE_Y, 0]], 0x2563eb);
+
+    function computeResistance() {
+      const mat = MATERIALS[state.matKey] || MATERIALS.cu;
+      const rho = mat.rho20 * (1 + mat.alpha * (state.tempC - T0));
+      const sigma = 1.0 / rho;
+      const areaM2 = Math.PI * Math.pow(state.radMm * 1e-3, 2);
+      const rOhm = (rho * state.lenM) / areaM2;
+      return { mat, rho, sigma, areaM2, rOhm };
+    }
+
+    function updateScene() {
+      const res = computeResistance();
+      const tNorm = (state.lenM - 0.5) / (3.0 - 0.5);
+      const len3D = MIN_LEN_3D + tNorm * (MAX_LEN_3D - MIN_LEN_3D);
+      const rightX = LEFT_POST_X + len3D;
+
+      rightPostGrp.position.x = rightX;
+      const visRad = 0.06 + state.radMm * 0.17;
+      wireMesh.scale.set(visRad, len3D, visRad);
+      wireMesh.position.x = LEFT_POST_X + len3D / 2;
+
+      matWire.color.setHex(res.mat.color);
+      matWire.emissive.setHex(res.mat.emissive);
+      const heatFrac = Math.max(0, (state.tempC - 20) / 100);
+      matWire.emissiveIntensity = 0.12 + heatFrac * 0.45;
+
+      latticeGrp.visible = state.showLattice;
+      const latScale = Math.min(1, visRad / 0.24);
+      atoms.forEach(a => {
+        a.mesh.position.x = LEFT_POST_X + 0.25 + a.u * (len3D - 0.5);
+        a.mesh.position.y = a.baseY * latScale;
+        a.mesh.position.z = a.baseZ * latScale;
+        a.mesh.scale.setScalar(0.65 + latScale * 0.55);
+      });
+
+      document.getElementById('val-r').textContent = res.rOhm < 0.1
+        ? (res.rOhm * 1e3).toFixed(2) + ' mΩ'
+        : res.rOhm.toFixed(4) + ' Ω';
+      document.getElementById('val-rho').textContent = res.rho.toExponential(2) + ' Ω·m';
+      document.getElementById('val-sigma').textContent = res.sigma.toExponential(1) + ' (Ω·m)⁻¹';
+
+      document.getElementById('sl-len').value = state.lenM.toFixed(2);
+      document.getElementById('val-len').textContent = state.lenM.toFixed(2) + ' m';
+      document.getElementById('sl-rad').value = state.radMm.toFixed(2);
+      document.getElementById('val-rad').textContent = state.radMm.toFixed(2) + ' mm';
+      document.getElementById('val-area').textContent = (Math.PI * state.radMm * state.radMm).toFixed(2) + ' mm²';
+      document.getElementById('sl-temp').value = String(state.tempC);
+      document.getElementById('val-temp').textContent = state.tempC.toFixed(0) + ' °C';
+
+      const swBadge = document.getElementById('sw-badge');
+      const swBtn = document.getElementById('btn-switch');
+      swBadge.textContent = state.closed ? 'المفتاح مغلق' : 'المفتاح مفتوح';
+      swBadge.className = state.closed
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600/25 text-emerald-400'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600/25 text-rose-400';
+      swBtn.textContent = state.closed ? '🛑 فتح المفتاح' : '⚡ غلق المفتاح لتتبع التيار';
+      swBtn.className = state.closed
+        ? 'w-full py-2 rounded-xl text-xs font-extrabold bg-rose-600 text-white shadow'
+        : 'w-full py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow';
+
+      const obs = document.getElementById('obs-text');
+      const modeNote = state.constantVolume ? ' (سحب بثبوت الحجم: زيادة L تقابلها نقص المساحة A)' : '';
+      if (!state.closed) {
+        obs.textContent = `مقاومة السلك الآن (${res.mat.name}) تعتمد على ρ و L و A والحرارة.${modeNote} أغلق المفتاح لمشاهدة سرعة حركة التيار النسبية.`;
+      } else {
+        obs.textContent = `كلما زادت المقاومة R (بزيادة الطول L أو المقاومية ρ أو الحرارة، أو بنقص المساحة A) تقل سرعة مرور التيار في الدائرة${modeNote}.`;
+      }
+    }
+
+    function setLengthM(newL) {
+      const clampedL = Math.max(0.5, Math.min(3.0, Math.round(newL * 20) / 20));
+      state.lenM = clampedL;
+      if (state.constantVolume) {
+        const newR = Math.sqrt(BASE_VOL_MM3 / (Math.PI * clampedL));
+        state.radMm = Math.max(0.4, Math.min(2.2, newR));
+      }
+      updateScene();
+    }
+
+    function setRadiusMm(newR) {
+      const clampedR = Math.max(0.4, Math.min(2.2, Math.round(newR * 20) / 20));
+      state.radMm = clampedR;
+      if (state.constantVolume) {
+        const newL = BASE_VOL_MM3 / (Math.PI * clampedR * clampedR);
+        state.lenM = Math.max(0.5, Math.min(3.0, newL));
+      }
+      updateScene();
+    }
+
+    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+    const RAIL_ORIGIN = new THREE.Vector3(LEFT_POST_X, WIRE_Y + 0.14, 0);
+    const RAIL_AXIS = new THREE.Vector3(1, 0, 0);
+    const tmpW0 = new THREE.Vector3();
+    let downPt = { x: 0, y: 0 };
+    let draggingPost = false;
+
+    function setNDC(e) {
+      const r = renderer.domElement.getBoundingClientRect();
+      ndc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      ndc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    }
+
+    function pointerToLenM(e) {
+      setNDC(e);
+      ray.setFromCamera(ndc, camera);
+      const O = ray.ray.origin, V = ray.ray.direction;
+      tmpW0.subVectors(RAIL_ORIGIN, O);
+      const b = RAIL_AXIS.dot(V);
+      const denom = 1.0 - b * b;
+      if (denom < 1e-4) return null;
+      const d = RAIL_AXIS.dot(tmpW0), ev = V.dot(tmpW0);
+      const s = Math.max(MIN_LEN_3D, Math.min(MAX_LEN_3D, (b * ev - d) / denom));
+      const frac = (s - MIN_LEN_3D) / (MAX_LEN_3D - MIN_LEN_3D);
+      return 0.5 + frac * 2.5;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', e => {
+      downPt = { x: e.clientX, y: e.clientY };
+      setNDC(e); ray.setFromCamera(ndc, camera);
+      if (ray.intersectObjects(rightPickTargets, false).length) {
+        draggingPost = true;
+        if (controls) controls.enabled = false;
+        rightGrabKnob.material.emissiveIntensity = 0.75;
+        renderer.domElement.style.cursor = 'ew-resize';
+        const lVal = pointerToLenM(e);
+        if (lVal !== null) setLengthM(lVal);
+      }
+    });
+
+    renderer.domElement.addEventListener('pointermove', e => {
+      if (draggingPost) {
+        const lVal = pointerToLenM(e);
+        if (lVal !== null) setLengthM(lVal);
+        return;
+      }
+      setNDC(e); ray.setFromCamera(ndc, camera);
+      const over = ray.intersectObjects([...rightPickTargets, ...swPickTargets], false).length > 0;
+      renderer.domElement.style.cursor = over ? 'pointer' : 'default';
+    });
+
+    function stopDrag() {
+      if (!draggingPost) return;
+      draggingPost = false;
+      if (controls) controls.enabled = true;
+      rightGrabKnob.material.emissiveIntensity = 0.2;
+      renderer.domElement.style.cursor = 'default';
+    }
+
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (draggingPost) { stopDrag(); return; }
+      if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 8) return;
+      setNDC(e); ray.setFromCamera(ndc, camera);
+      if (ray.intersectObjects(swPickTargets, false).length) { state.closed = !state.closed; updateScene(); }
+    });
+    renderer.domElement.addEventListener('pointercancel', stopDrag);
+
+    document.getElementById('btn-switch').addEventListener('click', () => { state.closed = !state.closed; updateScene(); });
+    document.querySelectorAll('.mat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.matKey = btn.dataset.mat;
+        document.querySelectorAll('.mat-btn').forEach(b => {
+          b.className = b.dataset.mat === state.matKey
+            ? 'mat-btn py-1.5 rounded-xl text-[11px] font-extrabold bg-blue-600 text-white'
+            : 'mat-btn ui-btn py-1.5 rounded-xl text-[11px] font-extrabold';
+        });
+        updateScene();
+      });
+    });
+
+    document.getElementById('sl-temp').addEventListener('input', e => { state.tempC = parseFloat(e.target.value); updateScene(); });
+    document.getElementById('sl-len').addEventListener('input', e => setLengthM(parseFloat(e.target.value)));
+    document.getElementById('sl-rad').addEventListener('input', e => setRadiusMm(parseFloat(e.target.value)));
+
+    const btnStretch = document.getElementById('btn-stretch');
+    btnStretch.addEventListener('click', () => {
+      state.constantVolume = !state.constantVolume;
+      btnStretch.textContent = state.constantVolume ? 'سحب بثبوت الحجم: مفعل' : 'سحب بثبوت الحجم: مغلق';
+      btnStretch.className = state.constantVolume
+        ? 'px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-amber-500 text-slate-950'
+        : 'ui-btn px-2.5 py-1 rounded-lg text-[10px] font-extrabold border border-amber-500/40 text-amber-300';
+      updateScene();
+    });
+
+    document.getElementById('chk-flow').addEventListener('change', e => { state.showFlow = e.target.checked; });
+    document.getElementById('chk-lattice').addEventListener('change', e => { state.showLattice = e.target.checked; updateScene(); });
+
+    let camAnim = null;
+    const presets = {
+      iso: isPortrait ? [5.6, 8.8, 12.6] : [6.2, 5.8, 8.2],
+      top: [0.01, isPortrait ? 13.5 : 10.8, 0.05],
+      side: [0.0, 2.2, isPortrait ? 11.5 : 9.0],
+      reset: isPortrait ? [5.6, 8.8, 12.6] : [6.2, 5.8, 8.2]
+    };
+    document.querySelectorAll('.cam-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        const v = presets[b.dataset.cam]; if (!v) return;
+        camAnim = { sp: camera.position.clone(), ep: new THREE.Vector3(v[0], v[1], v[2]), st: controls ? controls.target.clone() : new THREE.Vector3(0, 1.0, 0), t: 0 };
+      });
+    });
+
+    let panelOpen = window.innerWidth >= 768;
+    const panelEl = document.getElementById('control-panel');
+    function syncPanel() {
+      panelEl.style.transform = panelOpen ? 'translateX(0)' : 'translateX(105%)';
+      document.getElementById('toggle-panel-text').textContent = panelOpen ? 'إخفاء اللوحة' : 'إظهار اللوحة';
+    }
+    syncPanel();
+    document.getElementById('btn-toggle-panel').addEventListener('click', () => { panelOpen = !panelOpen; syncPanel(); });
+    document.getElementById('btn-close-panel').addEventListener('click', () => { panelOpen = false; syncPanel(); });
+
+    const btnTheme = document.getElementById('btn-theme');
+    btnTheme.addEventListener('click', () => {
+      state.isLight = !state.isLight;
+      document.body.classList.toggle('theme-light', state.isLight);
+      document.body.classList.toggle('theme-dark', !state.isLight);
+      scene.background = new THREE.Color(state.isLight ? 0xffffff : 0x0f172a);
+      tableMesh.material = state.isLight ? matTableLight : matTableDark;
+      btnTheme.textContent = state.isLight ? '🌙 الوضع الداكن' : '☀️ وضع المذكرة';
+    });
+
+    document.getElementById('btn-screenshot').addEventListener('click', () => {
+      renderer.render(scene, camera);
+      const a = document.createElement('a'); a.download = 'Physics_Fuel_Resistance_Factors_3D.png';
+      a.href = renderer.domElement.toDataURL('image/png'); a.click();
+      const t = document.getElementById('toast'); t.classList.remove('opacity-0'); setTimeout(() => t.classList.add('opacity-0'), 2000);
+    });
+
+    let lastT = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastT) / 1000, 0.05); lastT = now;
+
+      const tgtSw = state.closed ? 0.0 : 0.72;
+      state.switchAngle += (tgtSw - state.switchAngle) * Math.min(1, dt * 14);
+      swPivot.rotation.z = state.switchAngle;
+
+      if (state.showLattice) {
+        const vibAmp = 0.004 + Math.max(0, state.tempC / 120) * 0.032;
+        const tSec = now * 0.015;
+        const latScale = Math.min(1, (0.06 + state.radMm * 0.17) / 0.24);
+        atoms.forEach(a => {
+          a.mesh.position.y = a.baseY * latScale + Math.sin(tSec + a.phase) * vibAmp;
+          a.mesh.position.z = a.baseZ * latScale + Math.cos(tSec * 1.2 + a.phase) * vibAmp;
+        });
+      }
+
+      const activeFlow = state.showFlow && state.closed;
+      flowGrp.visible = activeFlow;
+      if (activeFlow) {
+        const res = computeResistance();
+        const tNorm = (state.lenM - 0.5) / (3.0 - 0.5);
+        const len3D = MIN_LEN_3D + tNorm * (MAX_LEN_3D - MIN_LEN_3D);
+        const speed = Math.max(0.12, Math.min(1.35, 0.22 / Math.max(0.015, res.rOhm)));
+        const visRad = 0.06 + state.radMm * 0.17;
+        flowArrows.forEach(item => {
+          item.phase = (item.phase + dt * speed) % 1;
+          item.mesh.position.set(LEFT_POST_X + 0.15 + item.phase * (len3D - 0.3), WIRE_Y + visRad + 0.14, 0);
+        });
+      }
+
+      if (camAnim) {
+        camAnim.t += dt * 2.4;
+        const e = 1 - Math.pow(1 - Math.min(camAnim.t, 1), 3);
+        camera.position.lerpVectors(camAnim.sp, camAnim.ep, e);
+        if (controls) controls.target.lerpVectors(camAnim.st, new THREE.Vector3(0, 1.0, 0), e);
+        if (camAnim.t >= 1) camAnim = null;
+      }
+
+      if (controls) controls.update();
+      renderer.render(scene, camera);
+    }
+
+    updateScene();
+    animate(performance.now());
+  } catch (err) {
+    const b = document.getElementById('err-box');
+    b.textContent = 'خطأ في التشغيل: ' + err.message;
+    b.classList.remove('hidden');
+  }
+  </script>
+</body>
+</html>
