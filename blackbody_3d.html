@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>إشعاع الجسم الأسود ومنحنى بلانك 3D — Physics Fuel | م/ إبراهيم أبوزيد</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: 'Cairo', Tahoma, sans-serif; user-select: none; }
+    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; touch-action: none; }
+    canvas { display: block; }
+    .panel-scroll::-webkit-scrollbar { width: 5px; }
+    .panel-scroll::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.45); border-radius: 999px; }
+    input[type="range"] { direction: ltr; -webkit-appearance: none; appearance: none; height: 7px; border-radius: 999px; outline: none; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #f59e0b; border: 3px solid #fff; cursor: pointer; box-shadow: 0 1px 6px rgba(0,0,0,0.5); }
+    .ltr-num { direction: ltr; display: inline-block; font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
+    .theme-dark .ui-panel { background: rgba(15,23,42,0.94); color: #f8fafc; border-color: rgba(148,163,184,0.22); }
+    .theme-dark .ui-card { background: rgba(30,41,59,0.78); border-color: rgba(148,163,184,0.18); }
+    .theme-dark .ui-btn { background: rgba(51,65,85,0.9); color: #f1f5f9; }
+    .theme-dark .ui-float { background: rgba(15,23,42,0.9); color: #f8fafc; border-color: rgba(148,163,184,0.28); }
+    .theme-light .ui-panel { background: rgba(255,255,255,0.96); color: #0f172a; border-color: rgba(15,23,42,0.14); }
+    .theme-light .ui-card { background: rgba(241,245,249,0.95); border-color: rgba(15,23,42,0.1); }
+    .theme-light .ui-btn { background: rgba(226,232,240,0.95); color: #0f172a; }
+    .theme-light .ui-float { background: rgba(255,255,255,0.95); color: #0f172a; border-color: rgba(15,23,42,0.16); }
+  </style>
+</head>
+<body class="theme-dark bg-slate-950 text-slate-100">
+  <div id="canvas-container"></div>
+
+  <div id="err-box" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-rose-900/95 text-white p-4 rounded-2xl max-w-md text-xs font-bold border border-rose-400 shadow-2xl"></div>
+  <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-5 py-2 rounded-full text-sm font-bold shadow-xl opacity-0 pointer-events-none transition bg-emerald-600 text-white">تم حفظ اللقطة بنجاح!</div>
+
+  <!-- Top-Left Toolbar -->
+  <div class="fixed top-14 sm:top-3 left-3 z-40 flex flex-wrap items-center gap-1.5">
+    <button id="btn-toggle-panel" class="ui-float px-3 py-2 rounded-xl font-extrabold text-xs shadow-lg border flex items-center gap-1.5">
+      <span>☰</span><span id="toggle-panel-text">إخفاء اللوحة</span>
+    </button>
+    <button id="btn-toggle-graph" class="ui-float px-3 py-2 rounded-xl font-extrabold text-xs shadow-lg border">📈 إخفاء المنحنى</button>
+    <button id="btn-theme" class="ui-float px-3 py-2 rounded-xl font-bold text-xs shadow-lg border">☀️ وضع المذكرة</button>
+    <button id="btn-screenshot" class="px-3 py-2 rounded-xl font-bold text-xs shadow-lg bg-emerald-600 text-white">📸 PNG</button>
+  </div>
+
+  <!-- Floating Live Planck Radiation Curve Card -->
+  <section id="graph-card" class="ui-float fixed top-28 sm:top-16 left-3 z-20 w-[330px] sm:w-[375px] max-w-[calc(100vw-24px)] rounded-2xl border shadow-2xl p-2.5 space-y-2 transition-all duration-200">
+    <div class="flex items-center justify-between gap-1.5">
+      <div class="flex items-center gap-1.5">
+        <span class="text-xs font-extrabold">📈 منحنى بلانك الحي</span>
+        <span id="graph-scale-tag" class="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-amber-500/20 text-amber-300 ltr-num">0–3000 nm</span>
+      </div>
+      <div class="flex items-center gap-1">
+        <button id="btn-pin-curve" class="ui-btn px-2 py-1 rounded-lg text-[10px] font-extrabold border border-sky-500/35" title="تثبيت المنحنى الحالي للمقارنة">📌 تثبيت</button>
+        <button id="btn-clear-pins" class="ui-btn px-2 py-1 rounded-lg text-[10px] font-extrabold" title="مسح المنحنيات المثبتة">🗑️</button>
+      </div>
+    </div>
+
+    <div class="relative w-full h-[185px] sm:h-[205px] rounded-xl overflow-hidden border border-slate-500/25 bg-slate-950/90">
+      <canvas id="planck-canvas" class="w-full h-full block"></canvas>
+    </div>
+
+    <div class="flex items-center justify-between gap-1 text-[10px] flex-wrap">
+      <label class="flex items-center gap-1.5 font-bold cursor-pointer">
+        <input id="chk-classical" type="checkbox" class="w-3.5 h-3.5 accent-rose-500" />
+        <span class="text-rose-400">توقع الكلاسيكية (رايلي-جينز)</span>
+      </label>
+      <label class="flex items-center gap-1.5 font-bold cursor-pointer">
+        <input id="chk-truescale" type="checkbox" checked class="w-3.5 h-3.5 accent-cyan-500" />
+        <span>مقياس مقارنة حقيقي (<span class="ltr-num">T⁴</span>)</span>
+      </label>
+    </div>
+
+    <div class="space-y-1 pt-0.5 border-t border-slate-500/20">
+      <div class="flex items-center justify-between text-[10px] font-bold">
+        <span class="text-purple-400">فوق بنفسجية: <span id="pct-uv" class="ltr-num">0%</span></span>
+        <span class="text-emerald-400">مرئي: <span id="pct-vis" class="ltr-num">11%</span></span>
+        <span class="text-rose-400">تحت حمراء: <span id="pct-ir" class="ltr-num">89%</span></span>
+      </div>
+      <div class="w-full h-2 rounded-full overflow-hidden flex bg-slate-800" dir="ltr">
+        <div id="bar-uv" class="h-full bg-purple-500 transition-all duration-150" style="width:0%"></div>
+        <div id="bar-vis" class="h-full bg-gradient-to-r from-violet-400 via-emerald-400 to-yellow-300 transition-all duration-150" style="width:11%"></div>
+        <div id="bar-ir" class="h-full bg-rose-500 transition-all duration-150" style="width:89%"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bottom-Left Direct Hints & Camera Controls -->
+  <div class="fixed bottom-3 left-3 z-20 flex flex-col gap-1.5 max-w-[calc(100vw-24px)]">
+    <div class="ui-float px-3 py-1.5 rounded-xl border text-[11px] font-bold w-fit leading-snug">
+      <span class="text-amber-400">🎛️ اسحب قرص الديمر</span> لتغيير الحرارة •
+      <span class="text-cyan-400">🔦 أطلق شعاعاً داخل الثقب</span> لإثبات الامتصاص المثالي
+    </div>
+    <div class="flex flex-wrap gap-1.5">
+      <button data-cam="iso" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white">منظور المعمل</button>
+      <button data-cam="cavity" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold">التجويف والثقب</button>
+      <button data-cam="bulb" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold">لمبة التنجستن</button>
+      <button data-cam="dimmer" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold">قرص الديمر</button>
+      <button data-cam="reset" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold">↺ ضبط</button>
+    </div>
+  </div>
+
+  <!-- Right Control Panel -->
+  <aside id="control-panel" class="ui-panel fixed top-0 right-0 h-full w-80 sm:w-[355px] max-w-[89vw] z-30 transition-transform duration-300 flex flex-col border-l shadow-2xl">
+    <div class="p-3.5 border-b border-slate-500/20 flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-base font-extrabold leading-tight">إشعاع الجسم الأسود ومنحنى بلانك</h1>
+        <p class="text-[11px] opacity-75">Physics Fuel • الفصل الخامس • م/ إبراهيم أبوزيد</p>
+      </div>
+      <button id="btn-close-panel" class="ui-btn px-2.5 py-1 rounded-xl text-xs font-extrabold">✕ إخفاء</button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto panel-scroll p-3.5 space-y-3">
+      <!-- 1. Wien's Law & Live Physical Readout -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs font-extrabold opacity-90">قانون فين (<span class="ltr-num">λₘ · T = const</span>)</span>
+          <span id="regime-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300">مدى المعمل</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 text-center">
+          <div class="p-2 rounded-xl bg-slate-950/30 border border-orange-500/25">
+            <div class="text-[10px] opacity-75">درجة الحرارة (<span class="ltr-num">T</span>)</div>
+            <div id="val-temp-k" class="text-sm font-extrabold text-orange-400 ltr-num">3000 K</div>
+            <div id="val-temp-c" class="text-[10px] opacity-70 ltr-num">2727 °C</div>
+          </div>
+          <div class="p-2 rounded-xl bg-slate-950/30 border border-cyan-500/25">
+            <div class="text-[10px] opacity-75">الطول الموجي للقمة (<span class="ltr-num">λₘ</span>)</div>
+            <div id="val-lmax" class="text-sm font-extrabold text-cyan-400 ltr-num">966 nm</div>
+            <div id="val-region" class="text-[10px] font-bold text-rose-400">تحت حمراء (IR)</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 text-center text-[10px]">
+          <div class="p-1.5 rounded-xl bg-slate-950/20 border border-slate-500/15">
+            <div class="opacity-70">حاصل <span class="ltr-num">λₘ · T</span></div>
+            <div id="val-wien" class="font-extrabold text-amber-300 ltr-num">2.898 × 10<sup>−3</sup></div>
+          </div>
+          <div class="p-1.5 rounded-xl bg-slate-950/20 border border-slate-500/15">
+            <div class="opacity-70">اللون السائد للعين</div>
+            <div class="flex items-center justify-center gap-1.5 mt-0.5">
+              <span id="color-swatch" class="w-3 h-3 rounded-full border border-white/40 inline-block"></span>
+              <span id="val-color-name" class="font-extrabold">أصفر دافئ</span>
+            </div>
+          </div>
+        </div>
+
+        <p id="obs-text" class="text-[11px] leading-relaxed opacity-90 pt-1.5 border-t border-slate-500/20"></p>
+      </section>
+
+      <!-- 2. Dimmer & Temperature Controls + Presets -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-extrabold opacity-90">التحكم في الحرارة والديمر</h2>
+          <span id="dimmer-pct" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-500/20 text-sky-300 ltr-num">ديمر 88%</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btn-range-lab" class="py-1.5 px-2 rounded-xl text-[11px] font-extrabold bg-blue-600 text-white shadow">
+            مدى المعمل<br/><span class="text-[9px] opacity-85 ltr-num">300 – 3400 K</span>
+          </button>
+          <button id="btn-range-cosmic" class="ui-btn py-1.5 px-2 rounded-xl text-[11px] font-extrabold border border-purple-500/35">
+            المدى الكوني<br/><span class="text-[9px] opacity-80 ltr-num">300 – 10000 K</span>
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span>🌡️ درجة الحرارة المطلقة (<span class="ltr-num">T</span>)</span>
+            <span id="sl-temp-label" class="ltr-num font-extrabold text-amber-300">3000 K</span>
+          </div>
+          <input id="sl-temp" dir="ltr" type="range" min="300" max="3400" step="20" value="3000" class="w-full bg-gradient-to-r from-slate-600 via-orange-500 to-yellow-200" />
+        </div>
+
+        <div class="space-y-1.5 pt-1 border-t border-slate-500/20">
+          <div class="text-[11px] font-bold opacity-80">أجسام المنهج القياسية (اضغط للمقارنة):</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-preset="300" class="preset-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-extrabold flex items-center justify-between">
+              <span>🌍 الأرض</span><span class="text-[9px] opacity-75 ltr-num">300 K</span>
+            </button>
+            <button data-preset="1400" class="preset-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-extrabold flex items-center justify-between">
+              <span>🔥 جمرة حمراء</span><span class="text-[9px] opacity-75 ltr-num">1400 K</span>
+            </button>
+            <button data-preset="3000" class="preset-btn py-1.5 px-2 rounded-xl text-[11px] font-extrabold bg-amber-500 text-slate-950 flex items-center justify-between">
+              <span>💡 مصباح تنجستن</span><span class="text-[9px] font-bold ltr-num">3000 K</span>
+            </button>
+            <button data-preset="6000" class="preset-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-extrabold flex items-center justify-between">
+              <span>☀️ سطح الشمس</span><span class="text-[9px] opacity-75 ltr-num">6000 K</span>
+            </button>
+            <button data-preset="9000" class="preset-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-extrabold col-span-2 flex items-center justify-between">
+              <span>⭐ نجم أزرق ساخن (أقصر λₘ)</span><span class="text-[10px] opacity-80 ltr-num">9000 K</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Ideal Cavity Absorber & Cutaway Tools -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <h2 class="text-xs font-extrabold opacity-90">تجربة التجويف الأسود (الممتص المثالي)</h2>
+        <div class="grid grid-cols-1 gap-1.5">
+          <button id="btn-cutaway" class="ui-btn py-2 px-3 rounded-xl text-xs font-extrabold border border-cyan-500/40 flex items-center justify-between">
+            <span>🔪 فتح قطاع عرضي في التجويف</span>
+            <span id="cutaway-state" class="text-[10px] opacity-75">مغلق</span>
+          </button>
+          <button id="btn-laser" class="py-2 px-3 rounded-xl text-xs font-extrabold bg-cyan-600 text-white shadow flex items-center justify-between">
+            <span>🔦 إطلاق شعاع ضوئي داخل الثقب</span>
+            <span id="laser-state" class="text-[10px] opacity-90">جاهز</span>
+          </button>
+        </div>
+        <p class="text-[10px] leading-relaxed opacity-85">
+          عند إطلاق شعاع ضوئي عبر الثقب الصغير، يعاني <strong>انعكاسات متتالية</strong> داخل الجدران السوداء المطفية ويفقد جزءاً من طاقته في كل ارتداد حتى يُمتص بالكامل؛ لذلك يبدو الثقب أسود داكناً وهو بارد، وباعثاً مثالياً عند تسخينه.
+        </p>
+      </section>
+
+      <!-- 4. Tungsten Melting Point Note -->
+      <section id="tungsten-note" class="hidden ui-card p-3 rounded-2xl border border-amber-500/40 bg-amber-950/30 text-[11px] leading-relaxed">
+        ⚠️ <strong>ملحوظة فيزيائية:</strong> درجة انصهار سلك التنجستن هي <span class="ltr-num font-bold">3695 K</span>؛ لذلك عند تجاوزها يتوقف المصباح المعملي وتُكمل المحاكاة الإشعاع المثالي في <strong>التجويف / النجم</strong> لتوضيح منحنى الشمس والنجوم الساخنة.
+      </section>
+    </div>
+  </aside>
+
+  <script>
+  try {
+    if (typeof THREE === 'undefined') throw new Error('مكتبة Three.js لم تتحمّل — تأكد من الاتصال بالإنترنت.');
+
+    const H_PLANCK = 6.62607015e-34;
+    const C_LIGHT = 2.99792458e8;
+    const K_BOLTZ = 1.380649e-23;
+    const B_WIEN = 2.897771955e-3;
+    const TUNGSTEN_MELT_K = 3695;
+
+    function planckSpectralRadiance(lamM, T) {
+      const x = (H_PLANCK * C_LIGHT) / (lamM * K_BOLTZ * T);
+      if (x > 700) return 0;
+      const denom = Math.exp(x) - 1.0;
+      if (denom <= 0) return 0;
+      return (2.0 * H_PLANCK * C_LIGHT * C_LIGHT) / (Math.pow(lamM, 5) * denom);
+    }
+
+    function rayleighJeansRadiance(lamM, T) {
+      return (2.0 * C_LIGHT * K_BOLTZ * T) / Math.pow(lamM, 4);
+    }
+
+    function computeEnergyFractions(T) {
+      let total = 0, uv = 0, vis = 0, ir = 0;
+      const steps = 420;
+      const lamMin = 30e-9, lamMax = 65000e-9;
+      const ratio = lamMax / lamMin;
+      for (let i = 0; i < steps; i++) {
+        const l0 = lamMin * Math.pow(ratio, i / steps);
+        const l1 = lamMin * Math.pow(ratio, (i + 1) / steps);
+        const lm = 0.5 * (l0 + l1);
+        const dP = planckSpectralRadiance(lm, T) * (l1 - l0);
+        total += dP;
+        if (lm < 380e-9) uv += dP;
+        else if (lm <= 750e-9) vis += dP;
+        else ir += dP;
+      }
+      if (total <= 0) return { uv: 0, vis: 0, ir: 100 };
+      return { uv: (uv / total) * 100, vis: (vis / total) * 100, ir: (ir / total) * 100 };
+    }
+
+    function tempToBlackbodyRGB(T) {
+      if (T < 750) {
+        return { r: 10, g: 10, b: 14, glow: 0, name: 'غير مرئي (تحت حمراء)' };
+      }
+      const tClamped = Math.max(1000, Math.min(12000, T)) / 100;
+      let r, g, b;
+      if (tClamped <= 66) {
+        r = 255;
+        g = Math.max(0, Math.min(255, 99.4708025861 * Math.log(tClamped) - 161.1195681661));
+        if (tClamped <= 19) b = 0;
+        else b = Math.max(0, Math.min(255, 138.5177312231 * Math.log(tClamped - 10) - 305.0447927307));
+      } else {
+        r = Math.max(0, Math.min(255, 329.698727446 * Math.pow(tClamped - 60, -0.1332047592)));
+        g = Math.max(0, Math.min(255, 288.1221695283 * Math.pow(tClamped - 60, -0.0755148492)));
+        b = 255;
+      }
+      if (T < 1400) {
+        const f = (T - 750) / 650;
+        r = 110 + f * 145;
+        g = f * f * 55;
+        b = 0;
+      }
+      const glow = Math.max(0, Math.min(1, Math.pow((T - 750) / 2600, 0.72)));
+      let name = 'أحمر قاتم';
+      if (T >= 8000) name = 'أبيض مزرق';
+      else if (T >= 5500) name = 'أبيض ناصع (شمس)';
+      else if (T >= 4000) name = 'أبيض مصفر';
+      else if (T >= 2700) name = 'أصفر دافئ';
+      else if (T >= 1800) name = 'برتقالي متوهج';
+      else if (T >= 1200) name = 'أحمر ساطع';
+      return { r: Math.round(r), g: Math.round(g), b: Math.round(b), glow, name };
+    }
+
+    const state = {
+      tempK: 3000,
+      cosmicRange: false,
+      cutaway: false,
+      cutawayFrac: 0,
+      laserActive: false,
+      laserProgress: 0,
+      showClassical: false,
+      trueScale: true,
+      pinnedTemps: [],
+      isLight: false,
+      graphOpen: true
+    };
+
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1120);
+
+    const camera = new THREE.PerspectiveCamera(38, (window.innerWidth || 800) / (window.innerHeight || 600), 0.1, 140);
+    const isPortrait = (window.innerHeight || 600) > (window.innerWidth || 800);
+    const DEF_CAM = isPortrait ? [1.2, 8.6, 15.6] : [1.8, 5.1, 11.4];
+    const DEF_TGT = [0.6, 1.35, 0.1];
+    camera.position.set(DEF_CAM[0], DEF_CAM[1], DEF_CAM[2]);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = THREE.OrbitControls ? new THREE.OrbitControls(camera, renderer.domElement) : null;
+    if (controls) {
+      controls.enableDamping = true; controls.dampingFactor = 0.07;
+      controls.target.set(DEF_TGT[0], DEF_TGT[1], DEF_TGT[2]);
+      controls.minDistance = 3.5; controls.maxDistance = 28;
+      controls.maxPolarAngle = Math.PI / 2 - 0.02;
+    }
+
+    function onResize() {
+      const w = Math.max(300, window.innerWidth), h = Math.max(300, window.innerHeight);
+      camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+      drawPlanckGraph();
+    }
+    window.addEventListener('resize', onResize);
+
+    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.78));
+    const keyL = new THREE.DirectionalLight(0xffffff, 0.92);
+    keyL.position.set(8, 14, 9); keyL.castShadow = true;
+    scene.add(keyL);
+    const fillL = new THREE.DirectionalLight(0x93c5fd, 0.35);
+    fillL.position.set(-9, 6, -6); scene.add(fillL);
+
+    const cavityLight = new THREE.PointLight(0xffb74d, 0, 7.5);
+    scene.add(cavityLight);
+    const bulbLight = new THREE.PointLight(0xffcc66, 0, 8.5);
+    scene.add(bulbLight);
+
+    const matTableDark = new THREE.MeshStandardMaterial({ color: 0x2d2626, roughness: 0.86, metalness: 0.04 });
+    const matTableLight = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.88, metalness: 0.02 });
+    const matDarkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.55 });
+    const matBrass = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.82 });
+    const matSteel = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.4, metalness: 0.72 });
+    const matCeramic = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.32, metalness: 0.05 });
+
+    function makeBadgeSprite(text, bg, border, fg, wScale) {
+      const c = document.createElement('canvas'); c.width = 320; c.height = 88;
+      const g = c.getContext('2d');
+      const rx = 6, ry = 6, rw = 308, rh = 76, rr = 22;
+      g.fillStyle = bg;
+      g.beginPath();
+      g.moveTo(rx + rr, ry);
+      g.arcTo(rx + rw, ry, rx + rw, ry + rh, rr);
+      g.arcTo(rx + rw, ry + rh, rx, ry + rh, rr);
+      g.arcTo(rx, ry + rh, rx, ry, rr);
+      g.arcTo(rx, ry, rx + rw, ry, rr);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = border; g.lineWidth = 5; g.stroke();
+      g.fillStyle = fg; g.font = 'bold 30px Cairo, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(text, 160, 46, 286);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
+      sp.scale.set(wScale || 1.45, 0.38, 1);
+      return sp;
+    }
+
+    const haloTex = (function makeHaloTex() {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.32, 'rgba(255,230,170,0.68)');
+      grad.addColorStop(1, 'rgba(255,160,40,0)');
+      g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    })();
+
+    const tableMesh = new THREE.Mesh(new THREE.BoxGeometry(14.8, 0.44, 8.8), matTableDark);
+    tableMesh.position.y = -0.22; tableMesh.receiveShadow = true; scene.add(tableMesh);
+
+    (function addBenchNameplate() {
+      const c = document.createElement('canvas'); c.width = 1280; c.height = 96;
+      const g = c.getContext('2d');
+      g.fillStyle = '#09111f'; g.fillRect(0, 0, 1280, 96);
+      g.strokeStyle = '#38bdf8'; g.lineWidth = 4; g.strokeRect(4, 4, 1272, 88);
+      g.fillStyle = '#38bdf8'; g.font = 'bold 34px Cairo, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('Physics Fuel  •  إشعاع الجسم الأسود ومنحنى بلانك — م/ إبراهيم أبوزيد', 640, 49, 1210);
+      const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+      const plate = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 0.38), new THREE.MeshBasicMaterial({ map: tex }));
+      plate.position.set(0, -0.22, 4.41);
+      scene.add(plate);
+    })();
+
+    // Matte-Black Cavity Radiator
+    const cavGrp = new THREE.Group();
+    cavGrp.position.set(-1.35, 0, -0.85);
+    cavGrp.rotation.y = 0.24;
+    scene.add(cavGrp);
+
+    const CAV_Y = 1.62;
+    const CAV_R = 1.04;
+    const CAV_LEN = 2.15;
+
+    const cavFoot = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.2, 2.35), matDarkMetal);
+    cavFoot.position.y = 0.1; cavFoot.castShadow = true; cavFoot.receiveShadow = true; cavGrp.add(cavFoot);
+    [-0.72, 0.72].forEach(zPos => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.72, 0.18), matSteel);
+      leg.position.set(0, 0.56, zPos); leg.castShadow = true; cavGrp.add(leg);
+    });
+
+    const matCavityOuter = new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.92, metalness: 0.12 });
+    const matCavityInner = new THREE.MeshStandardMaterial({
+      color: 0x050507, roughness: 0.98, metalness: 0.0,
+      emissive: 0x000000, emissiveIntensity: 0, side: THREE.BackSide
+    });
+    const matCavityWallEdge = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.65 });
+
+    const cavStaticShell = new THREE.Mesh(
+      new THREE.CylinderGeometry(CAV_R, CAV_R, CAV_LEN, 40, 1, true, Math.PI * 0.42, Math.PI * 1.16),
+      new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.92, metalness: 0.12, side: THREE.DoubleSide })
+    );
+    cavStaticShell.rotation.x = Math.PI / 2;
+    cavStaticShell.position.y = CAV_Y;
+    cavStaticShell.castShadow = true;
+    cavGrp.add(cavStaticShell);
+
+    const cavCutawayGrp = new THREE.Group();
+    cavCutawayGrp.position.y = CAV_Y;
+    cavGrp.add(cavCutawayGrp);
+    const cavCutShell = new THREE.Mesh(
+      new THREE.CylinderGeometry(CAV_R + 0.012, CAV_R + 0.012, CAV_LEN, 32, 1, true, -Math.PI * 0.42, Math.PI * 0.84),
+      new THREE.MeshStandardMaterial({ color: 0x181b22, roughness: 0.92, metalness: 0.12, side: THREE.DoubleSide })
+    );
+    cavCutShell.rotation.x = Math.PI / 2;
+    cavCutawayGrp.add(cavCutShell);
+
+    const cavInnerLining = new THREE.Mesh(
+      new THREE.CylinderGeometry(CAV_R - 0.07, CAV_R - 0.07, CAV_LEN - 0.08, 36, 1, true),
+      matCavityInner
+    );
+    cavInnerLining.rotation.x = Math.PI / 2;
+    cavInnerLining.position.y = CAV_Y;
+    cavGrp.add(cavInnerLining);
+
+    const cavBackCap = new THREE.Mesh(new THREE.CylinderGeometry(CAV_R, CAV_R, 0.1, 36), matCavityOuter);
+    cavBackCap.rotation.x = Math.PI / 2;
+    cavBackCap.position.set(0, CAV_Y, -CAV_LEN / 2);
+    cavGrp.add(cavBackCap);
+    const cavBackGlow = new THREE.Mesh(
+      new THREE.CircleGeometry(CAV_R - 0.07, 32),
+      new THREE.MeshStandardMaterial({ color: 0x050507, roughness: 0.98, emissive: 0x000000, emissiveIntensity: 0 })
+    );
+    cavBackGlow.position.set(0, CAV_Y, -CAV_LEN / 2 + 0.06);
+    cavGrp.add(cavBackGlow);
+
+    const APERTURE_R = 0.25;
+    const frontCapOuter = new THREE.Mesh(
+      new THREE.RingGeometry(APERTURE_R, CAV_R, 40),
+      new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.92, metalness: 0.12, side: THREE.DoubleSide })
+    );
+    frontCapOuter.position.set(0, CAV_Y, CAV_LEN / 2);
+    cavGrp.add(frontCapOuter);
+
+    const apertureRim = new THREE.Mesh(new THREE.TorusGeometry(APERTURE_R, 0.032, 12, 32), matCavityWallEdge);
+    apertureRim.position.set(0, CAV_Y, CAV_LEN / 2 + 0.01);
+    cavGrp.add(apertureRim);
+
+    const matApertureGlow = new THREE.MeshBasicMaterial({ color: 0x020203 });
+    const apertureDisk = new THREE.Mesh(new THREE.CircleGeometry(APERTURE_R - 0.01, 28), matApertureGlow);
+    apertureDisk.position.set(0, CAV_Y, CAV_LEN / 2 - 0.015);
+    cavGrp.add(apertureDisk);
+
+    const cavHaloMat = new THREE.SpriteMaterial({ map: haloTex, color: 0xffaa44, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const cavHalo = new THREE.Sprite(cavHaloMat);
+    cavHalo.position.set(0, CAV_Y, CAV_LEN / 2 + 0.08);
+    cavHalo.scale.set(1.8, 1.8, 1);
+    cavGrp.add(cavHalo);
+
+    const matCavHeater = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, emissive: 0xff4500, emissiveIntensity: 0 });
+    const cavHeaterRing = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.045, 10, 32), matCavHeater);
+    cavHeaterRing.position.set(0, CAV_Y, -CAV_LEN / 2 + 0.14);
+    cavGrp.add(cavHeaterRing);
+
+    const cavLbl = makeBadgeSprite('تجويف الجسم الأسود', 'rgba(15,23,42,0.9)', '#38bdf8', '#e0f2fe', 1.65);
+    cavLbl.position.set(0, CAV_Y + CAV_R + 0.42, 0);
+    cavGrp.add(cavLbl);
+
+    // Ideal Absorber Laser Ray Demo
+    const laserGrp = new THREE.Group();
+    cavGrp.add(laserGrp);
+
+    const laserEmitter = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 0.42, 16), matSteel);
+    laserEmitter.rotation.x = Math.PI / 2;
+    laserEmitter.rotation.z = -0.18;
+    laserEmitter.position.set(-0.42, CAV_Y - 0.16, CAV_LEN / 2 + 1.05);
+    laserGrp.add(laserEmitter);
+    const laserTip = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 12), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+    laserTip.rotation.x = Math.PI / 2;
+    laserTip.position.set(-0.37, CAV_Y - 0.14, CAV_LEN / 2 + 0.84);
+    laserGrp.add(laserTip);
+
+    const rayPts = [
+      new THREE.Vector3(-0.36, CAV_Y - 0.14, CAV_LEN / 2 + 0.82),
+      new THREE.Vector3(0.02,  CAV_Y - 0.02, CAV_LEN / 2),
+      new THREE.Vector3(0.56,  CAV_Y + 0.22, -CAV_LEN / 2 + 0.12),
+      new THREE.Vector3(-0.78, CAV_Y + 0.44, -0.25),
+      new THREE.Vector3(0.18,  CAV_Y - 0.82, 0.42),
+      new THREE.Vector3(0.84,  CAV_Y + 0.16, -0.58),
+      new THREE.Vector3(-0.52, CAV_Y - 0.62, -0.92),
+      new THREE.Vector3(-0.62, CAV_Y + 0.56, 0.28),
+      new THREE.Vector3(0.10,  CAV_Y - 0.35, -0.15)
+    ];
+
+    const raySegments = [];
+    const bounceDots = [];
+    for (let i = 0; i < rayPts.length - 1; i++) {
+      const p0 = rayPts[i], p1 = rayPts[i + 1];
+      const len = new THREE.Vector3().subVectors(p1, p0).length();
+      const alpha = i === 0 ? 0.98 : Math.max(0.08, Math.pow(0.55, i - 1));
+      const rad = i === 0 ? 0.026 : Math.max(0.008, 0.024 * Math.pow(0.82, i - 1));
+      const segGeo = new THREE.CylinderGeometry(rad, rad, len, 10);
+      segGeo.translate(0, len / 2, 0);
+      segGeo.rotateX(Math.PI / 2);
+      const segMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: alpha });
+      const segMesh = new THREE.Mesh(segGeo, segMat);
+      segMesh.position.copy(p0);
+      segMesh.lookAt(p1);
+      segMesh.visible = false;
+      laserGrp.add(segMesh);
+      raySegments.push({ mesh: segMesh, p0, p1, len });
+
+      if (i >= 1 && i < rayPts.length - 1) {
+        const dot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.048 * Math.max(0.45, Math.pow(0.85, i)), 12, 12),
+          new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: Math.min(1, alpha + 0.15) })
+        );
+        dot.position.copy(p1);
+        dot.visible = false;
+        laserGrp.add(dot);
+        bounceDots.push({ mesh: dot, idx: i });
+      }
+    }
+
+    const photonBall = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
+    photonBall.visible = false;
+    laserGrp.add(photonBall);
+    laserGrp.visible = false;
+
+    // 100W Tungsten Filament Bulb
+    const bulbGrp = new THREE.Group();
+    bulbGrp.position.set(2.45, 0, -0.55);
+    scene.add(bulbGrp);
+
+    const bulbBasePlate = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.96, 0.24, 32), matDarkMetal);
+    bulbBasePlate.position.y = 0.12; bulbBasePlate.castShadow = true; bulbBasePlate.receiveShadow = true; bulbGrp.add(bulbBasePlate);
+    const bulbCeramic = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.50, 0.42, 24), matCeramic);
+    bulbCeramic.position.y = 0.44; bulbCeramic.castShadow = true; bulbGrp.add(bulbCeramic);
+    const bulbScrew = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.34, 24), matBrass);
+    bulbScrew.position.y = 0.78; bulbGrp.add(bulbScrew);
+
+    const glassStem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.07, 0.12, 0.78, 16),
+      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.45, roughness: 0.1 })
+    );
+    glassStem.position.y = 1.32; bulbGrp.add(glassStem);
+
+    [-0.18, 0.18].forEach(xOff => {
+      const leadCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(xOff * 0.35, 0.95, 0),
+        new THREE.Vector3(xOff * 0.75, 1.48, 0),
+        new THREE.Vector3(xOff * 1.45, 1.88, 0)
+      ]);
+      bulbGrp.add(new THREE.Mesh(new THREE.TubeGeometry(leadCurve, 14, 0.015, 8, false), matSteel));
+    });
+
+    const filPts = [];
+    const COIL_STEPS = 72;
+    for (let i = 0; i <= COIL_STEPS; i++) {
+      const u = i / COIL_STEPS;
+      const archAng = Math.PI * (1 - u);
+      const ax = Math.cos(archAng) * 0.27;
+      const ay = 1.88 + Math.sin(archAng) * 0.28;
+      const helixAng = u * Math.PI * 2 * 14;
+      const hr = 0.024;
+      filPts.push(new THREE.Vector3(ax, ay + Math.cos(helixAng) * hr, Math.sin(helixAng) * hr));
+    }
+    const filCurve = new THREE.CatmullRomCurve3(filPts);
+    const matTungsten = new THREE.MeshStandardMaterial({ color: 0x64748b, emissive: 0xffaa33, emissiveIntensity: 0, roughness: 0.28, metalness: 0.7 });
+    const tungstenMesh = new THREE.Mesh(new THREE.TubeGeometry(filCurve, 120, 0.014, 8, false), matTungsten);
+    bulbGrp.add(tungstenMesh);
+
+    const matBulbGlass = new THREE.MeshStandardMaterial({
+      color: 0xffffff, transparent: true, opacity: 0.22, roughness: 0.06, metalness: 0.1,
+      emissive: 0xffaa33, emissiveIntensity: 0, depthWrite: false
+    });
+    const bulbNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.34, 0.65, 28, 1, true), matBulbGlass);
+    bulbNeck.position.y = 1.24; bulbNeck.renderOrder = 5; bulbGrp.add(bulbNeck);
+    const bulbDome = new THREE.Mesh(new THREE.SphereGeometry(0.76, 32, 24), matBulbGlass);
+    bulbDome.position.y = 1.92; bulbDome.renderOrder = 5; bulbGrp.add(bulbDome);
+
+    const bulbHaloMat = new THREE.SpriteMaterial({ map: haloTex, color: 0xffcc66, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const bulbHalo = new THREE.Sprite(bulbHaloMat);
+    bulbHalo.position.set(0, 1.95, 0); bulbHalo.scale.set(3.2, 3.2, 1);
+    bulbGrp.add(bulbHalo);
+
+    const bulbLbl = makeBadgeSprite('مصباح تنجستن 100W', 'rgba(15,23,42,0.9)', '#fbbf24', '#fef08a', 1.65);
+    bulbLbl.position.set(0, 3.02, 0);
+    bulbGrp.add(bulbLbl);
+
+    // Interactive 1500W Rotary Dimmer Switch
+    const dimGrp = new THREE.Group();
+    dimGrp.position.set(4.95, 0, 1.45);
+    dimGrp.rotation.y = -0.28;
+    scene.add(dimGrp);
+
+    const dimHousing = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.56, 1.85), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35, metalness: 0.08 }));
+    dimHousing.position.y = 0.28; dimHousing.castShadow = true; dimHousing.receiveShadow = true;
+    dimGrp.add(dimHousing);
+
+    (function addDimmerFace() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      g.fillStyle = '#f8fafc'; g.fillRect(0, 0, 512, 512);
+      g.strokeStyle = '#cbd5e1'; g.lineWidth = 10; g.strokeRect(12, 12, 488, 488);
+
+      const cx = 256, cy = 266, rIn = 148, rOut = 178;
+      for (let i = 0; i <= 20; i++) {
+        const ang = (135 + (i / 20) * 270) * Math.PI / 180;
+        const isMajor = i % 5 === 0;
+        g.strokeStyle = i >= 15 ? '#ea580c' : (isMajor ? '#0f172a' : '#64748b');
+        g.lineWidth = isMajor ? 8 : 4;
+        g.beginPath();
+        g.moveTo(cx + Math.cos(ang) * rIn, cy + Math.sin(ang) * rIn);
+        g.lineTo(cx + Math.cos(ang) * (isMajor ? rOut + 10 : rOut), cy + Math.sin(ang) * (isMajor ? rOut + 10 : rOut));
+        g.stroke();
+      }
+      g.fillStyle = '#0f172a'; g.font = 'bold 34px Cairo, sans-serif'; g.textAlign = 'center';
+      g.fillText('DIMMER 1500W', 256, 56);
+      g.font = 'bold 26px Cairo, sans-serif';
+      g.fillStyle = '#475569'; g.fillText('MIN', 112, 446);
+      g.fillStyle = '#dc2626'; g.fillText('MAX', 400, 446);
+
+      const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(1.76, 1.76), new THREE.MeshBasicMaterial({ map: tex }));
+      face.rotation.x = -Math.PI / 2;
+      face.position.y = 0.566;
+      dimGrp.add(face);
+    })();
+
+    const matDimLed = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.4 });
+    const dimLed = new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 14), matDimLed);
+    dimLed.position.set(-0.62, 0.58, -0.64);
+    dimGrp.add(dimLed);
+
+    const dimKnobPivot = new THREE.Group();
+    dimKnobPivot.position.set(0, 0.58, 0.04);
+    dimGrp.add(dimKnobPivot);
+
+    const matDimKnob = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.4, emissive: 0xd97706, emissiveIntensity: 0.14 });
+    const dimKnobCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.44, 0.42, 32), matDimKnob);
+    dimKnobCyl.position.y = 0.21; dimKnobCyl.castShadow = true; dimKnobPivot.add(dimKnobCyl);
+    const dimKnobRing = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.032, 12, 32), matBrass);
+    dimKnobRing.rotation.x = Math.PI / 2; dimKnobRing.position.y = 0.41; dimKnobPivot.add(dimKnobRing);
+    const dimNotch = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.05, 0.26), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+    dimNotch.position.set(0, 0.43, -0.18); dimKnobPivot.add(dimNotch);
+
+    const dimHitbox = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 1.0, 16), new THREE.MeshBasicMaterial({ visible: false }));
+    dimHitbox.position.y = 0.4; dimKnobPivot.add(dimHitbox);
+    const dimPickTargets = [dimHitbox, dimKnobCyl, dimKnobRing, dimHousing];
+
+    const dimLbl = makeBadgeSprite('🎛️ اسحب الديمر', 'rgba(15,23,42,0.92)', '#f59e0b', '#fbbf24', 1.48);
+    dimLbl.position.set(0, 1.45, 0);
+    dimGrp.add(dimLbl);
+
+    // Power Cords
+    const matCordBlack = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 });
+    const matCordAmber = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.5 });
+
+    function addCord(pts, mat) {
+      const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.055, 10, false), mat);
+      mesh.castShadow = true;
+      scene.add(mesh);
+    }
+    addCord([[4.2, 0.14, 0.92], [3.55, 0.07, 0.25], [2.95, 0.07, -0.35], [2.45, 0.12, -0.55]], matCordAmber);
+    addCord([[4.95, 0.14, 0.55], [4.55, 0.07, -2.15], [1.2, 0.07, -2.55], [-1.85, 0.12, -2.25], [-1.65, 0.35, -1.85]], matCordBlack);
+
+    // Live Planck Radiation Curve 2D Canvas
+    const graphCanvas = document.getElementById('planck-canvas');
+    const gCtx = graphCanvas.getContext('2d');
+    const PIN_COLORS = ['#38bdf8', '#a855f7', '#10b981'];
+
+    function drawPlanckGraph() {
+      const rect = graphCanvas.getBoundingClientRect();
+      if (rect.width < 20 || rect.height < 20) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const W = Math.round(rect.width * dpr);
+      const H = Math.round(rect.height * dpr);
+      if (graphCanvas.width !== W || graphCanvas.height !== H) {
+        graphCanvas.width = W; graphCanvas.height = H;
+      }
+
+      gCtx.save();
+      gCtx.scale(dpr, dpr);
+      const w = rect.width, h = rect.height;
+
+      const maxNm = state.tempK < 950 ? 16000 : 3000;
+      document.getElementById('graph-scale-tag').textContent = maxNm > 3000 ? '0–16 μm (IR)' : '0–3000 nm';
+
+      const padL = 34, padR = 12, padT = 18, padB = 26;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const xOf = nm => padL + (nm / maxNm) * plotW;
+
+      gCtx.fillStyle = '#060c18';
+      gCtx.fillRect(0, 0, w, h);
+
+      const visStartX = xOf(380), visEndX = xOf(750);
+      const visGrad = gCtx.createLinearGradient(visStartX, 0, visEndX, 0);
+      visGrad.addColorStop(0.00, 'rgba(139,92,246,0.38)');
+      visGrad.addColorStop(0.22, 'rgba(59,130,246,0.38)');
+      visGrad.addColorStop(0.45, 'rgba(34,197,94,0.38)');
+      visGrad.addColorStop(0.68, 'rgba(250,204,21,0.40)');
+      visGrad.addColorStop(0.85, 'rgba(249,115,22,0.38)');
+      visGrad.addColorStop(1.00, 'rgba(239,68,68,0.38)');
+      gCtx.fillStyle = visGrad;
+      gCtx.fillRect(visStartX, padT, Math.max(2, visEndX - visStartX), plotH);
+
+      gCtx.strokeStyle = 'rgba(148,163,184,0.14)';
+      gCtx.lineWidth = 1;
+      for (let i = 1; i <= 4; i++) {
+        const y = padT + (i / 4) * plotH;
+        gCtx.beginPath(); gCtx.moveTo(padL, y); gCtx.lineTo(w - padR, y); gCtx.stroke();
+      }
+      const ticks = maxNm > 3000 ? [0, 4000, 8000, 12000, 16000] : [0, 500, 1000, 1500, 2000, 2500, 3000];
+      gCtx.fillStyle = '#94a3b8';
+      gCtx.font = 'bold 9px Cairo, sans-serif';
+      gCtx.textAlign = 'center';
+      ticks.forEach(tNm => {
+        const tx = xOf(tNm);
+        gCtx.beginPath(); gCtx.moveTo(tx, padT); gCtx.lineTo(tx, padT + plotH); gCtx.stroke();
+        const lbl = maxNm > 3000 ? (tNm / 1000).toFixed(0) + 'μm' : (tNm === 0 ? '0' : String(tNm));
+        gCtx.fillText(lbl, tx, h - 8);
+      });
+
+      gCtx.font = 'bold 9px Cairo, sans-serif';
+      if (maxNm <= 3000) {
+        gCtx.fillStyle = 'rgba(192,132,252,0.85)'; gCtx.fillText('UV', xOf(190), padT + 10);
+        gCtx.fillStyle = 'rgba(254,240,138,0.92)'; gCtx.fillText('مرئي', xOf(565), padT + 10);
+        gCtx.fillStyle = 'rgba(251,113,133,0.85)'; gCtx.fillText('تحت حمراء (IR)', xOf(1850), padT + 10);
+      } else {
+        gCtx.fillStyle = 'rgba(251,113,133,0.88)'; gCtx.fillText('نطاق الأشعة تحت الحمراء البعيدة (IR)', xOf(9500), padT + 10);
+      }
+
+      function peakRadiance(T) {
+        return planckSpectralRadiance(B_WIEN / T, T);
+      }
+
+      const allTemps = [state.tempK, ...state.pinnedTemps];
+      const maxPeakVal = Math.max(...allTemps.map(peakRadiance), 1e-30);
+      const curPeakVal = peakRadiance(state.tempK);
+      const scaleDenom = state.trueScale ? maxPeakVal : curPeakVal;
+
+      function plotCurve(T, strokeCol, fillCol, lineWidth, isPinned) {
+        const denom = state.trueScale ? scaleDenom : peakRadiance(T);
+        gCtx.beginPath();
+        const N = 140;
+        let first = true;
+        for (let i = 1; i <= N; i++) {
+          const nm = (i / N) * maxNm;
+          const val = planckSpectralRadiance(nm * 1e-9, T);
+          const yNorm = Math.min(1.02, val / denom);
+          const px = xOf(nm);
+          const py = padT + plotH - yNorm * (plotH - 12);
+          if (first) { gCtx.moveTo(px, padT + plotH); gCtx.lineTo(px, py); first = false; }
+          else gCtx.lineTo(px, py);
+        }
+        gCtx.lineTo(xOf(maxNm), padT + plotH);
+        if (fillCol) { gCtx.fillStyle = fillCol; gCtx.fill(); }
+        gCtx.strokeStyle = strokeCol; gCtx.lineWidth = lineWidth; gCtx.stroke();
+
+        const lMaxNm = (B_WIEN / T) * 1e9;
+        if (lMaxNm <= maxNm) {
+          const pNorm = Math.min(1.02, peakRadiance(T) / denom);
+          const pkX = xOf(lMaxNm);
+          const pkY = padT + plotH - pNorm * (plotH - 12);
+          if (!isPinned) {
+            gCtx.save();
+            gCtx.setLineDash([4, 3]);
+            gCtx.strokeStyle = 'rgba(251,191,36,0.7)';
+            gCtx.lineWidth = 1.2;
+            gCtx.beginPath(); gCtx.moveTo(pkX, pkY); gCtx.lineTo(pkX, padT + plotH); gCtx.stroke();
+            gCtx.restore();
+          }
+          gCtx.fillStyle = strokeCol;
+          gCtx.beginPath(); gCtx.arc(pkX, pkY, isPinned ? 3.5 : 4.8, 0, Math.PI * 2); gCtx.fill();
+          gCtx.font = 'bold 9px Cairo, sans-serif';
+          gCtx.textAlign = pkX > w - 65 ? 'right' : 'left';
+          gCtx.fillText(`${T}K`, pkX + (pkX > w - 65 ? -6 : 6), Math.max(padT + 14, pkY - 4));
+        }
+      }
+
+      state.pinnedTemps.forEach((pT, idx) => {
+        plotCurve(pT, PIN_COLORS[idx % PIN_COLORS.length], null, 1.8, true);
+      });
+
+      if (state.showClassical) {
+        const denom = state.trueScale ? scaleDenom : curPeakVal;
+        gCtx.save();
+        gCtx.setLineDash([5, 4]);
+        gCtx.strokeStyle = '#f43f5e';
+        gCtx.lineWidth = 2.0;
+        gCtx.beginPath();
+        let started = false;
+        const N = 140;
+        for (let i = 1; i <= N; i++) {
+          const nm = (i / N) * maxNm;
+          const yNorm = rayleighJeansRadiance(nm * 1e-9, state.tempK) / denom;
+          if (yNorm > 1.35) continue;
+          const px = xOf(nm);
+          const py = padT + plotH - yNorm * (plotH - 12);
+          if (!started) { gCtx.moveTo(px, padT); gCtx.lineTo(px, py); started = true; }
+          else gCtx.lineTo(px, py);
+        }
+        gCtx.stroke();
+        gCtx.restore();
+        gCtx.fillStyle = '#fb7185';
+        gCtx.font = 'bold 9px Cairo, sans-serif';
+        gCtx.textAlign = 'left';
+        gCtx.fillText('← الكارثة فوق البنفسجية (كلاسيكية)', padL + 4, padT + 22);
+      }
+
+      const bb = tempToBlackbodyRGB(state.tempK);
+      const curveHex = state.tempK < 900 ? '#f43f5e' : `rgb(${bb.r},${bb.g},${bb.b})`;
+      const fillRgba = state.tempK < 900 ? 'rgba(244,63,94,0.22)' : `rgba(${bb.r},${bb.g},${bb.b},0.22)`;
+      plotCurve(state.tempK, curveHex, fillRgba, 2.6, false);
+
+      gCtx.strokeStyle = 'rgba(226,232,240,0.45)';
+      gCtx.lineWidth = 1.4;
+      gCtx.beginPath();
+      gCtx.moveTo(padL, padT); gCtx.lineTo(padL, padT + plotH); gCtx.lineTo(w - padR, padT + plotH);
+      gCtx.stroke();
+
+      gCtx.fillStyle = '#cbd5e1';
+      gCtx.font = 'bold 9px Cairo, sans-serif';
+      gCtx.textAlign = 'right';
+      gCtx.fillText('λ (nm)', w - 4, h - 18);
+      gCtx.save();
+      gCtx.translate(11, padT + plotH / 2);
+      gCtx.rotate(-Math.PI / 2);
+      gCtx.textAlign = 'center';
+      gCtx.fillText('شدة الإشعاع I', 0, 0);
+      gCtx.restore();
+
+      gCtx.restore();
+    }
+
+    const tmpCol = new THREE.Color();
+
+    function updateScene() {
+      const T = state.tempK;
+      const maxT = state.cosmicRange ? 10000 : 3400;
+      const bb = tempToBlackbodyRGB(T);
+      const lMaxNm = (B_WIEN / T) * 1e9;
+      const fracs = computeEnergyFractions(T);
+      const overMelt = T > TUNGSTEN_MELT_K;
+
+      tmpCol.setRGB(bb.r / 255, bb.g / 255, bb.b / 255);
+      if (bb.glow <= 0.01) {
+        matApertureGlow.color.setHex(0x020203);
+        matCavityInner.emissiveIntensity = 0;
+        cavBackGlow.material.emissiveIntensity = 0;
+        matCavHeater.emissiveIntensity = 0;
+        cavHaloMat.opacity = 0;
+        cavityLight.intensity = 0;
+      } else {
+        matApertureGlow.color.copy(tmpCol);
+        matCavityInner.emissive.copy(tmpCol);
+        matCavityInner.emissiveIntensity = 0.25 + bb.glow * 1.45;
+        cavBackGlow.material.emissive.copy(tmpCol);
+        cavBackGlow.material.emissiveIntensity = 0.3 + bb.glow * 1.6;
+        matCavHeater.emissive.copy(tmpCol);
+        matCavHeater.emissiveIntensity = 0.5 + bb.glow * 2.2;
+        cavHaloMat.color.copy(tmpCol);
+        cavHaloMat.opacity = 0.14 + bb.glow * 0.84;
+        const cs = 1.0 + bb.glow * 1.9 + (T > 5000 ? 0.6 : 0);
+        cavHalo.scale.set(cs, cs, 1);
+        cavityLight.color.copy(tmpCol);
+        cavityLight.intensity = 0.25 + bb.glow * 2.2;
+      }
+
+      if (overMelt) {
+        matTungsten.color.setHex(0x475569);
+        matTungsten.emissiveIntensity = 0.05;
+        matBulbGlass.emissiveIntensity = 0;
+        bulbHaloMat.opacity = 0;
+        bulbLight.intensity = 0;
+      } else if (bb.glow <= 0.01) {
+        matTungsten.color.setHex(0x64748b);
+        matTungsten.emissiveIntensity = 0;
+        matBulbGlass.emissiveIntensity = 0;
+        bulbHaloMat.opacity = 0;
+        bulbLight.intensity = 0;
+      } else {
+        matTungsten.color.copy(tmpCol);
+        matTungsten.emissive.copy(tmpCol);
+        matTungsten.emissiveIntensity = 0.6 + bb.glow * 4.8;
+        matBulbGlass.emissive.copy(tmpCol);
+        matBulbGlass.emissiveIntensity = 0.06 + bb.glow * 0.95;
+        bulbHaloMat.color.copy(tmpCol);
+        bulbHaloMat.opacity = 0.12 + bb.glow * 0.85;
+        const bs = 1.2 + bb.glow * 2.7;
+        bulbHalo.scale.set(bs, bs, 1);
+        bulbLight.color.copy(tmpCol);
+        bulbLight.intensity = 0.25 + bb.glow * 2.8;
+      }
+
+      const frac = Math.max(0, Math.min(1, (T - 300) / (maxT - 300)));
+      dimKnobPivot.rotation.y = (135 - frac * 270) * (Math.PI / 180);
+      matDimLed.emissiveIntensity = 0.25 + frac * 2.2;
+      document.getElementById('dimmer-pct').textContent = `ديمر ${Math.round(frac * 100)}%`;
+
+      cavGrp.updateMatrixWorld(true);
+      cavityLight.position.copy(cavHalo.getWorldPosition(new THREE.Vector3()));
+      bulbLight.position.set(2.45, 2.0, -0.55);
+
+      document.getElementById('val-temp-k').textContent = `${T} K`;
+      document.getElementById('val-temp-c').textContent = `${Math.round(T - 273.15)} °C`;
+      document.getElementById('sl-temp').max = String(maxT);
+      document.getElementById('sl-temp').value = String(T);
+      document.getElementById('sl-temp-label').textContent = `${T} K`;
+
+      document.getElementById('val-lmax').textContent = lMaxNm >= 1000
+        ? (lMaxNm / 1000).toFixed(2) + ' μm'
+        : Math.round(lMaxNm) + ' nm';
+
+      const regEl = document.getElementById('val-region');
+      if (lMaxNm < 380) {
+        regEl.textContent = 'فوق بنفسجية (UV)';
+        regEl.className = 'text-[10px] font-bold text-purple-400';
+      } else if (lMaxNm <= 750) {
+        regEl.textContent = 'الضوء المرئي';
+        regEl.className = 'text-[10px] font-bold text-emerald-400';
+      } else {
+        regEl.textContent = 'تحت حمراء (IR)';
+        regEl.className = 'text-[10px] font-bold text-rose-400';
+      }
+
+      document.getElementById('color-swatch').style.background = bb.glow > 0.01 ? `rgb(${bb.r},${bb.g},${bb.b})` : '#09090b';
+      document.getElementById('val-color-name').textContent = bb.name;
+
+      const uvP = fracs.uv.toFixed(1), visP = fracs.vis.toFixed(1), irP = fracs.ir.toFixed(1);
+      document.getElementById('pct-uv').textContent = uvP + '%';
+      document.getElementById('pct-vis').textContent = visP + '%';
+      document.getElementById('pct-ir').textContent = irP + '%';
+      document.getElementById('bar-uv').style.width = fracs.uv + '%';
+      document.getElementById('bar-vis').style.width = fracs.vis + '%';
+      document.getElementById('bar-ir').style.width = fracs.ir + '%';
+
+      document.getElementById('tungsten-note').classList.toggle('hidden', !overMelt);
+      const regBadge = document.getElementById('regime-badge');
+      regBadge.textContent = overMelt ? 'مدى فلكي / نجوم' : 'مدى المعمل';
+      regBadge.className = overMelt
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-500/25 text-purple-300'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300';
+
+      document.getElementById('btn-range-lab').className = !state.cosmicRange
+        ? 'py-1.5 px-2 rounded-xl text-[11px] font-extrabold bg-blue-600 text-white shadow'
+        : 'ui-btn py-1.5 px-2 rounded-xl text-[11px] font-extrabold border border-slate-500/30';
+      document.getElementById('btn-range-cosmic').className = state.cosmicRange
+        ? 'py-1.5 px-2 rounded-xl text-[11px] font-extrabold bg-purple-600 text-white shadow'
+        : 'ui-btn py-1.5 px-2 rounded-xl text-[11px] font-extrabold border border-purple-500/35';
+
+      document.querySelectorAll('.preset-btn').forEach(b => {
+        const isMatch = parseInt(b.dataset.preset, 10) === T;
+        const span2 = b.dataset.preset === '9000' ? ' col-span-2' : '';
+        b.className = (isMatch
+          ? 'preset-btn py-1.5 px-2 rounded-xl text-[11px] font-extrabold bg-amber-500 text-slate-950 flex items-center justify-between'
+          : 'preset-btn ui-btn py-1.5 px-2 rounded-xl text-[11px] font-extrabold flex items-center justify-between') + span2;
+      });
+
+      const obs = document.getElementById('obs-text');
+      if (T <= 400) {
+        obs.innerHTML = `<strong>الأرض (${T} K):</strong> جسم غير متوهج تقع قمة إشعاعه في الأشعة تحت الحمراء البعيدة (<span class="ltr-num">≈ ${(lMaxNm/1000).toFixed(1)} μm</span>)، لذلك يبدو الثقب أسود تماماً للعين.`;
+      } else if (T < 2500) {
+        obs.innerHTML = `عند <span class="ltr-num font-bold">${T} K</span> يبدأ التوهج الأحمر/البرتقالي لأن ذيل المنحنى دخل نطاق الأحمر، بينما أغلب الطاقة (<span class="ltr-num">${irP}%</span>) لا تزال حرارة (IR).`;
+      } else if (T <= 3400) {
+        obs.innerHTML = `<strong>مصباح التنجستن (${T} K):</strong> القمة (<span class="ltr-num">${Math.round(lMaxNm)} nm</span>) لا تزال في <strong>تحت الحمراء</strong>، لذا أغلب طاقته حرارة (<span class="ltr-num">${irP}%</span>) والباقي ضوء مرئي (<span class="ltr-num">${visP}%</span>).`;
+      } else if (T <= 6500) {
+        obs.innerHTML = `<strong>سطح الشمس (${T} K):</strong> انزاحت القمة (<span class="ltr-num">${Math.round(lMaxNm)} nm</span>) إلى <strong>قلب الطيف المرئي</strong>! تتوزع الطاقة بين المرئي (<span class="ltr-num">${visP}%</span>)، وتحت الحمراء (<span class="ltr-num">${irP}%</span>)، وفوق البنفسجية (<span class="ltr-num">${uvP}%</span>).`;
+      } else {
+        obs.innerHTML = `<strong>نجم أزرق ساخن (${T} K):</strong> طبّق قانون فين! الحرارة العالية دفعت القمة (<span class="ltr-num">${Math.round(lMaxNm)} nm</span>) إلى <strong>فوق البنفسجية (UV)</strong> فغلب اللون الأزرق والأبيض المزرق على إشعاعه المرئي.`;
+      }
+
+      drawPlanckGraph();
+    }
+
+    // Direct 3D Dimmer Knob Dragging
+    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+    let draggingDimmer = false;
+    let dragStartX = 0, dragStartY = 0, dragStartT = 3000;
+
+    function setNDC(e) {
+      const r = renderer.domElement.getBoundingClientRect();
+      ndc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      ndc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', e => {
+      setNDC(e); ray.setFromCamera(ndc, camera);
+      if (ray.intersectObjects(dimPickTargets, false).length) {
+        draggingDimmer = true;
+        dragStartX = e.clientX; dragStartY = e.clientY; dragStartT = state.tempK;
+        if (controls) controls.enabled = false;
+        matDimKnob.emissiveIntensity = 0.78;
+        renderer.domElement.style.cursor = 'ew-resize';
+      }
+    });
+
+    renderer.domElement.addEventListener('pointermove', e => {
+      if (draggingDimmer) {
+        const maxT = state.cosmicRange ? 10000 : 3400;
+        const deltaPx = (e.clientX - dragStartX) - (e.clientY - dragStartY) * 0.5;
+        const rawT = dragStartT + (deltaPx / 210) * (maxT - 300);
+        state.tempK = Math.max(300, Math.min(maxT, Math.round(rawT / 20) * 20));
+        updateScene();
+        return;
+      }
+      setNDC(e); ray.setFromCamera(ndc, camera);
+      renderer.domElement.style.cursor = ray.intersectObjects(dimPickTargets, false).length ? 'grab' : 'default';
+    });
+
+    function stopDimDrag() {
+      if (!draggingDimmer) return;
+      draggingDimmer = false;
+      if (controls) controls.enabled = true;
+      matDimKnob.emissiveIntensity = 0.14;
+      renderer.domElement.style.cursor = 'default';
+    }
+    renderer.domElement.addEventListener('pointerup', stopDimDrag);
+    renderer.domElement.addEventListener('pointercancel', stopDimDrag);
+
+    document.getElementById('sl-temp').addEventListener('input', e => { state.tempK = parseInt(e.target.value, 10); updateScene(); });
+    document.getElementById('btn-range-lab').addEventListener('click', () => { state.cosmicRange = false; if (state.tempK > 3400) state.tempK = 3000; updateScene(); });
+    document.getElementById('btn-range-cosmic').addEventListener('click', () => { state.cosmicRange = true; updateScene(); });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tVal = parseInt(btn.dataset.preset, 10);
+        if (tVal > 3400) state.cosmicRange = true;
+        state.tempK = tVal;
+        updateScene();
+      });
+    });
+
+    const btnCutaway = document.getElementById('btn-cutaway');
+    function syncCutawayBtn() {
+      document.getElementById('cutaway-state').textContent = state.cutaway ? 'مفتوح' : 'مغلق';
+      btnCutaway.className = state.cutaway
+        ? 'py-2 px-3 rounded-xl text-xs font-extrabold bg-cyan-600 text-white shadow flex items-center justify-between'
+        : 'ui-btn py-2 px-3 rounded-xl text-xs font-extrabold border border-cyan-500/40 flex items-center justify-between';
+    }
+    btnCutaway.addEventListener('click', () => { state.cutaway = !state.cutaway; syncCutawayBtn(); });
+
+    const btnLaser = document.getElementById('btn-laser');
+    btnLaser.addEventListener('click', () => {
+      state.laserActive = !state.laserActive;
+      if (state.laserActive) {
+        state.laserProgress = 0;
+        if (!state.cutaway) { state.cutaway = true; syncCutawayBtn(); }
+        laserGrp.visible = true;
+        document.getElementById('laser-state').textContent = 'نشط (يمتص)';
+        btnLaser.className = 'py-2 px-3 rounded-xl text-xs font-extrabold bg-rose-600 text-white shadow flex items-center justify-between';
+      } else {
+        laserGrp.visible = false;
+        document.getElementById('laser-state').textContent = 'جاهز';
+        btnLaser.className = 'py-2 px-3 rounded-xl text-xs font-extrabold bg-cyan-600 text-white shadow flex items-center justify-between';
+      }
+    });
+
+    document.getElementById('chk-classical').addEventListener('change', e => { state.showClassical = e.target.checked; drawPlanckGraph(); });
+    document.getElementById('chk-truescale').addEventListener('change', e => { state.trueScale = e.target.checked; drawPlanckGraph(); });
+
+    document.getElementById('btn-pin-curve').addEventListener('click', () => {
+      if (!state.pinnedTemps.includes(state.tempK)) {
+        if (state.pinnedTemps.length >= 3) state.pinnedTemps.shift();
+        state.pinnedTemps.push(state.tempK);
+      }
+      drawPlanckGraph();
+      const t = document.getElementById('toast');
+      t.textContent = `تم تثبيت منحنى ${state.tempK} K للمقارنة`;
+      t.classList.remove('opacity-0'); setTimeout(() => { t.classList.add('opacity-0'); t.textContent = 'تم حفظ اللقطة بنجاح!'; }, 1800);
+    });
+    document.getElementById('btn-clear-pins').addEventListener('click', () => { state.pinnedTemps = []; drawPlanckGraph(); });
+
+    const graphCard = document.getElementById('graph-card');
+    const btnToggleGraph = document.getElementById('btn-toggle-graph');
+    function syncGraphVis() {
+      graphCard.style.display = state.graphOpen ? 'block' : 'none';
+      btnToggleGraph.textContent = state.graphOpen ? '📈 إخفاء المنحنى' : '📈 إظهار المنحنى';
+      if (state.graphOpen) setTimeout(drawPlanckGraph, 30);
+    }
+    if (window.innerWidth < 680) state.graphOpen = false;
+    syncGraphVis();
+    btnToggleGraph.addEventListener('click', () => { state.graphOpen = !state.graphOpen; syncGraphVis(); });
+
+    let camAnim = null;
+    const camPresets = {
+      iso:    { pos: DEF_CAM, tgt: DEF_TGT },
+      cavity: { pos: [-0.2, 2.55, 3.8], tgt: [-1.35, 1.58, -0.85] },
+      bulb:   { pos: [2.45, 2.35, 3.4], tgt: [2.45, 1.75, -0.55] },
+      dimmer: { pos: [4.35, 2.95, 4.4], tgt: [4.95, 0.55, 1.45] },
+      reset:  { pos: DEF_CAM, tgt: DEF_TGT }
+    };
+    document.querySelectorAll('.cam-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        const p = camPresets[b.dataset.cam]; if (!p) return;
+        const endTgt = new THREE.Vector3(p.tgt[0], p.tgt[1], p.tgt[2]);
+        camAnim = { sp: camera.position.clone(), ep: new THREE.Vector3(p.pos[0], p.pos[1], p.pos[2]), st: controls ? controls.target.clone() : endTgt, et: endTgt, t: 0 };
+      });
+    });
+
+    let panelOpen = window.innerWidth >= 768;
+    const panelEl = document.getElementById('control-panel');
+    function syncPanel() {
+      panelEl.style.transform = panelOpen ? 'translateX(0)' : 'translateX(105%)';
+      document.getElementById('toggle-panel-text').textContent = panelOpen ? 'إخفاء اللوحة' : 'إظهار اللوحة';
+    }
+    syncPanel();
+    document.getElementById('btn-toggle-panel').addEventListener('click', () => { panelOpen = !panelOpen; syncPanel(); });
+    document.getElementById('btn-close-panel').addEventListener('click', () => { panelOpen = false; syncPanel(); });
+
+    const btnTheme = document.getElementById('btn-theme');
+    btnTheme.addEventListener('click', () => {
+      state.isLight = !state.isLight;
+      document.body.classList.toggle('theme-light', state.isLight);
+      document.body.classList.toggle('theme-dark', !state.isLight);
+      scene.background = new THREE.Color(state.isLight ? 0xf8fafc : 0x0b1120);
+      tableMesh.material = state.isLight ? matTableLight : matTableDark;
+      btnTheme.textContent = state.isLight ? '🌙 الوضع الداكن' : '☀️ وضع المذكرة';
+    });
+
+    document.getElementById('btn-screenshot').addEventListener('click', () => {
+      renderer.render(scene, camera);
+      const a = document.createElement('a'); a.download = 'Physics_Fuel_Blackbody_Planck_3D.png';
+      a.href = renderer.domElement.toDataURL('image/png'); a.click();
+      const t = document.getElementById('toast'); t.classList.remove('opacity-0'); setTimeout(() => t.classList.add('opacity-0'), 2000);
+    });
+
+    let lastT = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastT) / 1000, 0.05); lastT = now;
+
+      const tgtCut = state.cutaway ? 1.0 : 0.0;
+      state.cutawayFrac += (tgtCut - state.cutawayFrac) * Math.min(1, dt * 8);
+      cavCutawayGrp.position.x = state.cutawayFrac * 0.65;
+      cavCutawayGrp.position.y = CAV_Y + state.cutawayFrac * 1.15;
+      cavCutawayGrp.visible = state.cutawayFrac < 0.96;
+
+      if (state.laserActive) {
+        state.laserProgress = (state.laserProgress + dt * 2.6) % (raySegments.length + 2.5);
+        const curIdx = Math.floor(state.laserProgress);
+        const subFrac = state.laserProgress - curIdx;
+        raySegments.forEach((seg, idx) => { seg.mesh.visible = idx <= curIdx; });
+        bounceDots.forEach(bd => { bd.mesh.visible = bd.idx <= curIdx; });
+
+        if (curIdx < raySegments.length) {
+          const seg = raySegments[curIdx];
+          photonBall.visible = true;
+          photonBall.position.lerpVectors(seg.p0, seg.p1, subFrac);
+          photonBall.scale.setScalar(Math.max(0.25, Math.pow(0.84, curIdx)));
+        } else {
+          photonBall.visible = false;
+        }
+      }
+
+      const shimmer = 1.0 + Math.sin(now * 0.009) * 0.025;
+      if (cavHaloMat.opacity > 0.01) {
+        const bb = tempToBlackbodyRGB(state.tempK);
+        const cs = (1.0 + bb.glow * 1.9 + (state.tempK > 5000 ? 0.6 : 0)) * shimmer;
+        cavHalo.scale.set(cs, cs, 1);
+      }
+
+      if (camAnim) {
+        camAnim.t += dt * 2.5;
+        const e = 1 - Math.pow(1 - Math.min(camAnim.t, 1), 3);
+        camera.position.lerpVectors(camAnim.sp, camAnim.ep, e);
+        if (controls) controls.target.lerpVectors(camAnim.st, camAnim.et, e);
+        if (camAnim.t >= 1) camAnim = null;
+      }
+
+      if (controls) controls.update();
+      renderer.render(scene, camera);
+    }
+
+    onResize();
+    setTimeout(onResize, 250);
+    updateScene();
+    animate(performance.now());
+  } catch (err) {
+    const b = document.getElementById('err-box');
+    b.textContent = 'خطأ في التشغيل: ' + err.message;
+    b.classList.remove('hidden');
+  }
+  </script>
+</body>
+</html>
