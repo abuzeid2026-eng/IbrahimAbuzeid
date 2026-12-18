@@ -546,7 +546,8 @@
 
   <main class="container main-content">
     <nav class="filter-bar" aria-label="تصفية حسب الفصل">
-      <button class="filter-pill active" type="button" data-filter="all">الكل (12)</button>
+      <button class="filter-pill active" type="button" data-filter="all">الكل (13)</button>
+      <button class="filter-pill" type="button" data-filter="ch1">الفصل الأول (1)</button>
       <button class="filter-pill" type="button" data-filter="ch2">الفصل الثاني (9)</button>
       <button class="filter-pill" type="button" data-filter="ch3">الفصل الثالث (2)</button>
       <button class="filter-pill" type="button" data-filter="ch4">الفصل الرابع (1)</button>
@@ -594,6 +595,30 @@
 
   <script>
     const SIMULATIONS = [
+      {
+        id: 'resistance_factors',
+        title: 'العوامل المؤثرة على المقاومة الكهربية',
+        subtitle: 'الطول L، مساحة المقطع A، السحب بثبوت الحجم، نوع المادة، الحرارة، ومصباح الاختبار',
+        chapter: 'الفصل الأول',
+        chapterKey: 'ch1',
+        file: 'resistance_factors_3d.html',
+        isNew: true,
+        svg: `<svg viewBox="0 0 120 76" fill="none">
+          <rect x="16" y="27" width="66" height="22" rx="11" fill="#ea7a23" fill-opacity="0.28" stroke="#fb923c" stroke-width="2"/>
+          <circle cx="32" cy="38" r="2.6" fill="#fbbf24"/>
+          <circle cx="46" cy="34" r="2.6" fill="#fbbf24"/>
+          <circle cx="46" cy="42" r="2.6" fill="#38bdf8"/>
+          <circle cx="60" cy="38" r="2.6" fill="#fbbf24"/>
+          <circle cx="71" cy="35" r="2.4" fill="#38bdf8"/>
+          <line x1="20" y1="60" x2="78" y2="60" stroke="#f59e0b" stroke-width="1.8"/>
+          <polygon points="16,60 22,57 22,63" fill="#f59e0b"/>
+          <polygon points="82,60 76,57 76,63" fill="#f59e0b"/>
+          <text x="49" y="71" text-anchor="middle" fill="#fbbf24" font-size="9" font-weight="bold">L • A • ρ • T</text>
+          <circle cx="100" cy="36" r="10" fill="#fef08a" fill-opacity="0.28" stroke="#fbbf24" stroke-width="1.8"/>
+          <path d="M96 42 Q100 30 104 42" stroke="#fde047" stroke-width="1.8" fill="none"/>
+          <rect x="96" y="46" width="8" height="5" rx="1.5" fill="#94a3b8"/>
+        </svg>`
+      },
       {
         id: 'permanent_magnets',
         title: 'معمل المغناطيس الدائم',
