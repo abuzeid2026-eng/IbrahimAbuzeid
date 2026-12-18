@@ -81,7 +81,7 @@
         <div class="grid grid-cols-2 gap-1.5 text-center">
           <div class="p-2 rounded-xl bg-slate-950/30 border border-amber-500/25">
             <div class="text-[10px] opacity-75">المقاومة (<span class="ltr-num">R</span>)</div>
-            <div id="val-r" class="text-sm font-extrabold text-amber-400 ltr-num">34.2 mΩ</div>
+            <div id="val-r" class="text-sm font-extrabold text-amber-400 ltr-num">0.55 Ω</div>
           </div>
           <div class="p-2 rounded-xl bg-slate-950/30 border border-sky-500/25">
             <div class="text-[10px] opacity-75">مقارنة بالمرجع (<span class="ltr-num">R / R₀</span>)</div>
@@ -91,11 +91,11 @@
 
         <div class="p-2 rounded-xl bg-slate-950/25 border border-slate-500/15 space-y-1">
           <div class="flex items-center justify-between text-[10px] font-bold">
-            <span>💡 استجابة مصباح الاختبار ومرور التيار</span>
-            <span id="flow-label" class="text-emerald-400 font-extrabold">قوي جداً</span>
+            <span>💡 إضاءة مصباح الاختبار (<span class="ltr-num">5 Ω</span>)</span>
+            <span id="flow-label" class="text-emerald-400 font-extrabold">ساطعة (81%)</span>
           </div>
           <div class="w-full h-2 rounded-full bg-slate-700/60 overflow-hidden" dir="ltr">
-            <div id="flow-bar" class="h-full rounded-full transition-all duration-200 bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400" style="width: 88%;"></div>
+            <div id="flow-bar" class="h-full rounded-full transition-all duration-200 bg-gradient-to-r from-orange-500 via-amber-400 to-yellow-200" style="width: 81%;"></div>
           </div>
         </div>
 
@@ -110,7 +110,7 @@
           </div>
           <div id="vol-box" class="p-1.5 rounded-xl bg-slate-950/20 border border-slate-500/15">
             <div class="opacity-70">الحجم <span class="ltr-num">V</span></div>
-            <div id="val-vol" class="font-extrabold text-purple-400 ltr-num">0.50 cm³</div>
+            <div id="val-vol" class="font-extrabold text-purple-400 ltr-num">31.4 mm³</div>
           </div>
         </div>
 
@@ -137,7 +137,7 @@
       <!-- 2. Material & Temperature -->
       <section class="ui-card p-3 rounded-2xl border space-y-2.5">
         <div class="flex items-center justify-between">
-          <h2 class="text-xs font-extrabold opacity-90">نوع المادة (المقاومية والبنية الذرية)</h2>
+          <h2 class="text-xs font-extrabold opacity-90">نوع المادة ودرجة الحرارة</h2>
           <span id="mat-rel-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300 ltr-num">1.0× Cu</span>
         </div>
 
@@ -163,10 +163,13 @@
 
         <div class="space-y-1 pt-0.5">
           <div class="flex justify-between text-xs font-bold">
-            <span>🔥 درجة الحرارة (<span class="ltr-num">T</span>)</span>
+            <span>🔥 درجة حرارة السخان (<span class="ltr-num">T</span>)</span>
             <span id="val-temp" class="ltr-num font-extrabold text-orange-400">20 °C</span>
           </div>
-          <input id="sl-temp" dir="ltr" type="range" min="0" max="150" step="5" value="20" class="w-full bg-orange-500/40" />
+          <input id="sl-temp" dir="ltr" type="range" min="0" max="500" step="10" value="20" class="w-full bg-orange-500/40" />
+          <div class="flex justify-between text-[9px] opacity-65 ltr-num">
+            <span>0°C (بارد)</span><span>250°C</span><span>500°C (تسخين قوي)</span>
+          </div>
         </div>
       </section>
 
@@ -199,12 +202,12 @@
         <div class="space-y-1">
           <div class="flex justify-between text-xs font-bold">
             <span class="text-emerald-400">↕ نصف القطر (<span class="ltr-num">r</span>)</span>
-            <span id="val-rad" class="ltr-num font-extrabold text-emerald-300">0.40 mm</span>
+            <span id="val-rad" class="ltr-num font-extrabold text-emerald-300">0.10 mm</span>
           </div>
-          <input id="sl-rad" dir="ltr" type="range" min="0.20" max="1.20" step="0.01" value="0.40" class="w-full bg-emerald-500/40" />
+          <input id="sl-rad" dir="ltr" type="range" min="0.05" max="0.30" step="0.005" value="0.10" class="w-full bg-emerald-500/40" />
           <div class="flex justify-between text-[11px] opacity-80">
             <span>مساحة المقطع (<span class="ltr-num">A = πr²</span>):</span>
-            <span id="val-area" class="ltr-num font-extrabold text-emerald-300">0.50 mm²</span>
+            <span id="val-area" class="ltr-num font-extrabold text-emerald-300">0.031 mm²</span>
           </div>
         </div>
       </section>
@@ -228,55 +231,55 @@
         name: 'نحاس (Cu)', shortName: 'نحاس', rho20: 1.72e-8, alpha: 0.0039,
         shellColor: 0xea7a23, ringColor: 0xfb923c, ionColor: 0xf59e0b, ionEmissive: 0x92400e,
         impurityFrac: 0.0, impurityColor: 0xf59e0b, scatterBase: 0.08, thermalVibGain: 1.0,
-        microNote: '<strong>نحاس نقي:</strong> شبكة بلورية منتظمة جداً بدون شوائب معيقة، فتتحرك الإلكترونات الحرة بسرعة عالية وتصادمات نادرة — لذلك يُستخدم في أسلاك التوصيل.'
+        microNote: '<strong>نحاس نقي:</strong> شبكة بلورية منتظمة جداً بدون شوائب معيقة، فتتحرك الإلكترونات بحرية عالية. عند تسخينه من <span class="ltr-num">0°C</span> إلى <span class="ltr-num">500°C</span> تتضاعف مقاومته أكثر من <span class="ltr-num">3×</span> فتخفت إضاءة المصباح بوضوح!'
       },
       al: {
         name: 'ألومنيوم (Al)', shortName: 'ألومنيوم', rho20: 2.82e-8, alpha: 0.0039,
         shellColor: 0xdbeafe, ringColor: 0x93c5fd, ionColor: 0xe2e8f0, ionEmissive: 0x475569,
         impurityFrac: 0.05, impurityColor: 0x94a3b8, scatterBase: 0.16, thermalVibGain: 1.05,
-        microNote: '<strong>ألومنيوم:</strong> مقاومته النوعية أكبر من النحاس بنحو <span class="ltr-num">1.64×</span> وتصادمات الإلكترونات أكثر قليلاً، لكنه خفيف الوزن فيُستخدم في خطوط نقل الضغط العالي.'
+        microNote: '<strong>ألومنيوم:</strong> مقاوميته أكبر من النحاس بنحو <span class="ltr-num">1.64×</span> وتزداد مقاومته بقوة مع التسخين مثل النحاس، لكنه أخف وزناً فيُستخدم في كابلات الضغط العالي.'
       },
       fe: {
         name: 'حديد (Fe)', shortName: 'حديد', rho20: 9.71e-8, alpha: 0.0050,
         shellColor: 0x64748b, ringColor: 0x94a3b8, ionColor: 0x94a3b8, ionEmissive: 0x334155,
         impurityFrac: 0.18, impurityColor: 0xf97316, scatterBase: 0.38, thermalVibGain: 1.35,
-        microNote: '<strong>حديد:</strong> مقاوميته <span class="ltr-num">5.6×</span> النحاس، وتشتت الإلكترونات فيه أوضح، كما أن حساسيته للحرارة عالية (<span class="ltr-num">α = 0.005/°C</span>) فتهتز ذراته بقوة عند التسخين!'
+        microNote: '<strong>حديد:</strong> مقاوميته <span class="ltr-num">5.6×</span> النحاس ومعامل حرارته مرتفع (<span class="ltr-num">α = 0.005/°C</span>)، فتتزايد مقاومته سريعاً بالتسخين وتهبط إضاءة المصباح بشكل حاد!'
       },
       mn: {
         name: 'منجنين (سبيكة)', shortName: 'منجنين', rho20: 4.82e-7, alpha: 0.00002,
         shellColor: 0xb45309, ringColor: 0xfbbf24, ionColor: 0xd97706, ionEmissive: 0x78350f,
-        impurityFrac: 0.42, impurityColor: 0xc084fc, scatterBase: 0.72, thermalVibGain: 0.45,
-        microNote: '<strong>سبيكة المنجنين (Cu-Mn-Ni):</strong> ذرات المنجنيز والنيكل (البنفسجية) تعيق مسار الإلكترونات فترتفع المقاومة <span class="ltr-num">28×</span> النحاس — وميزتها الشهيرة أن <strong>مقاومتها لا تتأثر تقريباً بالحرارة</strong> (<span class="ltr-num">α ≈ 0</span>)!'
+        impurityFrac: 0.42, impurityColor: 0xc084fc, scatterBase: 0.72, thermalVibGain: 0.30,
+        microNote: '<strong>سبيكة المنجنين (Cu-Mn-Ni):</strong> ذرات السبائك (البنفسجية) ترفع المقاومة <span class="ltr-num">28×</span> النحاس — وجرّب رفع الحرارة إلى <span class="ltr-num">500°C</span> لتشاهد أنها <strong>لا تتأثر تقريباً بالحرارة</strong> (<span class="ltr-num">α ≈ 0</span>)!'
       },
       ni: {
         name: 'نيكروم (سبيكة)', shortName: 'نيكروم', rho20: 1.10e-6, alpha: 0.0004,
         shellColor: 0x71717a, ringColor: 0xa1a1aa, ionColor: 0xa1a1aa, ionEmissive: 0x3f3f46,
-        impurityFrac: 0.52, impurityColor: 0xec4899, scatterBase: 0.92, thermalVibGain: 0.55,
-        microNote: '<strong>سبيكة النيكروم (Ni-Cr):</strong> كثافة عالية من ذرات السبائك (الوردية) تسبب تصادمات عنيفة ومتكررة للإلكترونات فترتفع المقاومة <span class="ltr-num">64×</span> النحاس وتُحوّل الطاقة لحرارة في السخانات!'
+        impurityFrac: 0.52, impurityColor: 0xec4899, scatterBase: 0.92, thermalVibGain: 0.42,
+        microNote: '<strong>سبيكة النيكروم (Ni-Cr):</strong> كثافة عالية من ذرات السبائك (الوردية) ترفع المقاومة <span class="ltr-num">64×</span> النحاس فتخفت اللمبة بشدة؛ وجرّب تقصير السلك وتكبير مقطعه ليعود المصباح للإضاءة!'
       }
     };
 
     const T0 = 20.0;
-    const R_LAMP = 0.25;
+    const R_LAMP = 5.0;
     const MIN_L = 0.50, MAX_L = 4.00;
-    const MIN_R = 0.20, MAX_R = 1.20;
+    const MIN_R = 0.05, MAX_R = 0.30;
 
     const LEFT_POST_X = -4.95;
     const UNITS_PER_M = 1.65;
     const WIRE_Y = 1.48;
     const WIRE_Z = -0.15;
 
-    function radiusToVis(radMm) { return 0.055 + radMm * 0.165; }
-    function visToRadius(vis) { return (vis - 0.055) / 0.165; }
+    function radiusToVis(radMm) { return 0.068 + ((radMm - MIN_R) / (MAX_R - MIN_R)) * 0.182; }
+    function visToRadius(vis) { return MIN_R + ((vis - 0.068) / 0.182) * (MAX_R - MIN_R); }
 
     const state = {
       closed: true,
       matKey: 'cu',
       tempC: 20.0,
       lenM: 1.00,
-      radMm: 0.40,
+      radMm: 0.10,
       constantVolume: false,
-      lockedVol: 1.00 * Math.PI * 0.40 * 0.40,
+      lockedVol: 1.00 * Math.PI * 0.10 * 0.10,
       showLattice: true,
       showFlow: true,
       xrayWire: true,
@@ -294,8 +297,13 @@
     }
 
     function formatOhm(r) {
-      if (r >= 1.0) return r.toFixed(2) + ' Ω';
+      if (r >= 10.0) return r.toFixed(1) + ' Ω';
+      if (r >= 0.01) return r.toFixed(2) + ' Ω';
       return (r * 1e3).toFixed(1) + ' mΩ';
+    }
+
+    function formatAreaMm2(a) {
+      return a < 0.1 ? a.toFixed(3) + ' mm²' : a.toFixed(2) + ' mm²';
     }
 
     function computePhysics(lenM, radMm, matKey, tempC) {
@@ -305,18 +313,18 @@
       const areaMm2 = Math.PI * radMm * radMm;
       const areaM2 = areaMm2 * 1e-6;
       const rOhm = (rho * lenM) / areaM2;
-      const volCm3 = lenM * areaMm2;
+      const volMm3 = lenM * 1000.0 * areaMm2;
       const relCurrent = state.closed ? (R_LAMP / (R_LAMP + rOhm)) : 0.0;
       const lampPower = relCurrent * relCurrent;
       const relToCu = rho / MATERIALS.cu.rho20;
-      return { mat, rho, sigma, areaMm2, areaM2, rOhm, volCm3, relCurrent, lampPower, relToCu };
+      return { mat, rho, sigma, areaMm2, areaM2, rOhm, volMm3, relCurrent, lampPower, relToCu };
     }
 
     function captureRef() {
       const p = computePhysics(state.lenM, state.radMm, state.matKey, state.tempC);
       state.ref = {
         matName: p.mat.shortName, lenM: state.lenM, radMm: state.radMm,
-        areaMm2: p.areaMm2, tempC: state.tempC, rOhm: p.rOhm, volCm3: p.volCm3
+        areaMm2: p.areaMm2, tempC: state.tempC, rOhm: p.rOhm, volMm3: p.volMm3
       };
     }
     captureRef();
@@ -326,8 +334,8 @@
     scene.background = new THREE.Color(0x0f172a);
     const camera = new THREE.PerspectiveCamera(38, (window.innerWidth || 800) / (window.innerHeight || 600), 0.1, 140);
     const isPortrait = (window.innerHeight || 600) > (window.innerWidth || 800);
-    const DEF_CAM = isPortrait ? [0.1, 8.8, 15.0] : [0.3, 5.4, 10.4];
-    const DEF_TGT = [-0.5, 1.05, 0.15];
+    const DEF_CAM = isPortrait ? [0.4, 9.0, 15.6] : [0.5, 5.4, 10.6];
+    const DEF_TGT = [-0.2, 1.0, 0.1];
     camera.position.set(DEF_CAM[0], DEF_CAM[1], DEF_CAM[2]);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -361,7 +369,7 @@
     heaterLight.position.set(-2.5, 0.55, WIRE_Z);
     scene.add(heaterLight);
 
-    const bulbLight = new THREE.PointLight(0xffd27d, 0, 5.5);
+    const bulbLight = new THREE.PointLight(0xffd27d, 0, 6.2);
     scene.add(bulbLight);
 
     const matTableDark = new THREE.MeshStandardMaterial({ color: 0x332b2b, roughness: 0.85, metalness: 0.04 });
@@ -372,32 +380,21 @@
     const matDarkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.55 });
     const matSteel = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.38, metalness: 0.72 });
 
-    const tableMesh = new THREE.Mesh(new THREE.BoxGeometry(14.4, 0.42, 8.8), matTableDark);
-    tableMesh.position.y = -0.21; tableMesh.receiveShadow = true; scene.add(tableMesh);
+    const tableMesh = new THREE.Mesh(new THREE.BoxGeometry(14.8, 0.44, 8.8), matTableDark);
+    tableMesh.position.y = -0.22; tableMesh.receiveShadow = true; scene.add(tableMesh);
 
-    (function addBrandPlaque() {
-      const stand = new THREE.Group();
-      stand.position.set(-0.6, 0, 3.85);
-      scene.add(stand);
-
-      const base = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.1, 0.44), matDarkMetal);
-      base.position.y = 0.05; stand.add(base);
-
-      const c = document.createElement('canvas'); c.width = 1024; c.height = 128;
+    (function addBenchNameplate() {
+      const c = document.createElement('canvas'); c.width = 1280; c.height = 96;
       const g = c.getContext('2d');
-      g.fillStyle = '#09111f'; g.fillRect(0, 0, 1024, 128);
-      g.strokeStyle = '#38bdf8'; g.lineWidth = 6; g.strokeRect(6, 6, 1012, 116);
+      g.fillStyle = '#09111f'; g.fillRect(0, 0, 1280, 96);
+      g.strokeStyle = '#38bdf8'; g.lineWidth = 4; g.strokeRect(4, 4, 1272, 88);
       g.fillStyle = '#38bdf8'; g.font = 'bold 34px Cairo, sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('Physics Fuel  •  العوامل المؤثرة على المقاومة الكهربية — م/ إبراهيم أبوزيد', 512, 66);
-
+      g.fillText('Physics Fuel  •  العوامل المؤثرة على المقاومة الكهربية — م/ إبراهيم أبوزيد', 640, 49, 1210);
       const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
-      const plaque = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.72, 0.08), [
-        matDarkMetal, matDarkMetal, matDarkMetal, matDarkMetal,
-        new THREE.MeshBasicMaterial({ map: tex }), matDarkMetal
-      ]);
-      plaque.position.set(0, 0.42, 0); plaque.rotation.x = -0.32;
-      stand.add(plaque);
+      const plate = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 0.38), new THREE.MeshBasicMaterial({ map: tex }));
+      plate.position.set(0, -0.22, 4.41);
+      scene.add(plate);
     })();
 
     const specBase = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.18, 2.6), matDarkBase);
@@ -459,7 +456,7 @@
     const heatPartsGrp = new THREE.Group(); scene.add(heatPartsGrp);
     const heatParts = [];
     const heatPartGeo = new THREE.SphereGeometry(0.035, 8, 8);
-    const heatPartMat = new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.35 });
+    const heatPartMat = new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.38 });
     for (let i = 0; i < 16; i++) {
       const m = new THREE.Mesh(heatPartGeo, heatPartMat);
       heatParts.push({ mesh: m, u: (i + 0.3) / 16, phase: i / 16 });
@@ -544,32 +541,40 @@
     const radPickTargets = [radHitbox, radKnob, radStem];
 
     const matWire = new THREE.MeshStandardMaterial({
-      color: 0xea7a23, roughness: 0.16, metalness: 0.42,
-      transparent: true, opacity: 0.20, depthWrite: false, side: THREE.DoubleSide
+      color: 0xea7a23, roughness: 0.22, metalness: 0.55,
+      transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide
     });
     const wireMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 1.0, 36, 1, true), matWire);
     wireMesh.rotation.z = -Math.PI / 2; wireMesh.position.set(0, WIRE_Y, WIRE_Z); wireMesh.renderOrder = 4;
     scene.add(wireMesh);
 
+    const silMat = new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.62 });
     const silRings = [];
-    const silMat = new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.45 });
-    for (let i = 0; i < 4; i++) {
-      const r = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.013, 8, 36), silMat);
+    for (let i = 0; i < 6; i++) {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.015, 8, 36), silMat);
       r.rotation.y = Math.PI / 2; r.position.set(0, WIRE_Y, WIRE_Z); scene.add(r);
       silRings.push(r);
     }
+    const edgeRails = [];
+    const edgeGeo = new THREE.CylinderGeometry(0.011, 0.011, 1.0, 8);
+    edgeGeo.rotateZ(-Math.PI / 2);
+    [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach(([oz, oy]) => {
+      const m = new THREE.Mesh(edgeGeo, silMat);
+      scene.add(m);
+      edgeRails.push({ mesh: m, oy, oz });
+    });
 
     const latticeGrp = new THREE.Group();
     latticeGrp.position.set(0, WIRE_Y, WIRE_Z);
     scene.add(latticeGrp);
 
     const atoms = [];
-    const atomGeo = new THREE.SphereGeometry(0.044, 12, 12);
+    const atomGeo = new THREE.SphereGeometry(0.042, 12, 12);
     const matHostIon = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25, metalness: 0.3, emissive: 0x92400e, emissiveIntensity: 0.45 });
-    const matImpurityIon = new THREE.MeshStandardMaterial({ color: 0xc084fc, roughness: 0.2, metalness: 0.25, emissive: 0x7e22ce, emissiveIntensity: 0.7 });
+    const matImpurityIon = new THREE.MeshStandardMaterial({ color: 0xc084fc, roughness: 0.2, metalness: 0.25, emissive: 0x7e22ce, emissiveIntensity: 0.72 });
 
     const LATTICE_SLICES = 14;
-    const SLICE_OFFSETS = [[0, 0], [0.58, 0], [-0.58, 0], [0, 0.58], [0, -0.58]];
+    const SLICE_OFFSETS = [[0, 0], [0.56, 0], [-0.56, 0], [0, 0.56], [0, -0.56]];
     for (let ix = 0; ix < LATTICE_SLICES; ix++) {
       const u = (ix + 0.5) / LATTICE_SLICES;
       SLICE_OFFSETS.forEach(([oy, oz], idx) => {
@@ -585,32 +590,32 @@
     scene.add(wireFlowGrp);
 
     const electrons = [];
-    const elecGeo = new THREE.SphereGeometry(0.036, 10, 10);
+    const elecGeo = new THREE.SphereGeometry(0.034, 10, 10);
     const matElecNormal = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
     const matElecFlash = new THREE.MeshBasicMaterial({ color: 0xfef08a });
     for (let i = 0; i < 32; i++) {
       const ang = i * 2.39996;
-      const radFrac = 0.16 + ((i % 6) / 6) * 0.62;
+      const radFrac = 0.16 + ((i % 6) / 6) * 0.60;
       const m = new THREE.Mesh(elecGeo, matElecNormal);
       electrons.push({
         mesh: m, u: i / 32, oy: Math.cos(ang) * radFrac, oz: Math.sin(ang) * radFrac,
-        jy: 0, jz: 0, flashT: 0, seed: i * 3.17
+        jy: 0, jz: 0, flashT: 0
       });
       wireFlowGrp.add(m);
     }
 
     const battGrp = new THREE.Group();
-    battGrp.position.set(5.1, 0, -1.25);
-    battGrp.rotation.y = -0.18;
+    battGrp.position.set(4.25, 0, -1.85);
+    battGrp.rotation.y = -0.06;
     scene.add(battGrp);
     const battBody = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.45, 1.25), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45 }));
     battBody.position.y = 0.725; battBody.castShadow = true; battGrp.add(battBody);
     const battTop = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.14, 1.28), new THREE.MeshStandardMaterial({ color: 0x334155 }));
     battTop.position.y = 1.48; battGrp.add(battTop);
-    const termPlus = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.28, 16), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
-    termPlus.position.set(-0.5, 1.66, 0); battGrp.add(termPlus);
     const termMinus = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.28, 16), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
-    termMinus.position.set(0.5, 1.66, 0); battGrp.add(termMinus);
+    termMinus.position.set(-0.5, 1.66, 0); battGrp.add(termMinus);
+    const termPlus = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.28, 16), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+    termPlus.position.set(0.5, 1.66, 0); battGrp.add(termPlus);
 
     (function addBattSign() {
       const c = document.createElement('canvas'); c.width = 384; c.height = 192;
@@ -620,8 +625,8 @@
       g.fillStyle = '#f8fafc'; g.font = 'bold 34px Cairo, sans-serif'; g.textAlign = 'center';
       g.fillText('بطارية DC', 192, 54);
       g.font = 'bold 64px Cairo, sans-serif';
-      g.fillStyle = '#ef4444'; g.fillText('+', 98, 140);
-      g.fillStyle = '#3b82f6'; g.fillText('−', 286, 140);
+      g.fillStyle = '#3b82f6'; g.fillText('−', 98, 140);
+      g.fillStyle = '#ef4444'; g.fillText('+', 286, 140);
       const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.74, 0.92), new THREE.MeshBasicMaterial({ map: tex }));
       sign.position.set(0, 0.74, 0.635); battGrp.add(sign);
@@ -631,9 +636,8 @@
     const BATT_PLUS_W = termPlus.getWorldPosition(new THREE.Vector3());
     const BATT_MINUS_W = termMinus.getWorldPosition(new THREE.Vector3());
 
-    // Series Test Indicator Bulb
     const bulbGrp = new THREE.Group();
-    bulbGrp.position.set(5.05, 0, 0.95);
+    bulbGrp.position.set(6.15, 0, 0.45);
     scene.add(bulbGrp);
     const bulbPlinth = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 0.22, 28), matDarkMetal);
     bulbPlinth.position.y = 0.11; bulbPlinth.castShadow = true; bulbGrp.add(bulbPlinth);
@@ -652,7 +656,7 @@
       new THREE.Vector3(0.08, 0.96, 0),
       new THREE.Vector3(0.11, 0.56, 0)
     ]);
-    bulbGrp.add(new THREE.Mesh(new THREE.TubeGeometry(filCurve, 20, 0.024, 8, false), matFilament));
+    bulbGrp.add(new THREE.Mesh(new THREE.TubeGeometry(filCurve, 20, 0.026, 8, false), matFilament));
 
     const matGlass = new THREE.MeshStandardMaterial({
       color: 0xffffff, transparent: true, opacity: 0.24, roughness: 0.08, metalness: 0.1,
@@ -665,22 +669,22 @@
       const c = document.createElement('canvas'); c.width = 128; c.height = 128;
       const g = c.getContext('2d');
       const grad = g.createRadialGradient(64, 64, 4, 64, 64, 62);
-      grad.addColorStop(0, 'rgba(255,248,200,1)');
-      grad.addColorStop(0.35, 'rgba(255,196,70,0.65)');
+      grad.addColorStop(0, 'rgba(255,252,220,1)');
+      grad.addColorStop(0.35, 'rgba(255,205,85,0.72)');
       grad.addColorStop(1, 'rgba(255,140,0,0)');
       g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
       return new THREE.CanvasTexture(c);
     })();
-    const bulbHaloMat = new THREE.SpriteMaterial({ map: haloTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const bulbHaloMat = new THREE.SpriteMaterial({ map: haloTex, color: 0xfff3b0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
     const bulbHalo = new THREE.Sprite(bulbHaloMat);
     bulbHalo.position.set(0, 0.98, 0); bulbHalo.scale.set(2.4, 2.4, 1);
     bulbGrp.add(bulbHalo);
 
-    const bulbLbl = makeBadgeSprite('مصباح اختبار', 'rgba(15,23,42,0.88)', '#fbbf24', '#fef08a');
-    bulbLbl.position.set(0, 1.66, 0); bulbLbl.scale.set(1.25, 0.36, 1); bulbGrp.add(bulbLbl);
-    bulbLight.position.set(5.05, 1.15, 0.95);
+    const bulbLbl = makeBadgeSprite('مصباح 5Ω', 'rgba(15,23,42,0.9)', '#fbbf24', '#fef08a');
+    bulbLbl.position.set(0, 1.68, 0); bulbLbl.scale.set(1.18, 0.34, 1); bulbGrp.add(bulbLbl);
+    bulbLight.position.set(6.15, 1.15, 0.45);
 
-    const swGrp = new THREE.Group(); swGrp.position.set(3.45, 0, 2.35); scene.add(swGrp);
+    const swGrp = new THREE.Group(); swGrp.position.set(4.15, 0, 2.35); scene.add(swGrp);
     const swBase = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.18, 0.9), matDarkMetal);
     swBase.position.y = 0.09; swBase.castShadow = true; swGrp.add(swBase);
     const swHinge = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.34, 0.24), matBrass); swHinge.position.set(-0.54, 0.28, 0); swGrp.add(swHinge);
@@ -698,20 +702,20 @@
 
     const redCurve1 = new THREE.CatmullRomCurve3([
       BATT_PLUS_W.clone(),
-      new THREE.Vector3(4.55, 0.68, -0.3),
-      new THREE.Vector3(5.05, 0.28, 0.50)
+      new THREE.Vector3(5.65, 0.85, -1.25),
+      new THREE.Vector3(6.15, 0.28, 0.00)
     ]);
-    scene.add(new THREE.Mesh(new THREE.TubeGeometry(redCurve1, 20, 0.046, 10, false), matRedLead));
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(redCurve1, 22, 0.046, 10, false), matRedLead));
 
     const redCurve2 = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(5.05, 0.28, 1.40),
-      new THREE.Vector3(4.85, 0.14, 2.25),
-      new THREE.Vector3(3.99, 0.28, 2.35)
+      new THREE.Vector3(6.15, 0.28, 0.90),
+      new THREE.Vector3(6.05, 0.12, 2.15),
+      new THREE.Vector3(4.69, 0.28, 2.35)
     ]);
-    scene.add(new THREE.Mesh(new THREE.TubeGeometry(redCurve2, 20, 0.046, 10, false), matRedLead));
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(redCurve2, 22, 0.046, 10, false), matRedLead));
 
     const redCurve3 = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(2.91, 0.28, 2.35),
+      new THREE.Vector3(3.61, 0.28, 2.35),
       new THREE.Vector3(0.5, 0.07, 2.35),
       new THREE.Vector3(-4.2, 0.07, 2.35),
       new THREE.Vector3(-6.05, 0.08, 2.05),
@@ -729,14 +733,14 @@
         blueLeadMesh.geometry.dispose();
       }
       const termPos = new THREE.Vector3(rightX + 0.22, 0.38, WIRE_Z - 0.72);
-      const midBackX = Math.max(rightX + 0.9, (rightX + BATT_MINUS_W.x) * 0.5);
+      const midBackX = (rightX + BATT_MINUS_W.x) * 0.5;
       blueCurve = new THREE.CatmullRomCurve3([
         termPos,
         new THREE.Vector3(rightX + 0.22, 0.38, -1.52),
-        new THREE.Vector3(rightX + 0.38, 0.08, -2.18),
-        new THREE.Vector3(midBackX, 0.08, -2.42),
-        new THREE.Vector3(5.85, 0.16, -2.25),
-        new THREE.Vector3(5.80, 0.95, -1.55),
+        new THREE.Vector3(rightX + 0.35, 0.08, -2.25),
+        new THREE.Vector3(midBackX, 0.08, -2.55),
+        new THREE.Vector3(3.35, 0.25, -2.55),
+        new THREE.Vector3(3.45, 1.05, -2.15),
         BATT_MINUS_W.clone()
       ]);
       blueLeadMesh = new THREE.Mesh(new THREE.TubeGeometry(blueCurve, 48, 0.046, 10, false), matBlueLead);
@@ -777,7 +781,7 @@
 
     function setRadiusMm(newR) {
       const [rMin, rMax] = getValidRadiusBounds();
-      const clampedR = Math.max(rMin, Math.min(rMax, Math.round(newR * 100) / 100));
+      const clampedR = Math.max(rMin, Math.min(rMax, Math.round(newR * 200) / 200));
       state.radMm = clampedR;
       if (state.constantVolume) state.lenM = state.lockedVol / (Math.PI * clampedR * clampedR);
       updateScene();
@@ -791,8 +795,14 @@
     }
 
     let currentLen3D = 1.65;
-    let currentVisRad = 0.121;
+    let currentVisRad = 0.104;
     let currentPhys = computePhysics(state.lenM, state.radMm, state.matKey, state.tempC);
+
+    const colColdFil = new THREE.Color(0x475569);
+    const colDimFil = new THREE.Color(0xff4d00);
+    const colMidFil = new THREE.Color(0xffb703);
+    const colBrightFil = new THREE.Color(0xfff6cc);
+    const tmpBulbCol = new THREE.Color();
 
     function updateScene() {
       const res = computePhysics(state.lenM, state.radMm, state.matKey, state.tempC);
@@ -801,24 +811,29 @@
       currentVisRad = radiusToVis(state.radMm);
       const rightX = LEFT_POST_X + currentLen3D;
       const midX = LEFT_POST_X + currentLen3D * 0.5;
-      const heatFrac = Math.max(0, (state.tempC - 20) / 130);
+      const heatFrac = Math.max(0, (state.tempC - 20) / 480);
 
       wireMesh.scale.set(currentVisRad, currentLen3D, currentVisRad);
       wireMesh.position.x = midX;
       matWire.color.setHex(res.mat.shellColor);
       matWire.emissive.setHex(res.mat.ionEmissive);
-      matWire.emissiveIntensity = 0.08 + heatFrac * 0.32;
+      matWire.emissiveIntensity = 0.10 + heatFrac * 0.42;
       matWire.transparent = state.xrayWire;
-      matWire.opacity = state.xrayWire ? 0.20 : 0.94;
+      matWire.opacity = state.xrayWire ? 0.32 : 0.96;
       matWire.depthWrite = !state.xrayWire;
       matWire.needsUpdate = true;
 
       silMat.color.setHex(res.mat.ringColor);
       silRings.forEach((ring, idx) => {
-        const frac = (idx + 1) / 5;
+        const frac = (idx + 1) / 7;
         ring.position.x = LEFT_POST_X + frac * currentLen3D;
         ring.scale.setScalar(currentVisRad + 0.004);
         ring.visible = state.xrayWire;
+      });
+      edgeRails.forEach(er => {
+        er.mesh.scale.set(currentLen3D, 1, 1);
+        er.mesh.position.set(midX, WIRE_Y + er.oy * currentVisRad, WIRE_Z + er.oz * currentVisRad);
+        er.mesh.visible = state.xrayWire;
       });
 
       const collarScale = currentVisRad + 0.015;
@@ -837,24 +852,24 @@
       radBadge.position.set(0, knobY + 0.38, 0);
       radHitbox.position.y = knobY;
 
-      matCoilHot.emissiveIntensity = heatFrac * 1.45;
+      matCoilHot.emissiveIntensity = heatFrac * 1.65;
       heaterCoils.forEach(c => {
-        const underWire = c.x <= rightX + 0.05 && heatFrac > 0.03;
+        const underWire = c.x <= rightX + 0.05 && heatFrac > 0.02;
         c.mesh.material = underWire ? matCoilHot : matCoilCool;
       });
-      heaterLight.intensity = heatFrac * 0.85;
+      heaterLight.intensity = heatFrac * 0.95;
       heaterLight.position.x = midX;
-      heatPartsGrp.visible = heatFrac > 0.12;
+      heatPartsGrp.visible = heatFrac > 0.08;
 
       latticeGrp.visible = state.showLattice;
       matHostIon.color.setHex(res.mat.ionColor);
-      matHostIon.emissive.setHex(heatFrac > 0.4 ? 0xd97706 : res.mat.ionEmissive);
-      matHostIon.emissiveIntensity = 0.35 + heatFrac * 0.75;
+      matHostIon.emissive.setHex(heatFrac > 0.35 ? 0xd97706 : res.mat.ionEmissive);
+      matHostIon.emissiveIntensity = 0.35 + heatFrac * 0.85;
       matImpurityIon.color.setHex(res.mat.impurityColor);
       matImpurityIon.emissive.setHex(res.mat.impurityColor);
       matImpurityIon.emissiveIntensity = 0.55 + heatFrac * 0.4;
 
-      const atomScale = Math.max(0.65, Math.min(1.25, currentVisRad / 0.145));
+      const atomScale = Math.max(0.58, Math.min(1.22, currentVisRad / 0.135));
       atoms.forEach(a => {
         const isImpurity = a.hash < res.mat.impurityFrac;
         a.mesh.material = isImpurity ? matImpurityIon : matHostIon;
@@ -862,15 +877,32 @@
         a.mesh.scale.setScalar(atomScale * (isImpurity ? 1.22 : 1.0));
       });
 
-      const glow = state.closed ? res.lampPower : 0;
-      const visualGlow = Math.pow(glow, 0.55);
-      matFilament.emissiveIntensity = visualGlow * 4.5;
-      matFilament.color.setHex(glow > 0.02 ? 0xffedd5 : 0x475569);
-      matGlass.emissiveIntensity = visualGlow * 1.15;
-      bulbHaloMat.opacity = visualGlow * 0.92;
-      const hScale = 1.0 + visualGlow * 2.1;
-      bulbHalo.scale.set(hScale, hScale, 1);
-      bulbLight.intensity = visualGlow * 2.2;
+      const p = state.closed ? res.lampPower : 0;
+      if (p <= 0.001) {
+        matFilament.color.copy(colColdFil);
+        matFilament.emissiveIntensity = 0;
+        matGlass.emissiveIntensity = 0;
+        bulbHaloMat.opacity = 0;
+        bulbLight.intensity = 0;
+      } else {
+        if (p < 0.35) {
+          tmpBulbCol.lerpColors(colDimFil, colMidFil, p / 0.35);
+        } else {
+          tmpBulbCol.lerpColors(colMidFil, colBrightFil, Math.min(1, (p - 0.35) / 0.50));
+        }
+        const vis = Math.pow(p, 0.82);
+        matFilament.color.copy(tmpBulbCol);
+        matFilament.emissive.copy(tmpBulbCol);
+        matFilament.emissiveIntensity = 0.55 + vis * 5.2;
+        matGlass.emissive.copy(tmpBulbCol);
+        matGlass.emissiveIntensity = 0.08 + vis * 1.25;
+        bulbHaloMat.color.copy(tmpBulbCol);
+        bulbHaloMat.opacity = 0.10 + vis * 0.90;
+        const hScale = 0.85 + vis * 2.55;
+        bulbHalo.scale.set(hScale, hScale, 1);
+        bulbLight.color.copy(tmpBulbCol);
+        bulbLight.intensity = 0.15 + vis * 2.6;
+      }
 
       document.getElementById('val-r').textContent = formatOhm(res.rOhm);
       document.getElementById('val-rho').innerHTML = formatSciHTML(res.rho, 2) + ' Ω·m';
@@ -884,34 +916,34 @@
       document.getElementById('val-rratio').textContent = (rRatio < 0.1 ? rRatio.toFixed(3) : rRatio.toFixed(2)) + '×';
       document.getElementById('val-lratio').textContent = lRatio.toFixed(2) + '×';
       document.getElementById('val-aratio').textContent = aRatio.toFixed(2) + '×';
-      document.getElementById('val-vol').textContent = res.volCm3.toFixed(2) + ' cm³';
+      document.getElementById('val-vol').textContent = res.volMm3.toFixed(1) + ' mm³';
 
       if (state.ref) {
         document.getElementById('ref-caption').innerHTML =
-          `المرجع <span class="ltr-num">R₀</span>: ${state.ref.matName} • <span class="ltr-num">${state.ref.lenM.toFixed(2)}m</span> • <span class="ltr-num">${state.ref.areaMm2.toFixed(2)}mm²</span> • <span class="ltr-num">${state.ref.tempC}°C</span>`;
+          `المرجع <span class="ltr-num">R₀</span>: ${state.ref.matName} • <span class="ltr-num">${state.ref.lenM.toFixed(2)}m</span> • <span class="ltr-num">${formatAreaMm2(state.ref.areaMm2)}</span> • <span class="ltr-num">${state.ref.tempC}°C</span>`;
       }
 
       const flowBar = document.getElementById('flow-bar');
       const flowLabel = document.getElementById('flow-label');
-      const pct = Math.round(res.relCurrent * 100);
+      const pct = Math.round(res.lampPower * 100);
       flowBar.style.width = pct + '%';
       if (!state.closed) {
-        flowLabel.textContent = 'متوقف (الدائرة مفتوحة)';
+        flowLabel.textContent = 'مطفأ (الدائرة مفتوحة)';
         flowLabel.className = 'text-rose-400 font-extrabold';
-      } else if (pct >= 85) {
-        flowLabel.textContent = 'قوي جداً (مقاومة صغيرة جداً)';
+      } else if (pct >= 75) {
+        flowLabel.textContent = `ساطعة جداً (${pct}%)`;
         flowLabel.className = 'text-emerald-400 font-extrabold';
-      } else if (pct >= 65) {
-        flowLabel.textContent = 'قوي (مقاومة صغيرة)';
+      } else if (pct >= 52) {
+        flowLabel.textContent = `قوية (${pct}%)`;
         flowLabel.className = 'text-lime-400 font-extrabold';
-      } else if (pct >= 38) {
-        flowLabel.textContent = 'متوسط (مقاومة ملحوظة)';
+      } else if (pct >= 25) {
+        flowLabel.textContent = `متوسطة (${pct}%)`;
         flowLabel.className = 'text-amber-400 font-extrabold';
-      } else if (pct >= 16) {
-        flowLabel.textContent = 'ضعيف (مقاومة كبيرة)';
+      } else if (pct >= 5) {
+        flowLabel.textContent = `خافتة (${pct}%)`;
         flowLabel.className = 'text-orange-400 font-extrabold';
       } else {
-        flowLabel.textContent = 'ضعيف جداً (مقاومة ضخمة)';
+        flowLabel.textContent = `خافتة جداً (${pct}%)`;
         flowLabel.className = 'text-rose-400 font-extrabold';
       }
 
@@ -922,9 +954,9 @@
 
       document.getElementById('sl-len').value = state.lenM.toFixed(2);
       document.getElementById('val-len').textContent = state.lenM.toFixed(2) + ' m';
-      document.getElementById('sl-rad').value = state.radMm.toFixed(2);
-      document.getElementById('val-rad').textContent = state.radMm.toFixed(2) + ' mm';
-      document.getElementById('val-area').textContent = res.areaMm2.toFixed(2) + ' mm²';
+      document.getElementById('sl-rad').value = state.radMm.toFixed(3);
+      document.getElementById('val-rad').textContent = state.radMm.toFixed(3) + ' mm';
+      document.getElementById('val-area').textContent = formatAreaMm2(res.areaMm2);
       document.getElementById('sl-temp').value = String(state.tempC);
       document.getElementById('val-temp').textContent = state.tempC.toFixed(0) + ' °C';
 
@@ -963,7 +995,7 @@
       const aStr = `<span class="ltr-num font-extrabold text-emerald-300">${aRatio.toFixed(2)}×</span>`;
       const obs = document.getElementById('obs-text');
       if (state.constantVolume) {
-        obs.innerHTML = `سحب بثبوت الحجم (<span class="ltr-num">${res.volCm3.toFixed(2)} cm³</span>): الطول ${lStr} والمساحة تلقائياً ${aStr} ← المقاومة أصبحت ${rStr} من <span class="ltr-num">R₀</span>.`;
+        obs.innerHTML = `سحب بثبوت الحجم (<span class="ltr-num">${res.volMm3.toFixed(1)} mm³</span>): الطول ${lStr} والمساحة تلقائياً ${aStr} ← المقاومة أصبحت ${rStr} من <span class="ltr-num">R₀</span>.`;
       } else {
         obs.innerHTML = `${res.mat.name} عند <span class="ltr-num">${state.tempC}°C</span>: الطول ${lStr} والمساحة ${aStr} ← المقاومة أصبحت ${rStr} من <span class="ltr-num">R₀</span>.`;
       }
@@ -1087,7 +1119,7 @@
     const presets = {
       iso: DEF_CAM,
       front: [-2.2, 2.0, isPortrait ? 9.8 : 6.4],
-      top: [-0.8, isPortrait ? 15.0 : 12.2, 0.25],
+      top: [-0.4, isPortrait ? 15.2 : 12.4, 0.25],
       reset: DEF_CAM
     };
     document.querySelectorAll('.cam-btn').forEach(b => {
@@ -1136,13 +1168,13 @@
       state.switchAngle += (tgtSw - state.switchAngle) * Math.min(1, dt * 14);
       swPivot.rotation.z = state.switchAngle;
 
-      const heatFrac = Math.max(0, state.tempC / 150);
+      const heatFrac = Math.max(0, state.tempC / 500);
       const mat = currentPhys.mat;
 
       if (state.showLattice) {
-        const atomR = currentVisRad * 0.74;
-        const vibAmp = (0.004 + heatFrac * 0.028 * mat.thermalVibGain) * Math.min(1.25, currentVisRad / 0.13);
-        const freq = 0.014 + heatFrac * 0.028 * mat.thermalVibGain;
+        const atomR = currentVisRad * 0.72;
+        const vibAmp = (0.003 + heatFrac * 0.032 * mat.thermalVibGain) * Math.min(1.25, currentVisRad / 0.13);
+        const freq = 0.014 + heatFrac * 0.032 * mat.thermalVibGain;
         const tSec = now * freq;
         atoms.forEach(a => {
           a.mesh.position.y = a.oy * atomR + Math.sin(tSec + a.phase) * vibAmp;
@@ -1152,13 +1184,13 @@
 
       if (heatPartsGrp.visible) {
         heatParts.forEach(hp => {
-          hp.phase = (hp.phase + dt * (0.45 + heatFrac * 0.6)) % 1;
+          hp.phase = (hp.phase + dt * (0.45 + heatFrac * 0.75)) % 1;
           hp.mesh.position.set(
             LEFT_POST_X + 0.12 + hp.u * Math.max(0.2, currentLen3D - 0.24),
             0.35 + hp.phase * (WIRE_Y - 0.55),
             WIRE_Z + Math.sin(now * 0.008 + hp.u * 12) * 0.14
           );
-          hp.mesh.scale.setScalar((1 - hp.phase) * (0.6 + heatFrac * 0.8));
+          hp.mesh.scale.setScalar((1 - hp.phase) * (0.6 + heatFrac * 0.9));
         });
       }
 
@@ -1166,18 +1198,18 @@
       wireFlowGrp.visible = activeFlow;
       leadPulseGrp.visible = activeFlow;
       if (activeFlow) {
-        const driftRate = 0.08 + currentPhys.relCurrent * 1.15;
-        const collisionProb = (mat.scatterBase + heatFrac * 0.45 * mat.thermalVibGain) * dt * 4.5;
-        const innerR = currentVisRad * 0.76;
-        const elecScale = Math.max(0.65, Math.min(1.15, currentVisRad / 0.145));
+        const driftRate = 0.06 + currentPhys.relCurrent * 1.20;
+        const collisionProb = (mat.scatterBase + heatFrac * 0.65 * mat.thermalVibGain) * dt * 4.5;
+        const innerR = currentVisRad * 0.74;
+        const elecScale = Math.max(0.58, Math.min(1.12, currentVisRad / 0.135));
 
         electrons.forEach(e => {
           e.u -= dt * driftRate * (1.65 / Math.max(0.75, currentLen3D));
           if (e.u < 0) e.u += 1.0;
 
           if (Math.random() < collisionProb) {
-            e.jy = (Math.random() - 0.5) * 0.07;
-            e.jz = (Math.random() - 0.5) * 0.07;
+            e.jy = (Math.random() - 0.5) * 0.065;
+            e.jz = (Math.random() - 0.5) * 0.065;
             e.u = Math.min(0.99, e.u + 0.012);
             e.flashT = 0.14;
           }
@@ -1201,14 +1233,14 @@
         leadPulses.forEach(p => {
           p.phase = (p.phase + dt * driftRate * 0.28) % 1;
           let pt;
-          if (p.phase < 0.38 && blueCurve) {
-            pt = blueCurve.getPoint(1.0 - p.phase / 0.38);
-          } else if (p.phase < 0.78) {
-            pt = redCurve3.getPoint(1.0 - (p.phase - 0.38) / 0.40);
-          } else if (p.phase < 0.90) {
-            pt = redCurve2.getPoint(1.0 - (p.phase - 0.78) / 0.12);
+          if (p.phase < 0.36 && blueCurve) {
+            pt = blueCurve.getPoint(1.0 - p.phase / 0.36);
+          } else if (p.phase < 0.76) {
+            pt = redCurve3.getPoint(1.0 - (p.phase - 0.36) / 0.40);
+          } else if (p.phase < 0.89) {
+            pt = redCurve2.getPoint(1.0 - (p.phase - 0.76) / 0.13);
           } else {
-            pt = redCurve1.getPoint(1.0 - (p.phase - 0.90) / 0.10);
+            pt = redCurve1.getPoint(1.0 - (p.phase - 0.89) / 0.11);
           }
           if (pt) p.mesh.position.copy(pt);
         });
