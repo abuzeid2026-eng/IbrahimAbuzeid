@@ -47,7 +47,7 @@
 
   <!-- Bottom-Left Camera Controls & Direct Hint -->
   <div class="fixed bottom-3 left-3 z-20 flex flex-col gap-1.5 max-w-[calc(100vw-24px)]">
-    <div class="ui-float px-3 py-1 rounded-xl border text-[11px] font-bold w-fit">👆 اضغط مباشرة على المفتاح السكيني لفتح وغلق الدائرة</div>
+    <div class="ui-float px-3 py-1 rounded-xl border text-[11px] font-bold w-fit">👆 اضغط على المفتاح السكيني • واسحب منزلق الريوستات بيدك لتغيير التيار</div>
     <div class="flex flex-wrap gap-1.5">
       <button data-cam="iso" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white">منظور 3D</button>
       <button data-cam="top" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold">علوي (Top)</button>
@@ -83,7 +83,7 @@
             <span>الريوستات — شدة التيار (<span class="ltr-num">I</span>)</span>
             <span id="val-i" class="ltr-num px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-extrabold">5.0 A</span>
           </div>
-          <input id="sl-i" type="range" min="0" max="10" step="0.5" value="5" class="w-full bg-amber-500/40" />
+          <input id="sl-i" type="range" min="0" max="10" step="0.1" value="5" class="w-full bg-amber-500/40" />
         </div>
       </section>
 
@@ -190,7 +190,8 @@
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0f172a);
     const camera = new THREE.PerspectiveCamera(38, (window.innerWidth || 800) / (window.innerHeight || 600), 0.1, 120);
-    camera.position.set(6.4, 6.2, 8.6);
+    const isPortrait = (window.innerHeight || 600) > (window.innerWidth || 800);
+    camera.position.set(isPortrait ? 5.8 : 6.4, isPortrait ? 9.8 : 6.2, isPortrait ? 13.4 : 8.6);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -245,11 +246,17 @@
       mg.setLineDash([10, 10]);
       mg.beginPath(); mg.moveTo(256, 36); mg.lineTo(256, 476); mg.moveTo(36, 256); mg.lineTo(476, 256); mg.stroke();
       mg.setLineDash([]);
-      mg.font = 'bold 42px Cairo, sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
-      mg.fillStyle = '#ef4444'; mg.fillText('N (شمال)', 256, 26);
-      mg.fillStyle = '#94a3b8'; mg.fillText('S (جنوب)', 256, 486);
-      mg.fillStyle = '#38bdf8'; mg.fillText('E', 490, 256); mg.fillText('W', 22, 256);
-      const rose = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(mC), transparent: true, depthWrite: false }));
+      mg.textAlign = 'center'; mg.textBaseline = 'middle';
+      mg.font = 'bold 40px Cairo, sans-serif';
+      mg.fillStyle = '#ef4444'; mg.fillText('N', 256, 28);
+      mg.font = 'bold 26px Cairo, sans-serif'; mg.fillText('شمال', 256, 62);
+      mg.font = 'bold 36px Cairo, sans-serif';
+      mg.fillStyle = '#94a3b8'; mg.fillText('S', 256, 484);
+      mg.font = 'bold 24px Cairo, sans-serif'; mg.fillText('جنوب', 256, 452);
+      mg.font = 'bold 36px Cairo, sans-serif';
+      mg.fillStyle = '#38bdf8'; mg.fillText('E', 484, 244); mg.fillText('W', 28, 244);
+      mg.font = 'bold 24px Cairo, sans-serif'; mg.fillText('شرق', 478, 276); mg.fillText('غرب', 34, 276);
+      const rose = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(mC), transparent: true, depthWrite: false }));
       rose.rotation.x = -Math.PI / 2; rose.position.set(0, 0.008, 0); scene.add(rose);
     })();
 
@@ -286,7 +293,7 @@
     }
     drawBatteryFace();
 
-    // 3. Interactive Knife Switch (Tap/Click directly to open/close!)
+    // 3. Interactive Knife Switch (Tap/Click directly to toggle!)
     const swGrp = new THREE.Group(); swGrp.position.set(3.4, 0, 3.0); scene.add(swGrp);
     const swBase = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.18, 0.9), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 }));
     swBase.position.y = 0.09; swBase.castShadow = true; swGrp.add(swBase);
@@ -302,17 +309,83 @@
     swHitbox.position.set(0, 0.55, 0); swHitbox.userData.isSwitch = true; swGrp.add(swHitbox);
     [swBase, swBlade, swHandle].forEach(m => { m.userData.isSwitch = true; });
 
-    // 4. Sliding Rheostat
-    const rheoGrp = new THREE.Group(); rheoGrp.position.set(-4.3, 0, 2.2); scene.add(rheoGrp);
-    const rheoCoil = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 2.3, 24), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.4, metalness: 0.7 }));
-    rheoCoil.rotation.z = Math.PI / 2; rheoCoil.position.y = 0.55; rheoGrp.add(rheoCoil);
-    [-1.18, 1.18].forEach(x => {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.95, 0.7), matDarkMetal); leg.position.set(x, 0.475, 0); rheoGrp.add(leg);
+    // 4. Interactive Draggable Sliding Rheostat (on Left Front -X)
+    const RHEO_POS = new THREE.Vector3(-4.3, 0, 2.2);
+    const RHEO_MIN_X = -0.95, RHEO_MAX_X = 0.95;
+    const rheoGrp = new THREE.Group(); rheoGrp.position.copy(RHEO_POS); scene.add(rheoGrp);
+
+    const coilTex = (function makeCoilTex(baseCol, stripeCol) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+      const g = c.getContext('2d'); g.fillStyle = baseCol; g.fillRect(0, 0, 256, 64);
+      g.fillStyle = stripeCol;
+      for (let y = 0; y < 64; y += 4) g.fillRect(0, y, 256, 2);
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 5);
+      return t;
+    })('#475569', '#94a3b8');
+
+    const activeCoilTex = (function makeActiveTex() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+      const g = c.getContext('2d'); g.fillStyle = '#b45309'; g.fillRect(0, 0, 256, 64);
+      g.fillStyle = '#fbbf24';
+      for (let y = 0; y < 64; y += 4) g.fillRect(0, y, 256, 2);
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 5);
+      return t;
+    })();
+
+    const rheoBase = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.14, 0.95), matDarkMetal);
+    rheoBase.position.y = 0.07; rheoBase.receiveShadow = true; rheoBase.castShadow = true; rheoGrp.add(rheoBase);
+
+    (function addRheoLabel() {
+      const c = document.createElement('canvas'); c.width = 420; c.height = 72;
+      const g = c.getContext('2d'); g.fillStyle = '#0f172a'; g.fillRect(0, 0, 420, 72);
+      g.strokeStyle = '#f59e0b'; g.lineWidth = 3; g.strokeRect(3, 3, 414, 66);
+      g.font = 'bold 24px Cairo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = '#fbbf24'; g.fillText('الريوستات (اسحب المنزلق)', 210, 36);
+      g.font = 'bold 20px Cairo, sans-serif';
+      g.fillStyle = '#f87171'; g.fillText('I↓', 32, 36);
+      g.fillStyle = '#34d399'; g.fillText('I↑', 388, 36);
+      const lbl = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 0.28), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+      lbl.position.set(0, 0.15, 0.485); lbl.rotation.x = -0.35; rheoGrp.add(lbl);
+    })();
+
+    const rheoCoil = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 2.3, 28), new THREE.MeshStandardMaterial({ map: coilTex, roughness: 0.45, metalness: 0.65 }));
+    rheoCoil.rotation.z = Math.PI / 2; rheoCoil.position.y = 0.56; rheoCoil.castShadow = true; rheoGrp.add(rheoCoil);
+
+    const rheoActiveCoil = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.332, 0.332, 1.0, 28),
+      new THREE.MeshStandardMaterial({ map: activeCoilTex, roughness: 0.35, metalness: 0.55, emissive: 0x92400e, emissiveIntensity: 0.35 })
+    );
+    rheoActiveCoil.rotation.z = Math.PI / 2; rheoActiveCoil.position.y = 0.56; rheoGrp.add(rheoActiveCoil);
+
+    [-1.22, 1.22].forEach(x => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.06, 0.72), matDarkMetal); leg.position.set(x, 0.56, 0); leg.castShadow = true; rheoGrp.add(leg);
     });
-    const rheoBar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.45, 12), matBrass);
-    rheoBar.rotation.z = Math.PI / 2; rheoBar.position.y = 1.05; rheoGrp.add(rheoBar);
-    const rheoWiper = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 0.44), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35 }));
-    rheoWiper.position.set(0, 1.02, 0); rheoGrp.add(rheoWiper);
+    const postLeftTop = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.18, 14), matBrass);
+    postLeftTop.rotation.z = Math.PI / 2; postLeftTop.position.set(-1.35, 1.08, 0); rheoGrp.add(postLeftTop);
+    const postRightBot = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.18, 14), matBrass);
+    postRightBot.rotation.z = Math.PI / 2; postRightBot.position.set(1.35, 0.46, 0); rheoGrp.add(postRightBot);
+
+    const rheoBar = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 2.52, 14), matBrass);
+    rheoBar.rotation.z = Math.PI / 2; rheoBar.position.y = 1.08; rheoGrp.add(rheoBar);
+
+    const rheoWiper = new THREE.Group(); rheoWiper.position.set(0, 1.08, 0); rheoGrp.add(rheoWiper);
+    const wiperCarriage = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.24, 0.46), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.75 }));
+    const wiperBrush = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 0.22), matCopper);
+    wiperBrush.position.y = -0.18;
+    const matKnob = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.28, metalness: 0.2, emissive: 0xd97706, emissiveIntensity: 0.18 });
+    const wiperKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.26, 20), matKnob);
+    wiperKnob.position.y = 0.24; wiperKnob.castShadow = true;
+    const wiperCap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 20), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 }));
+    wiperCap.position.y = 0.38;
+    const wiperHitbox = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 1.15), new THREE.MeshBasicMaterial({ visible: false }));
+    wiperHitbox.position.y = 0.15;
+    rheoWiper.add(wiperCarriage, wiperBrush, wiperKnob, wiperCap, wiperHitbox);
+
+    const rheoRailHitbox = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.1, 1.1), new THREE.MeshBasicMaterial({ visible: false }));
+    rheoRailHitbox.position.set(0, 0.85, 0); rheoGrp.add(rheoRailHitbox);
+    const rheoPickTargets = [wiperHitbox, wiperKnob, wiperCarriage, wiperCap, rheoRailHitbox, rheoBar, rheoCoil];
 
     // 5. Branded 3D Digital Ammeter
     const amC = document.createElement('canvas'); amC.width = 360; amC.height = 200;
@@ -341,11 +414,12 @@
       const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])));
       scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.045, 8, false), new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 })));
     }
-    addLead([[4.05, 1.48, 1.4], [3.6, 0.25, 2.1], [2.85, 0.25, 3.0]], 0xdc2626);
-    addLead([[3.95, 0.25, 3.0], [2.2, 0.12, 3.3], [0, 0.12, 2.7]], 0xdc2626);
-    addLead([[4.95, 1.48, 1.4], [5.1, 0.15, -2.5], [-3.2, 0.15, -2.2]], 0x2563eb);
-    addLead([[-4.3, 0.25, -1.2], [-4.3, 0.25, 1.2], [-5.4, 0.5, 2.2]], 0x2563eb);
-    addLead([[-3.1, 0.5, 2.2], [-2.0, 0.12, 0.0], [0, 0.12, -2.7]], 0x2563eb);
+    // Clean perimeter wiring (completely clear of the central compass rose)
+    addLead([[4.05, 1.48, 1.4], [3.7, 0.25, 2.2], [2.85, 0.25, 3.0]], 0xdc2626);
+    addLead([[3.95, 0.25, 3.0], [3.0, 0.1, 3.65], [0.9, 0.1, 3.65], [0, 0.1, 2.75]], 0xdc2626);
+    addLead([[4.95, 1.48, 1.4], [5.4, 0.12, 0.0], [5.4, 0.12, -3.55], [-4.3, 0.12, -3.55], [-4.3, 0.25, -2.4]], 0x2563eb);
+    addLead([[-4.3, 0.25, -1.2], [-5.65, 0.2, 0.4], [-5.65, 1.08, 2.2]], 0x2563eb);
+    addLead([[-2.95, 0.46, 2.2], [-3.15, 0.1, 0.0], [-3.15, 0.1, -3.2], [-1.4, 0.1, -3.45], [0, 0.1, -2.75]], 0x2563eb);
 
     // 6. Central Oersted Rotating Wire Bridge + Circular Base Track
     const trackRing = new THREE.Mesh(new THREE.RingGeometry(2.62, 2.78, 48), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.4, metalness: 0.7, side: THREE.DoubleSide }));
@@ -392,7 +466,7 @@
       });
     }
 
-    // 7. Large Interactive 3D Compass on Adjustable Pedestal
+    // 7. Large Interactive 3D Compass (Exact CircleGeometry Dial)
     const compStandGrp = new THREE.Group(); scene.add(compStandGrp);
     const compPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.34, 1.0, 20), matDarkMetal);
     compStandGrp.add(compPedestal);
@@ -406,14 +480,20 @@
       dg.strokeStyle = a % 90 === 0 ? '#0f172a' : '#94a3b8'; dg.lineWidth = a % 90 === 0 ? 3 : 1.5;
       dg.beginPath(); dg.moveTo(128 + Math.cos(r) * 96, 128 + Math.sin(r) * 96); dg.lineTo(128 + Math.cos(r) * 112, 128 + Math.sin(r) * 112); dg.stroke();
     }
-    dg.font = 'bold 30px Cairo, sans-serif'; dg.textAlign = 'center';
-    dg.fillStyle = '#dc2626'; dg.fillText('N', 128, 48);
-    dg.fillStyle = '#334155'; dg.fillText('S', 128, 224); dg.fillText('E', 218, 138); dg.fillText('W', 38, 138);
-    dg.fillStyle = 'rgba(2,132,199,0.45)'; dg.font = 'bold 22px Cairo, sans-serif'; dg.fillText('PF', 128, 180);
+    dg.textAlign = 'center'; dg.textBaseline = 'middle';
+    dg.font = 'bold 34px Cairo, sans-serif';
+    dg.fillStyle = '#dc2626'; dg.fillText('N', 128, 44);
+    dg.font = 'bold 28px Cairo, sans-serif';
+    dg.fillStyle = '#334155'; dg.fillText('S', 128, 212); dg.fillText('E', 212, 128); dg.fillText('W', 44, 128);
+    dg.fillStyle = 'rgba(2,132,199,0.42)'; dg.font = 'bold 20px Cairo, sans-serif'; dg.fillText('PF', 128, 174);
 
     const compassGrp = new THREE.Group(); compStandGrp.add(compassGrp);
     const cRim = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.0, 0.24, 36), matBrass); cRim.castShadow = true; compassGrp.add(cRim);
-    const cFace = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 0.25, 36), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(compDialC), roughness: 0.6 }));
+    const cBaseDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 0.245, 36), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 }));
+    compassGrp.add(cBaseDisc);
+    const cFace = new THREE.Mesh(new THREE.CircleGeometry(0.86, 48), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(compDialC), roughness: 0.6 }));
+    cFace.rotation.x = -Math.PI / 2;
+    cFace.position.y = 0.126;
     compassGrp.add(cFace);
 
     const needlePivot = new THREE.Group(); needlePivot.position.y = 0.17; compassGrp.add(needlePivot);
@@ -468,7 +548,15 @@
       compassGrp.position.y = compY;
       compPedestal.scale.y = Math.max(0.1, compY - 0.12);
       compPedestal.position.y = (compY - 0.12) / 2;
-      rheoWiper.position.x = -0.95 + (state.current / 10.0) * 1.9;
+
+      const wx = RHEO_MIN_X + (state.current / 10.0) * (RHEO_MAX_X - RHEO_MIN_X);
+      rheoWiper.position.x = wx;
+      const activeLen = Math.max(0.05, 1.12 - wx);
+      rheoActiveCoil.scale.y = activeLen;
+      rheoActiveCoil.position.x = wx + activeLen / 2;
+      rheoActiveCoil.visible = state.closed && state.current > 0.05;
+      document.getElementById('sl-i').value = state.current.toFixed(1);
+      document.getElementById('val-i').textContent = state.current.toFixed(1) + ' A';
 
       if (state.barrier === 'none') {
         barrierMesh.visible = false;
@@ -535,26 +623,94 @@
       }
     }
 
-    // Direct 3D Click/Tap on Knife Switch
+    // Direct 3D Interaction: Tap Knife Switch + Drag 3D Rheostat Wiper from any camera angle!
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+    const RHEO_RAIL_ORIGIN = new THREE.Vector3(RHEO_POS.x, 1.08, RHEO_POS.z);
+    const RHEO_AXIS = new THREE.Vector3(1, 0, 0);
+    const tmpW0 = new THREE.Vector3();
     let downPt = { x: 0, y: 0 };
-    renderer.domElement.addEventListener('pointerdown', e => { downPt = { x: e.clientX, y: e.clientY }; });
-    renderer.domElement.addEventListener('pointerup', e => {
-      if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 8) return;
+    let draggingRheo = false;
+
+    function setNDCFromEvent(e) {
       const r = renderer.domElement.getBoundingClientRect();
       ndc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
       ndc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    }
+
+    function projectPointerToRheoLocalX(e) {
+      setNDCFromEvent(e);
+      ray.setFromCamera(ndc, camera);
+      const O = ray.ray.origin;
+      const V = ray.ray.direction;
+      tmpW0.subVectors(RHEO_RAIL_ORIGIN, O);
+      const b = RHEO_AXIS.dot(V);
+      const denom = 1.0 - b * b;
+      if (denom < 1e-4) return null;
+      const d = RHEO_AXIS.dot(tmpW0);
+      const ev = V.dot(tmpW0);
+      const s = (b * ev - d) / denom;
+      return Math.max(RHEO_MIN_X, Math.min(RHEO_MAX_X, s));
+    }
+
+    function applyRheoFromLocalX(localX) {
+      const norm = (localX - RHEO_MIN_X) / (RHEO_MAX_X - RHEO_MIN_X);
+      const newI = Math.round(norm * 100) / 10;
+      if (Math.abs(newI - state.current) >= 0.05) {
+        state.current = newI;
+        updateSceneLayout();
+      }
+    }
+
+    renderer.domElement.addEventListener('pointerdown', e => {
+      downPt = { x: e.clientX, y: e.clientY };
+      setNDCFromEvent(e);
+      ray.setFromCamera(ndc, camera);
+      const rheoHits = ray.intersectObjects(rheoPickTargets, false);
+      if (rheoHits.length) {
+        draggingRheo = true;
+        if (controls) controls.enabled = false;
+        matKnob.emissiveIntensity = 0.75;
+        renderer.domElement.style.cursor = 'grabbing';
+        const lx = projectPointerToRheoLocalX(e);
+        if (lx !== null) applyRheoFromLocalX(lx);
+      }
+    });
+
+    renderer.domElement.addEventListener('pointermove', e => {
+      if (draggingRheo) {
+        const lx = projectPointerToRheoLocalX(e);
+        if (lx !== null) applyRheoFromLocalX(lx);
+        return;
+      }
+      setNDCFromEvent(e);
+      ray.setFromCamera(ndc, camera);
+      const overInteractive = ray.intersectObjects([...rheoPickTargets, swHitbox], false).length > 0;
+      renderer.domElement.style.cursor = overInteractive ? 'grab' : 'default';
+    });
+
+    function stopRheoDrag() {
+      if (!draggingRheo) return;
+      draggingRheo = false;
+      if (controls) controls.enabled = true;
+      matKnob.emissiveIntensity = 0.18;
+      renderer.domElement.style.cursor = 'default';
+    }
+
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (draggingRheo) { stopRheoDrag(); return; }
+      if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 8) return;
+      setNDCFromEvent(e);
       ray.setFromCamera(ndc, camera);
       const hits = ray.intersectObjects([swHitbox, swBase, swBlade, swHandle], false);
       if (hits.length) { state.closed = !state.closed; updateSceneLayout(); }
     });
+    renderer.domElement.addEventListener('pointercancel', stopRheoDrag);
 
     // UI Listeners
     document.getElementById('btn-switch').addEventListener('click', () => { state.closed = !state.closed; updateSceneLayout(); });
     document.getElementById('btn-polarity').addEventListener('click', () => { state.polarity *= -1; updateSceneLayout(); });
     document.getElementById('sl-i').addEventListener('input', e => {
       state.current = parseFloat(e.target.value);
-      document.getElementById('val-i').textContent = state.current.toFixed(1) + ' A';
       updateSceneLayout();
     });
     document.getElementById('sl-d').addEventListener('input', e => {
@@ -595,7 +751,7 @@
     document.getElementById('chk-curr').addEventListener('change', e => { state.showCurr = e.target.checked; });
 
     let camAnim = null;
-    const presets = { iso: [6.4, 6.2, 8.6], top: [0.01, 11.5, 0.05], side: [9.5, 2.2, 0.5], reset: [6.4, 6.2, 8.6] };
+    const presets = { iso: isPortrait ? [5.8, 9.8, 13.4] : [6.4, 6.2, 8.6], top: [0.01, isPortrait ? 14.5 : 11.5, 0.05], side: [isPortrait ? 12.5 : 9.5, 2.4, 0.5], reset: isPortrait ? [5.8, 9.8, 13.4] : [6.4, 6.2, 8.6] };
     document.querySelectorAll('.cam-btn').forEach(b => {
       b.addEventListener('click', () => {
         const v = presets[b.dataset.cam]; if (!v) return;
