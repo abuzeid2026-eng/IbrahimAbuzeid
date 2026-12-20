@@ -1,4 +1,4 @@
-const CACHE_NAME = 'physics-fuel-offline-v1';
+const CACHE_NAME = 'physics-fuel-offline-v2';
 
 const CORE_FILES = [
   './',
@@ -29,18 +29,24 @@ const CDN_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
+
     await Promise.allSettled(
       CORE_FILES.map(async (url) => {
-        const res = await fetch(url, { cache: 'reload' });
-        if (res.ok) await cache.put(url, res);
+        try {
+          const res = await fetch(new Request(url, { cache: 'reload' }));
+          if (res && res.ok) await cache.put(url, res);
+        } catch (_) {}
       })
     );
+
     await Promise.allSettled(
       CDN_ASSETS.map(async (url) => {
-        const res = await fetch(new Request(url, { mode: 'no-cors' }));
-        if (res && (res.ok || res.type === 'opaque')) {
-          await cache.put(url, res);
-        }
+        try {
+          const res = await fetch(new Request(url, { mode: 'no-cors' }));
+          if (res && (res.ok || res.type === 'opaque')) {
+            await cache.put(url, res);
+          }
+        } catch (_) {}
       })
     );
   })());
@@ -48,32 +54,36 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(
+      keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+    );
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(
-    fetch(event.request)
-      .then((res) => {
-        if (res && (res.ok || res.type === 'opaque')) {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        }
-        return res;
-      })
-      .catch(() =>
-        caches.match(event.request, { ignoreSearch: true }).then((cached) => {
-          if (cached) return cached;
-          if (event.request.mode === 'navigate') {
-            return caches.match('./index.html');
-          }
-        })
-      )
-  );
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    try {
+      const fresh = await fetch(req);
+      if (fresh && (fresh.ok || fresh.type === 'opaque')) {
+        cache.put(req, fresh.clone()).catch(() => {});
+      }
+      return fresh;
+    } catch (_) {
+      const cached =
+        (await cache.match(req)) ||
+        (await cache.match(req, { ignoreSearch: true }));
+      if (cached) return cached;
+      if (req.mode === 'navigate') {
+        return (await cache.match('./index.html')) || (await cache.match('./'));
+      }
+      return Response.error();
+    }
+  })());
 });
