@@ -342,9 +342,12 @@
     const polesFlatGroup = new THREE.Group();
     const coreGroup = new THREE.Group();
     const springsGroup = new THREE.Group();
+    const plainLeadsGroup = new THREE.Group();
+    const terminalPostsGroup = new THREE.Group();
     const scaleGroup = new THREE.Group();
     const circuitGroup = new THREE.Group();
-    staticGroup.add(polesConcaveGroup, polesFlatGroup, coreGroup, springsGroup, scaleGroup, circuitGroup);
+    staticGroup.add(polesConcaveGroup, polesFlatGroup, coreGroup, springsGroup, plainLeadsGroup, terminalPostsGroup, scaleGroup, circuitGroup);
+    plainLeadsGroup.visible = false;
     polesFlatGroup.visible = false;
 
     // =========================================================================
@@ -551,14 +554,33 @@
     }
     const upPostX = SPRING_R_OUT * Math.cos(-Math.PI / 4), upPostZ = SPRING_R_OUT * Math.sin(-Math.PI / 4);
     const loPostX = SPRING_R_OUT * Math.cos(-3 * Math.PI / 4), loPostZ = SPRING_R_OUT * Math.sin(-3 * Math.PI / 4);
-    springsGroup.add(createTerminalPost(upPostX, Y_UPPER_SPRING, upPostZ, 0xef4444));
-    springsGroup.add(createTerminalPost(loPostX, Y_LOWER_SPRING, loPostZ, 0x2563eb));
+    terminalPostsGroup.add(createTerminalPost(upPostX, Y_UPPER_SPRING, upPostZ, 0xef4444));
+    terminalPostsGroup.add(createTerminalPost(loPostX, Y_LOWER_SPRING, loPostZ, 0x2563eb));
+
+    // Plain flexible conducting leads (used when hairsprings are removed so circuit stays closed without restoring torque)
+    const matPlainLead = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.75 });
+    function buildPlainLeadCurve(yPos, postX, postZ, phiRad) {
+      const pStart = new THREE.Vector3(postX, yPos, postZ);
+      const midAngle = Math.atan2(postZ, postX) - phiRad * 0.35;
+      const pMid = new THREE.Vector3(0.36 * Math.cos(midAngle), yPos - 0.06, 0.36 * Math.sin(midAngle));
+      const pEnd = new THREE.Vector3(0.06 * Math.cos(-phiRad), yPos, 0.06 * Math.sin(-phiRad));
+      return new THREE.CatmullRomCurve3([pStart, pMid, pEnd]);
+    }
+    let upperPlainLead = new THREE.Mesh(new THREE.TubeGeometry(buildPlainLeadCurve(Y_UPPER_SPRING, upPostX, upPostZ, 0), 24, 0.016, 6, false), matPlainLead);
+    let lowerPlainLead = new THREE.Mesh(new THREE.TubeGeometry(buildPlainLeadCurve(Y_LOWER_SPRING, loPostX, loPostZ, 0), 24, 0.016, 6, false), matPlainLead);
+    plainLeadsGroup.add(upperPlainLead, lowerPlainLead);
 
     function updateHairsprings(phiRad) {
       upperSpringMesh.geometry.dispose();
       upperSpringMesh.geometry = new THREE.TubeGeometry(buildSpiralCurve(Y_UPPER_SPRING, 1, phiRad), 96, 0.02, 6, false);
       lowerSpringMesh.geometry.dispose();
       lowerSpringMesh.geometry = new THREE.TubeGeometry(buildSpiralCurve(Y_LOWER_SPRING, -1, phiRad), 96, 0.02, 6, false);
+    }
+    function updatePlainLeads(phiRad) {
+      upperPlainLead.geometry.dispose();
+      upperPlainLead.geometry = new THREE.TubeGeometry(buildPlainLeadCurve(Y_UPPER_SPRING, upPostX, upPostZ, phiRad), 24, 0.016, 6, false);
+      lowerPlainLead.geometry.dispose();
+      lowerPlainLead.geometry = new THREE.TubeGeometry(buildPlainLeadCurve(Y_LOWER_SPRING, loPostX, loPostZ, phiRad), 24, 0.016, 6, false);
     }
 
     // =========================================================================
@@ -637,21 +659,25 @@
     battMinus.position.set(4.8, -2.22, 1.3);
     circuitGroup.add(battPlus, battMinus);
 
+    // Red wire: routes ABOVE the S pole (y > 2.05) then OUTSIDE to the right (x > 4.2) down to battery (+)
     const redWire = new THREE.CatmullRomCurve3([
       new THREE.Vector3(upPostX, Y_UPPER_SPRING, upPostZ),
-      new THREE.Vector3(1.8, 1.9, -0.5),
-      new THREE.Vector3(4.2, -0.3, 0.8),
+      new THREE.Vector3(2.1, 2.15, -0.25),
+      new THREE.Vector3(4.25, 2.05, 0.35),
+      new THREE.Vector3(4.35, 0.1, 1.05),
       new THREE.Vector3(4.2, -2.18, 1.3)
     ]);
-    circuitGroup.add(new THREE.Mesh(new THREE.TubeGeometry(redWire, 36, 0.032, 8, false), new THREE.MeshBasicMaterial({ color: 0xef4444 })));
+    circuitGroup.add(new THREE.Mesh(new THREE.TubeGeometry(redWire, 48, 0.032, 8, false), new THREE.MeshBasicMaterial({ color: 0xef4444 })));
 
+    // Blue wire: routes BELOW the poles (y < -2.1) and IN FRONT (z > 2.3) around to battery (-)
     const blueWire = new THREE.CatmullRomCurve3([
       new THREE.Vector3(loPostX, Y_LOWER_SPRING, loPostZ),
-      new THREE.Vector3(-1.4, -2.55, 1.4),
-      new THREE.Vector3(1.8, -2.85, 2.2),
+      new THREE.Vector3(-0.55, -2.32, 1.25),
+      new THREE.Vector3(1.2, -2.52, 2.38),
+      new THREE.Vector3(3.85, -2.52, 2.28),
       new THREE.Vector3(4.8, -2.18, 1.3)
     ]);
-    circuitGroup.add(new THREE.Mesh(new THREE.TubeGeometry(blueWire, 36, 0.032, 8, false), new THREE.MeshBasicMaterial({ color: 0x3b82f6 })));
+    circuitGroup.add(new THREE.Mesh(new THREE.TubeGeometry(blueWire, 48, 0.032, 8, false), new THREE.MeshBasicMaterial({ color: 0x3b82f6 })));
 
     // =========================================================================
     // 10. MAGNETIC FIELD LINES (RADIAL vs PARALLEL FLAT)
@@ -798,6 +824,8 @@
       coreGroup.visible = state.parts.core;
       coilGroup.visible = state.parts.coil;
       springsGroup.visible = state.parts.springs;
+      plainLeadsGroup.visible = !state.parts.springs && state.parts.coil && state.parts.circuit;
+      terminalPostsGroup.visible = state.parts.springs || state.parts.circuit;
       scaleGroup.visible = state.parts.scale;
       pointerGroup.visible = state.parts.scale;
       circuitGroup.visible = state.parts.circuit;
@@ -830,7 +858,7 @@
       }
 
       const warnings = [];
-      if (!state.parts.springs) warnings.push('تمت إزالة الزنبركين: لا يوجد عزم ليّ مُرجِع، لذا سينحرف الملف لأقصى مدى ولن يعود للصفر عند فتح المفتاح!');
+      if (!state.parts.springs) warnings.push('تم استبدال الزنبركين بأسلاك توصيل عادية مرنة (بدون عزم ليّ): الدائرة مغلقة والتيار يمر، لذا ينحرف المؤشر لنهاية التدريج ولا يعود للصفر!');
       if (!state.parts.core) warnings.push('بدون قلب الحديد المطاوع: تضعف كثافة الفيض المغناطيسي وتقل حساسية الجلفانومتر للنصف تقريباً.');
       if (Math.abs(state.current) > 30 && state.switchClosed && state.parts.circuit) warnings.push('⚠️ تحذير تيار مرتفع (> 30 μA): الملف والزنبركان معرضان للتلف الحراري والميكانيكي!');
       if (warnings.length) {
@@ -1004,6 +1032,7 @@
 
       coilGroup.rotation.y = -state.phi;
       if (state.parts.springs) updateHairsprings(state.phi);
+      else if (plainLeadsGroup.visible) updatePlainLeads(state.phi);
 
       const iNorm = effectiveI / 30;
       const hasCurr = Math.abs(effectiveI) > 0.1;
