@@ -148,8 +148,8 @@
     <button data-cam="reset" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md transition">↺ إعادة ضبط</button>
   </div>
 
-  <!-- Floating Status Banner -->
-  <div id="status-banner" class="fixed top-16 left-1/2 -translate-x-1/2 z-20 hidden px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold shadow-xl backdrop-blur-md bg-amber-500/95 text-slate-950 border border-amber-300">
+  <!-- Floating Status Banner (Positioned cleanly above bottom camera bar, never overlapping top toolbar) -->
+  <div id="status-banner" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-20 hidden max-w-[90vw] text-center px-3.5 py-1.5 rounded-xl text-xs font-extrabold shadow-xl backdrop-blur-md bg-amber-500/95 text-slate-950 border border-amber-300">
     القوة المغناطيسية = صفر
   </div>
 
@@ -541,22 +541,94 @@
     const crowdLblLow = createTextSprite('تخلخل فيض (B ضعيف)', 'rgba(16,185,129,0.88)', '#fff', 30, 380, 90);
     m1CrowdingGroup.add(crowdRing, crowdLblHigh, crowdLblLow);
 
-    // 3D Lab Knife Switch & Battery on bench
+    // Interactive 3D Switch Hitboxes Registry (for direct tap/click in 3D)
+    const interactiveSwitches = [];
+    const matHitbox = new THREE.MeshBasicMaterial({ visible: false });
+
+    function createKnifeSwitch3D(x, y, z, labelText, switchId, initiallyClosed = false) {
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.22, 0.65), matWood);
+      g.add(base);
+
+      // Two brass contact terminals
+      const tL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.22, 14), matBrass);
+      tL.position.set(-0.46, 0.16, 0);
+      const tR = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.22, 14), matBrass);
+      tR.position.set(0.46, 0.16, 0);
+      g.add(tL, tR);
+
+      // Status LED indicator
+      const ledMat = new THREE.MeshBasicMaterial({ color: initiallyClosed ? 0x10b981 : 0xf59e0b });
+      const led = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), ledMat);
+      led.position.set(0, 0.16, 0.24);
+      g.add(led);
+
+      // Animated Knife Blade Pivot
+      const pivot = new THREE.Group();
+      pivot.position.set(-0.46, 0.22, 0);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.07, 0.14), matBrass);
+      blade.position.set(0.49, 0, 0);
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.3, 14), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 }));
+      handle.rotation.z = Math.PI / 2;
+      handle.position.set(1.04, 0.06, 0);
+      pivot.add(blade, handle);
+      pivot.rotation.z = initiallyClosed ? 0.0 : 0.72;
+      g.add(pivot);
+
+      // Crisp floating tap label
+      const lbl = createTextSprite(labelText, 'rgba(15,23,42,0.9)', '#fde047', 34, 340, 86);
+      lbl.position.set(0, 0.95, 0);
+      g.add(lbl);
+
+      // Generous invisible hitbox for effortless mobile finger tapping
+      const hitbox = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.5, 1.5), matHitbox);
+      hitbox.position.set(0, 0.45, 0);
+      hitbox.userData.switchId = switchId;
+      g.add(hitbox);
+      interactiveSwitches.push(hitbox);
+
+      return { group: g, pivot, ledMat };
+    }
+
+    // 3D Lab Knife Switch & Battery on bench (Mode 1)
     const m1BenchGroup = new THREE.Group();
     mode1Group.add(m1BenchGroup);
-    const batt1 = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.7, 0.7), matWood);
-    batt1.position.set(2.4, -2.6, 2.8);
-    const swBase = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.18, 0.55), matWood);
-    swBase.position.set(-1.6, -2.85, 2.8);
-    const swBladePivot = new THREE.Group();
-    swBladePivot.position.set(-2.05, -2.72, 2.8);
-    const swBlade = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.06, 0.12), matBrass);
-    swBlade.position.set(0.45, 0, 0);
-    const swHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.25, 12), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
-    swHandle.rotation.z = Math.PI / 2; swHandle.position.set(0.95, 0.06, 0);
-    swBladePivot.add(swBlade, swHandle);
-    swBladePivot.rotation.z = 0.65; // Open initially
-    m1BenchGroup.add(batt1, swBase, swBladePivot);
+    const batt1 = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.72, 0.72), matWood);
+    batt1.position.set(2.3, -2.6, 2.8);
+    const batt1Lbl = createTextSprite('بطارية DC', 'rgba(30,41,59,0.9)', '#93c5fd', 34, 240, 80);
+    batt1Lbl.position.set(2.3, -1.9, 2.8);
+    m1BenchGroup.add(batt1, batt1Lbl);
+
+    const m1Switch3D = createKnifeSwitch3D(-1.5, -2.85, 2.8, 'مفتاح K (اضغط)', 'm1', false);
+    const swBladePivot = m1Switch3D.pivot;
+    m1BenchGroup.add(m1Switch3D.group);
+
+    // Connecting wires on bench for Mode 1 (Battery <-> Switch <-> Front Post)
+    const m1LeadMatRed = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+    const m1LeadMatBlue = new THREE.MeshBasicMaterial({ color: 0x3b82f6 });
+    const w1a = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(1.7, -2.55, 2.8),
+      new THREE.Vector3(0.4, -2.8, 2.95),
+      new THREE.Vector3(-1.04, -2.68, 2.8)
+    ]);
+    const w1b = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.96, -2.68, 2.8),
+      new THREE.Vector3(-1.4, -2.8, 2.45),
+      new THREE.Vector3(0, -2.75, 2.3)
+    ]);
+    const w1c = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(2.9, -2.55, 2.8),
+      new THREE.Vector3(3.4, -2.85, 0.5),
+      new THREE.Vector3(2.2, -2.85, -2.3),
+      new THREE.Vector3(0, -2.75, -2.3)
+    ]);
+    m1BenchGroup.add(
+      new THREE.Mesh(new THREE.TubeGeometry(w1a, 24, 0.035, 8, false), m1LeadMatRed),
+      new THREE.Mesh(new THREE.TubeGeometry(w1b, 24, 0.035, 8, false), m1LeadMatRed),
+      new THREE.Mesh(new THREE.TubeGeometry(w1c, 32, 0.035, 8, false), m1LeadMatBlue)
+    );
 
     // =========================================================================
     // 3. MODE 2 SCENE: TWO PARALLEL WIRES (LIVE BOWING + K1/K2 + NEUTRAL POINT)
@@ -626,6 +698,11 @@
     nLbl.position.set(0, 0.65, 0);
     neutralMarker.add(nSphere, nLbl);
     mode2Group.add(neutralMarker);
+
+    // 3D Interactive Knife Switches K1 & K2 on bench (Mode 2)
+    const m2Switch1 = createKnifeSwitch3D(-1.9, -2.85, 2.1, 'مفتاح K₁ (اضغط)', 'm2k1', true);
+    const m2Switch2 = createKnifeSwitch3D(1.9, -2.85, 2.1, 'مفتاح K₂ (اضغط)', 'm2k2', true);
+    mode2Group.add(m2Switch1.group, m2Switch2.group);
 
     // =========================================================================
     // 4. STATE & PHYSICS CALCULATIONS
@@ -801,7 +878,7 @@
     // Mode 1 listeners
     const btnSw = document.getElementById('m1-btn-switch');
     const swBadge = document.getElementById('m1-switch-badge');
-    btnSw.addEventListener('click', () => {
+    function toggleM1Switch() {
       state.m1Switch = !state.m1Switch;
       btnSw.textContent = state.m1Switch ? '🔌 اضغط لفتح المفتاح (قطع التيار)' : '⚡ اضغط لغلق المفتاح السكيني (مرّر التيار)';
       btnSw.className = state.m1Switch
@@ -809,8 +886,10 @@
         : 'w-full py-2.5 rounded-xl text-xs font-extrabold bg-emerald-600 text-white hover:bg-emerald-500 transition shadow-md';
       swBadge.textContent = state.m1Switch ? 'مغلق' : 'مفتوح';
       swBadge.className = state.m1Switch ? 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white' : 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-600 text-white';
+      m1Switch3D.ledMat.color.setHex(state.m1Switch ? 0x10b981 : 0xf59e0b);
       updateMode1UI();
-    });
+    }
+    btnSw.addEventListener('click', toggleM1Switch);
 
     document.querySelectorAll('.m1-pred-btn').forEach(b => {
       b.addEventListener('click', () => {
@@ -840,17 +919,68 @@
 
     // Mode 2 listeners
     const btnK1 = document.getElementById('m2-btn-k1'), btnK2 = document.getElementById('m2-btn-k2');
-    btnK1.addEventListener('click', () => {
+    function toggleM2K1() {
       state.m2K1 = !state.m2K1;
       btnK1.textContent = state.m2K1 ? '⚡ K₁: مغلق' : '🔌 K₁: مفتوح';
       btnK1.className = state.m2K1 ? 'py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white transition shadow' : 'py-2 rounded-xl text-xs font-extrabold bg-amber-600 text-white transition shadow';
+      m2Switch1.ledMat.color.setHex(state.m2K1 ? 0x10b981 : 0xf59e0b);
       updateMode2UI();
-    });
-    btnK2.addEventListener('click', () => {
+    }
+    function toggleM2K2() {
       state.m2K2 = !state.m2K2;
       btnK2.textContent = state.m2K2 ? '⚡ K₂: مغلق' : '🔌 K₂: مفتوح';
       btnK2.className = state.m2K2 ? 'py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white transition shadow' : 'py-2 rounded-xl text-xs font-extrabold bg-amber-600 text-white transition shadow';
+      m2Switch2.ledMat.color.setHex(state.m2K2 ? 0x10b981 : 0xf59e0b);
       updateMode2UI();
+    }
+    btnK1.addEventListener('click', toggleM2K1);
+    btnK2.addEventListener('click', toggleM2K2);
+
+    // Direct 3D Touch / Click Raycaster for Switches (works even when panel is hidden!)
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    let downX = 0, downY = 0;
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      downX = e.clientX;
+      downY = e.clientY;
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      // Ignore camera orbit drags; only trigger on clean tap/click (< 10px movement)
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+
+      const visibleHitboxes = interactiveSwitches.filter(h => {
+        let obj = h;
+        while (obj) { if (!obj.visible) return false; obj = obj.parent; }
+        return true;
+      });
+      const hits = raycaster.intersectObjects(visibleHitboxes, false);
+      if (hits.length > 0) {
+        const id = hits[0].object.userData.switchId;
+        if (id === 'm1') toggleM1Switch();
+        else if (id === 'm2k1') toggleM2K1();
+        else if (id === 'm2k2') toggleM2K2();
+      }
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      const visibleHitboxes = interactiveSwitches.filter(h => {
+        let obj = h;
+        while (obj) { if (!obj.visible) return false; obj = obj.parent; }
+        return true;
+      });
+      const hits = raycaster.intersectObjects(visibleHitboxes, false);
+      renderer.domElement.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
     });
     document.getElementById('m2-rev-i1').addEventListener('click', () => { state.m2I1 = -state.m2I1; document.getElementById('m2-i1-slider').value = state.m2I1; updateMode2UI(); });
     document.getElementById('m2-rev-i2').addEventListener('click', () => { state.m2I2 = -state.m2I2; document.getElementById('m2-i2-slider').value = state.m2I2; updateMode2UI(); });
@@ -999,6 +1129,14 @@
 
         c1Top.position.set(-halfSpan, halfH, 0); c1Bot.position.set(-halfSpan, -halfH, 0);
         c2Top.position.set(halfSpan, halfH, 0);  c2Bot.position.set(halfSpan, -halfH, 0);
+        m2Switch1.group.position.x = -halfSpan;
+        m2Switch2.group.position.x = halfSpan;
+        const targetK1 = state.m2K1 ? 0.0 : 0.72;
+        const targetK2 = state.m2K2 ? 0.0 : 0.72;
+        m2Switch1.pivot.rotation.z += (targetK1 - m2Switch1.pivot.rotation.z) * Math.min(1, dt * 12);
+        m2Switch2.pivot.rotation.z += (targetK2 - m2Switch2.pivot.rotation.z) * Math.min(1, dt * 12);
+        ringsW1.visible = state.m2ShowRings && i1 !== 0;
+        ringsW2.visible = state.m2ShowRings && i2 !== 0;
         ringsW1.position.set(-halfSpan + state.m2Bow, 0, 0);
         ringsW2.position.set(halfSpan - state.m2Bow, 0, 0);
 
