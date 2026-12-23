@@ -672,24 +672,297 @@
     const m2ArrF2 = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(1.8, 0, 0), 1.2, 0x10b981, 0.34, 0.18);
     mode2Group.add(m2ArrF1, m2ArrF2);
 
-    // Cross-section magnetic field rings plane
+    // Cross-section TRUE RESULTANT magnetic field plane (exact Biot-Savart superposition contours)
     const m2RingsGroup = new THREE.Group();
     mode2Group.add(m2RingsGroup);
+
+    const FIELD_W = 11.4, FIELD_H = 6.8;
+    const fieldCanvas = document.createElement('canvas');
+    fieldCanvas.width = 1024;
+    fieldCanvas.height = 612;
+    const fieldCtx = fieldCanvas.getContext('2d');
+    const fieldTex = new THREE.CanvasTexture(fieldCanvas);
+    fieldTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
     const crossPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(11, 6.5),
-      new THREE.MeshBasicMaterial({ color: 0x1e293b, transparent: true, opacity: 0.32, side: THREE.DoubleSide })
+      new THREE.PlaneGeometry(FIELD_W, FIELD_H),
+      new THREE.MeshBasicMaterial({ map: fieldTex, transparent: true, side: THREE.DoubleSide, depthWrite: false })
     );
     crossPlane.rotation.x = -Math.PI / 2;
     m2RingsGroup.add(crossPlane);
 
-    const ringsW1 = new THREE.Group(), ringsW2 = new THREE.Group();
-    [0.55, 1.0, 1.5].forEach(r => {
-      const t1 = new THREE.Mesh(new THREE.TorusGeometry(r, 0.02, 8, 48), new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.75 }));
-      t1.rotation.x = Math.PI / 2; ringsW1.add(t1);
-      const t2 = new THREE.Mesh(new THREE.TorusGeometry(r, 0.02, 8, 48), new THREE.MeshBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.75 }));
-      t2.rotation.x = Math.PI / 2; ringsW2.add(t2);
-    });
-    m2RingsGroup.add(ringsW1, ringsW2);
+    // Clean zone explanation badge on the back edge (never overlaps switches or neutral point)
+    const m2ZoneAttract = createTextSprite('بين السلكين: تخلخل فيض (خطوط قليلة) ⟵ تجاذب', 'rgba(16,185,129,0.92)', '#ffffff', 30, 620, 86);
+    const m2ZoneRepel = createTextSprite('بين السلكين: تزاحم فيض كثيف ومتوازٍ ⟵ تنافر', 'rgba(225,29,72,0.92)', '#ffffff', 30, 620, 86);
+    m2ZoneAttract.position.set(0, 0.15, -2.75);
+    m2ZoneRepel.position.set(0, 0.15, -2.75);
+    m2RingsGroup.add(m2ZoneAttract, m2ZoneRepel);
+
+    // Marching Squares Engine for Exact Resultant Magnetic Field Lines:
+    // Psi(x, z) = 0.5*I1*ln(r1^2 + eps) + 0.5*I2*ln(r2^2 + eps)
+    // Uniformly spaced contours of Psi have spacing strictly inversely proportional to |B_total|
+    const MS_NX = 76, MS_NZ = 46;
+    const psiGrid = new Float32Array((MS_NX + 1) * (MS_NZ + 1));
+    const bMagGrid = new Float32Array((MS_NX + 1) * (MS_NZ + 1));
+    const fieldCache = { i1: NaN, i2: NaN, x1: NaN, x2: NaN, light: null, lastDraw: 0, dirty: true };
+
+    function renderResultantField(i1, i2, x1, x2, lightMode) {
+      const CW = fieldCanvas.width, CH = fieldCanvas.height;
+      const ctx = fieldCtx;
+      ctx.clearRect(0, 0, CW, CH);
+
+      // Subtle translucent cross-section plate with crisp border
+      ctx.fillStyle = lightMode ? 'rgba(241, 245, 249, 0.78)' : 'rgba(15, 23, 42, 0.50)';
+      ctx.beginPath();
+      ctx.roundRect(6, 6, CW - 12, CH - 12, 24);
+      ctx.fill();
+      ctx.strokeStyle = lightMode ? 'rgba(100, 116, 139, 0.35)' : 'rgba(148, 163, 184, 0.28)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      const prod = i1 * i2;
+      m2ZoneAttract.visible = prod > 0;
+      m2ZoneRepel.visible = prod < 0;
+
+      if (i1 === 0 && i2 === 0) {
+        fieldTex.needsUpdate = true;
+        return;
+      }
+
+      const dx = FIELD_W / MS_NX;
+      const dz = FIELD_H / MS_NZ;
+      const halfW = FIELD_W / 2, halfH = FIELD_H / 2;
+      const eps = 0.055;
+
+      let psiMin = Infinity, psiMax = -Infinity;
+      for (let j = 0; j <= MS_NZ; j++) {
+        const z = -halfH + j * dz;
+        const z2 = z * z;
+        const row = j * (MS_NX + 1);
+        for (let i = 0; i <= MS_NX; i++) {
+          const x = -halfW + i * dx;
+          const dx1 = x - x1, dx2 = x - x2;
+          const r1sq = dx1 * dx1 + z2 + eps;
+          const r2sq = dx2 * dx2 + z2 + eps;
+
+          let psi = 0, bx = 0, bz = 0;
+          if (i1 !== 0) {
+            psi += 0.5 * i1 * Math.log(r1sq);
+            bx += i1 * z / r1sq;
+            bz += -i1 * dx1 / r1sq;
+          }
+          if (i2 !== 0) {
+            psi += 0.5 * i2 * Math.log(r2sq);
+            bx += i2 * z / r2sq;
+            bz += -i2 * dx2 / r2sq;
+          }
+          psiGrid[row + i] = psi;
+          bMagGrid[row + i] = Math.hypot(bx, bz);
+          if (psi < psiMin) psiMin = psi;
+          if (psi > psiMax) psiMax = psi;
+        }
+      }
+
+      // Soft field-density shading so crowding vs rarefaction stands out immediately
+      const cellPxW = CW / MS_NX;
+      const cellPxH = CH / MS_NZ;
+      const absSum = Math.abs(i1) + Math.abs(i2);
+      const bNormDenom = Math.max(4.5, absSum * 0.72);
+      for (let j = 0; j < MS_NZ; j++) {
+        const row = j * (MS_NX + 1);
+        for (let i = 0; i < MS_NX; i++) {
+          const b = 0.25 * (bMagGrid[row + i] + bMagGrid[row + i + 1] + bMagGrid[row + MS_NX + 1 + i] + bMagGrid[row + MS_NX + 2 + i]);
+          const normB = Math.min(1, b / bNormDenom);
+          if (normB > 0.14) {
+            const alpha = (normB - 0.14) * (lightMode ? 0.18 : 0.24);
+            ctx.fillStyle = prod < 0
+              ? (lightMode ? `rgba(225, 29, 72, ${alpha.toFixed(3)})` : `rgba(251, 113, 133, ${alpha.toFixed(3)})`)
+              : (lightMode ? `rgba(37, 99, 235, ${alpha.toFixed(3)})` : `rgba(56, 189, 248, ${alpha.toFixed(3)})`);
+            ctx.fillRect(i * cellPxW, j * cellPxH, cellPxW + 0.6, cellPxH + 0.6);
+          }
+        }
+      }
+
+      // Uniform Psi contour step -> density of lines matches |B_total|
+      const step = Math.max(1.7, 1.9 + absSum * 0.045);
+      const startLvl = Math.ceil(psiMin / step) * step;
+      const endLvl = Math.floor(psiMax / step) * step;
+
+      const toCx = wx => ((wx + halfW) / FIELD_W) * CW;
+      const toCy = wz => ((wz + halfH) / FIELD_H) * CH;
+
+      const arrowBins = new Set();
+      const arrowList = [];
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = lightMode ? 3.2 : 3.0;
+
+      function interp(pA, pB, vA, vB, lvl) {
+        const denom = vB - vA;
+        const t = Math.abs(denom) < 1e-6 ? 0.5 : (lvl - vA) / denom;
+        return pA + Math.max(0, Math.min(1, t)) * (pB - pA);
+      }
+
+      const strokeColor = lightMode ? '#0369a1' : '#38bdf8';
+      const denseColor = lightMode ? '#be123c' : '#fde047';
+      const midThresh = Math.max(1.2, absSum * 0.34);
+
+      for (let lvl = startLvl; lvl <= endLvl + 1e-5; lvl += step) {
+        ctx.beginPath();
+        const denseSegments = [];
+
+        for (let j = 0; j < MS_NZ; j++) {
+          const z0 = -halfH + j * dz;
+          const z1 = z0 + dz;
+          const r0 = j * (MS_NX + 1);
+          const r1 = (j + 1) * (MS_NX + 1);
+
+          for (let i = 0; i < MS_NX; i++) {
+            const v0 = psiGrid[r0 + i];
+            const v1 = psiGrid[r0 + i + 1];
+            const v2 = psiGrid[r1 + i + 1];
+            const v3 = psiGrid[r1 + i];
+
+            let code = 0;
+            if (v0 >= lvl) code |= 8;
+            if (v1 >= lvl) code |= 4;
+            if (v2 >= lvl) code |= 2;
+            if (v3 >= lvl) code |= 1;
+            if (code === 0 || code === 15) continue;
+
+            const x0 = -halfW + i * dx;
+            const x1g = x0 + dx;
+
+            const mxCell = 0.5 * (x0 + x1g), mzCell = 0.5 * (z0 + z1);
+            if (i1 !== 0 && ((mxCell - x1) * (mxCell - x1) + mzCell * mzCell) < 0.065) continue;
+            if (i2 !== 0 && ((mxCell - x2) * (mxCell - x2) + mzCell * mzCell) < 0.065) continue;
+
+            const top = [interp(x0, x1g, v0, v1, lvl), z0];
+            const right = [x1g, interp(z0, z1, v1, v2, lvl)];
+            const bottom = [interp(x0, x1g, v3, v2, lvl), z1];
+            const left = [x0, interp(z0, z1, v0, v3, lvl)];
+
+            const pairs = [];
+            switch (code) {
+              case 1: case 14: pairs.push([left, bottom]); break;
+              case 2: case 13: pairs.push([bottom, right]); break;
+              case 3: case 12: pairs.push([left, right]); break;
+              case 4: case 11: pairs.push([top, right]); break;
+              case 5: {
+                const avg = 0.25 * (v0 + v1 + v2 + v3);
+                if (avg >= lvl) { pairs.push([top, left], [bottom, right]); }
+                else { pairs.push([top, right], [left, bottom]); }
+                break;
+              }
+              case 6: case 9: pairs.push([top, bottom]); break;
+              case 7: case 8: pairs.push([top, left]); break;
+              case 10: {
+                const avg = 0.25 * (v0 + v1 + v2 + v3);
+                if (avg >= lvl) { pairs.push([top, right], [left, bottom]); }
+                else { pairs.push([top, left], [bottom, right]); }
+                break;
+              }
+            }
+
+            const bLocal = 0.25 * (bMagGrid[r0 + i] + bMagGrid[r0 + i + 1] + bMagGrid[r1 + i + 1] + bMagGrid[r1 + i]);
+            const isDenseMid = prod < 0 && bLocal > midThresh && mxCell > Math.min(x1, x2) && mxCell < Math.max(x1, x2);
+
+            for (let p = 0; p < pairs.length; p++) {
+              const a = pairs[p][0], b = pairs[p][1];
+              const cx1 = toCx(a[0]), cy1 = toCy(a[1]);
+              const cx2 = toCx(b[0]), cy2 = toCy(b[1]);
+              if (isDenseMid) {
+                denseSegments.push(cx1, cy1, cx2, cy2);
+              } else {
+                ctx.moveTo(cx1, cy1);
+                ctx.lineTo(cx2, cy2);
+              }
+
+              // Collect non-overlapping directional arrowheads tangent to B_total
+              const mx = 0.5 * (a[0] + b[0]), mz = 0.5 * (a[1] + b[1]);
+              if (Math.abs(mx) < halfW - 0.55 && Math.abs(mz) < halfH - 0.45) {
+                const d1 = (mx - x1) * (mx - x1) + mz * mz;
+                const d2 = (mx - x2) * (mx - x2) + mz * mz;
+                if ((i1 === 0 || d1 > 0.24) && (i2 === 0 || d2 > 0.24)) {
+                  const bxKey = Math.floor((mx + halfW) / 1.05);
+                  const bzKey = Math.floor((mz + halfH) / 1.05);
+                  const key = (bxKey << 8) | bzKey;
+                  if (!arrowBins.has(key)) {
+                    arrowBins.add(key);
+                    let fbx = 0, fbz = 0;
+                    if (i1 !== 0) { const q = d1 + eps; fbx += i1 * mz / q; fbz += -i1 * (mx - x1) / q; }
+                    if (i2 !== 0) { const q = d2 + eps; fbx += i2 * mz / q; fbz += -i2 * (mx - x2) / q; }
+                    if (Math.hypot(fbx, fbz) > 0.22) {
+                      arrowList.push([toCx(mx), toCy(mz), Math.atan2(fbz, fbx), isDenseMid]);
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        ctx.strokeStyle = strokeColor;
+        ctx.stroke();
+
+        if (denseSegments.length > 0) {
+          ctx.beginPath();
+          for (let k = 0; k < denseSegments.length; k += 4) {
+            ctx.moveTo(denseSegments[k], denseSegments[k + 1]);
+            ctx.lineTo(denseSegments[k + 2], denseSegments[k + 3]);
+          }
+          ctx.strokeStyle = denseColor;
+          ctx.stroke();
+        }
+      }
+
+      // Draw crisp directional arrowheads along the deformed field lines
+      for (let k = 0; k < arrowList.length; k++) {
+        const [ax, ay, ang, isDense] = arrowList[k];
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(ang);
+        ctx.fillStyle = isDense ? denseColor : (lightMode ? '#0284c7' : '#bae6fd');
+        ctx.beginPath();
+        ctx.moveTo(9, 0);
+        ctx.lineTo(-6, -5.2);
+        ctx.lineTo(-3.5, 0);
+        ctx.lineTo(-6, 5.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Wire cross-section direction markers (Dot = out +Y, Cross = in -Y)
+      function drawWireMarker(wx, curr, color) {
+        if (curr === 0) return;
+        const cx = toCx(wx), cy = toCy(0);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+        ctx.fillStyle = lightMode ? '#ffffff' : '#0f172a';
+        ctx.fill();
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = color;
+        ctx.stroke();
+        ctx.fillStyle = color;
+        if (curr > 0) {
+          ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(cx - 6, cy - 6); ctx.lineTo(cx + 6, cy + 6);
+          ctx.moveTo(cx + 6, cy - 6); ctx.lineTo(cx - 6, cy + 6);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      drawWireMarker(x1, i1, '#f43f5e');
+      drawWireMarker(x2, i2, '#3b82f6');
+
+      fieldTex.needsUpdate = true;
+    }
 
     // Neutral Point Glowing Marker
     const neutralMarker = new THREE.Group();
@@ -870,6 +1143,7 @@
       ctrl2.classList.toggle('hidden', m !== 2);
       tab1.className = m === 1 ? 'py-2 px-2 rounded-lg text-xs font-extrabold transition bg-blue-600 text-white shadow' : 'py-2 px-2 rounded-lg text-xs font-extrabold transition opacity-75 hover:opacity-100';
       tab2.className = m === 2 ? 'py-2 px-2 rounded-lg text-xs font-extrabold transition bg-blue-600 text-white shadow' : 'py-2 px-2 rounded-lg text-xs font-extrabold transition opacity-75 hover:opacity-100';
+      if (m === 2) fieldCache.dirty = true;
       updateMode1UI(); updateMode2UI();
     }
     tab1.addEventListener('click', () => setMode(1));
@@ -1012,6 +1286,7 @@
       document.body.classList.toggle('theme-dark', !isLight);
       scene.background = new THREE.Color(isLight ? 0xf8fafc : 0x0f172a);
       btnTheme.textContent = isLight ? '🌙 الوضع الداكن (للشرح)' : '☀️ وضع المذكرة (أبيض)';
+      fieldCache.dirty = true;
     });
 
     const toast = document.getElementById('toast');
@@ -1135,10 +1410,18 @@
         const targetK2 = state.m2K2 ? 0.0 : 0.72;
         m2Switch1.pivot.rotation.z += (targetK1 - m2Switch1.pivot.rotation.z) * Math.min(1, dt * 12);
         m2Switch2.pivot.rotation.z += (targetK2 - m2Switch2.pivot.rotation.z) * Math.min(1, dt * 12);
-        ringsW1.visible = state.m2ShowRings && i1 !== 0;
-        ringsW2.visible = state.m2ShowRings && i2 !== 0;
-        ringsW1.position.set(-halfSpan + state.m2Bow, 0, 0);
-        ringsW2.position.set(halfSpan - state.m2Bow, 0, 0);
+        const x1Now = -halfSpan + state.m2Bow;
+        const x2Now = halfSpan - state.m2Bow;
+        const moved = Math.abs(x1Now - fieldCache.x1) > 0.008 || Math.abs(x2Now - fieldCache.x2) > 0.008;
+        const changed = fieldCache.dirty || i1 !== fieldCache.i1 || i2 !== fieldCache.i2 || isLight !== fieldCache.light;
+        if (state.m2ShowRings && (changed || (moved && (now - fieldCache.lastDraw > 45 || Math.abs(state.m2BowVel) < 0.02)))) {
+          renderResultantField(i1, i2, x1Now, x2Now, isLight);
+          fieldCache.i1 = i1; fieldCache.i2 = i2;
+          fieldCache.x1 = x1Now; fieldCache.x2 = x2Now;
+          fieldCache.light = isLight;
+          fieldCache.lastDraw = now;
+          fieldCache.dirty = false;
+        }
 
         m2P1.forEach(p => {
           p.visible = i1 !== 0;
