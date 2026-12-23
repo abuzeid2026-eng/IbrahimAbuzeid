@@ -466,13 +466,22 @@
     m1PoleLeft.position.set(-2.55, 0, 0); m1PoleLeft.castShadow = true;
     const m1PoleRight = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.6, 3.2), matPoleS);
     m1PoleRight.position.set(2.55, 0, 0); m1PoleRight.castShadow = true;
-    const m1Yoke = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.48, 1.35), matDarkMetal);
-    m1Yoke.position.set(0, -1.54, -0.92);
+    // Clean rear U-yoke strictly behind the rotating wire zone (z <= -2.25) + solid bench feet under poles
+    const m1YokeLeft = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.46, 1.05), matDarkMetal);
+    m1YokeLeft.position.set(-2.55, -0.98, -2.12);
+    const m1YokeRight = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.46, 1.05), matDarkMetal);
+    m1YokeRight.position.set(2.55, -0.98, -2.12);
+    const m1YokeBack = new THREE.Mesh(new THREE.BoxGeometry(5.75, 0.46, 0.40), matDarkMetal);
+    m1YokeBack.position.set(0, -0.98, -2.45);
+    const m1FootLeft = new THREE.Mesh(new THREE.BoxGeometry(0.80, 1.70, 1.40), matDarkMetal);
+    m1FootLeft.position.set(-2.55, -2.15, 0);
+    const m1FootRight = new THREE.Mesh(new THREE.BoxGeometry(0.80, 1.70, 1.40), matDarkMetal);
+    m1FootRight.position.set(2.55, -2.15, 0);
     const lblN = createTextSprite('N', 'rgba(220,38,38,0.92)', '#fff', 64, 160, 128);
     lblN.position.set(-2.55, 1.75, 0);
     const lblS = createTextSprite('S', 'rgba(37,99,235,0.92)', '#fff', 64, 160, 128);
     lblS.position.set(2.55, 1.75, 0);
-    m1MagnetGroup.add(m1PoleLeft, m1PoleRight, m1Yoke, lblN, lblS);
+    m1MagnetGroup.add(m1PoleLeft, m1PoleRight, m1YokeLeft, m1YokeRight, m1YokeBack, m1FootLeft, m1FootRight, lblN, lblS);
 
     // Uniform Straight Magnetic Field Arrows (strictly between inner pole faces x = -1.92 to +1.92)
     const m1FieldGroup = new THREE.Group();
@@ -490,11 +499,24 @@
     const m1WirePivot = new THREE.Group();
     mode1Group.add(m1WirePivot);
 
-    // Two support posts holding the flexible jumping wire
-    const postFront = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.8, 16), matBrass);
-    postFront.position.set(0, -1.4, 2.3);
-    const postBack = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.8, 16), matBrass);
-    postBack.position.set(0, -1.4, -2.3);
+    // Two support posts holding the flexible jumping wire (radius 1.72 clears poles & yoke at ALL angles 0..180!)
+    const M1_POST_R = 1.72;
+    function createSupportPost(zPos) {
+      const g = new THREE.Group();
+      g.position.set(0, 0, zPos);
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 2.90, 16), matBrass);
+      rod.position.y = -1.45;
+      const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.10, 16), matCopper);
+      topCap.position.y = 0;
+      const baseFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.14, 18), matWood);
+      baseFoot.position.y = -2.93;
+      const termCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.12, 16), matBrass);
+      termCollar.position.y = -2.80;
+      g.add(rod, topCap, baseFoot, termCollar);
+      return g;
+    }
+    const postFront = createSupportPost(M1_POST_R);
+    const postBack = createSupportPost(-M1_POST_R);
     m1WirePivot.add(postFront, postBack);
 
     // Flexible Jumping Wire Mesh (dynamically bowed along Y!)
@@ -508,7 +530,7 @@
       }
       return new THREE.CatmullRomCurve3(pts);
     }
-    let m1WireMesh = new THREE.Mesh(new THREE.TubeGeometry(buildJumpingWireCurve(2.3, 0), 32, 0.065, 12, false), matCopper);
+    let m1WireMesh = new THREE.Mesh(new THREE.TubeGeometry(buildJumpingWireCurve(M1_POST_R, 0), 32, 0.065, 12, false), matCopper);
     m1WireMesh.castShadow = true;
     m1WirePivot.add(m1WireMesh);
 
@@ -853,43 +875,81 @@
       return { group: g, pivot, ledMat };
     }
 
-    // 3D Lab Knife Switch & Battery on bench (Mode 1)
+    // 3D Lab Knife Switch & Battery on bench (Mode 1) with real binding posts & dynamic wires
     const m1BenchGroup = new THREE.Group();
     mode1Group.add(m1BenchGroup);
-    const batt1 = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.72, 0.72), matWood);
-    batt1.position.set(2.3, -2.6, 2.8);
-    const batt1Lbl = createTextSprite('بطارية DC', 'rgba(30,41,59,0.9)', '#93c5fd', 34, 240, 80);
-    batt1Lbl.position.set(2.3, -1.9, 2.8);
-    m1BenchGroup.add(batt1, batt1Lbl);
+    const M1_BENCH_Z = 2.85;
 
-    const m1Switch3D = createKnifeSwitch3D(-1.5, -2.85, 2.8, 'مفتاح K (اضغط)', 'm1', false);
+    const batt1Group = new THREE.Group();
+    batt1Group.position.set(2.3, -2.64, M1_BENCH_Z);
+    const batt1 = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.70, 0.68), matWood);
+    const batt1Top = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.06, 0.62), matDarkMetal);
+    batt1Top.position.y = 0.36;
+    const m1BattMatL = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3, metalness: 0.4 });
+    const m1BattMatR = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3, metalness: 0.4 });
+    const batt1TermL = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.22, 14), m1BattMatL);
+    batt1TermL.position.set(-0.34, 0.46, 0);
+    const batt1TermR = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.22, 14), m1BattMatR);
+    batt1TermR.position.set(0.34, 0.46, 0);
+    const batt1Lbl = createTextSprite('بطارية DC', 'rgba(30,41,59,0.9)', '#93c5fd', 34, 240, 80);
+    batt1Lbl.position.set(0, 0.98, 0);
+    batt1Group.add(batt1, batt1Top, batt1TermL, batt1TermR, batt1Lbl);
+    m1BenchGroup.add(batt1Group);
+
+    const m1Switch3D = createKnifeSwitch3D(-1.5, -2.85, M1_BENCH_Z, 'مفتاح K (اضغط)', 'm1', false);
     const swBladePivot = m1Switch3D.pivot;
     m1BenchGroup.add(m1Switch3D.group);
 
-    // Connecting wires on bench for Mode 1 (Battery <-> Switch <-> Front Post)
-    const m1LeadMatRed = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-    const m1LeadMatBlue = new THREE.MeshBasicMaterial({ color: 0x3b82f6 });
+    // Dynamic Mode 1 bench connecting wires (ALWAYS plugged into rotated postFront & postBack!)
+    const m1LeadsGroup = new THREE.Group();
+    m1BenchGroup.add(m1LeadsGroup);
+    const m1LeadMatRed = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35, metalness: 0.25 });
+    const m1LeadMatBlue = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.35, metalness: 0.25 });
+
+    // Static Battery(+) <-> Switch K right terminal
     const w1a = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(1.7, -2.55, 2.8),
-      new THREE.Vector3(0.4, -2.8, 2.95),
-      new THREE.Vector3(-1.04, -2.68, 2.8)
+      new THREE.Vector3(2.3 - 0.34, -2.18, M1_BENCH_Z),
+      new THREE.Vector3(1.55, -2.84, M1_BENCH_Z + 0.14),
+      new THREE.Vector3(0.35, -2.86, M1_BENCH_Z + 0.12),
+      new THREE.Vector3(-1.5 + 0.46, -2.68, M1_BENCH_Z)
     ]);
-    const w1b = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-1.96, -2.68, 2.8),
-      new THREE.Vector3(-1.4, -2.8, 2.45),
-      new THREE.Vector3(0, -2.75, 2.3)
-    ]);
-    const w1c = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(2.9, -2.55, 2.8),
-      new THREE.Vector3(3.4, -2.85, 0.5),
-      new THREE.Vector3(2.2, -2.85, -2.3),
-      new THREE.Vector3(0, -2.75, -2.3)
-    ]);
-    m1BenchGroup.add(
-      new THREE.Mesh(new THREE.TubeGeometry(w1a, 24, 0.035, 8, false), m1LeadMatRed),
-      new THREE.Mesh(new THREE.TubeGeometry(w1b, 24, 0.035, 8, false), m1LeadMatRed),
-      new THREE.Mesh(new THREE.TubeGeometry(w1c, 32, 0.035, 8, false), m1LeadMatBlue)
-    );
+    m1BenchGroup.add(new THREE.Mesh(new THREE.TubeGeometry(w1a, 28, 0.036, 8, false), m1LeadMatRed));
+
+    let m1LeadFrontMesh = null;
+    let m1LeadBackMesh = null;
+    function rebuildMode1DynamicLeads(rotY) {
+      if (m1LeadFrontMesh) { m1LeadsGroup.remove(m1LeadFrontMesh); m1LeadFrontMesh.geometry.dispose(); }
+      if (m1LeadBackMesh)  { m1LeadsGroup.remove(m1LeadBackMesh);  m1LeadBackMesh.geometry.dispose(); }
+
+      // Exact rotated world positions of postFront & postBack bottom binding collars
+      const fx =  M1_POST_R * Math.sin(rotY);
+      const fz =  M1_POST_R * Math.cos(rotY);
+      const bx = -M1_POST_R * Math.sin(rotY);
+      const bz = -M1_POST_R * Math.cos(rotY);
+
+      // Red flexible wire: Switch K left terminal -> postFront collar (never clips poles or feet!)
+      const w1b = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-1.5 - 0.46, -2.68, M1_BENCH_Z),
+        new THREE.Vector3(-1.35, -2.86, 2.42),
+        new THREE.Vector3(fx * 0.45, -2.88, Math.max(1.85, fz + 0.52)),
+        new THREE.Vector3(fx, -2.80, fz)
+      ]);
+      m1LeadFrontMesh = new THREE.Mesh(new THREE.TubeGeometry(w1b, 32, 0.036, 8, false), m1LeadMatRed);
+      m1LeadsGroup.add(m1LeadFrontMesh);
+
+      // Blue flexible wire: Battery(-) -> strictly outside right pole -> behind U-yoke -> postBack collar
+      const w1c = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(2.3 + 0.34, -2.18, M1_BENCH_Z),
+        new THREE.Vector3(3.45, -2.86, 2.35),
+        new THREE.Vector3(3.58, -2.88, -0.50),
+        new THREE.Vector3(3.25, -2.88, -2.95),
+        new THREE.Vector3(bx * 0.45, -2.88, Math.min(-1.95, bz - 0.52)),
+        new THREE.Vector3(bx, -2.80, bz)
+      ]);
+      m1LeadBackMesh = new THREE.Mesh(new THREE.TubeGeometry(w1c, 48, 0.036, 8, false), m1LeadMatBlue);
+      m1LeadsGroup.add(m1LeadBackMesh);
+    }
+    rebuildMode1DynamicLeads(0);
 
     // =========================================================================
     // 3. MODE 2 SCENE: TWO PARALLEL WIRES (LIVE BOWING + K1/K2 + NEUTRAL POINT)
@@ -1453,7 +1513,11 @@
         a.position.x = -1.90 * state.m1BDir;
         a.setDirection(new THREE.Vector3(state.m1BDir, 0, 0));
       });
-      m1WirePivot.rotation.y = (90 - state.m1Theta) * Math.PI / 180;
+      const rotY = (90 - state.m1Theta) * Math.PI / 180;
+      m1WirePivot.rotation.y = rotY;
+      rebuildMode1DynamicLeads(rotY);
+      m1BattMatL.color.setHex(state.m1I >= 0 ? 0xef4444 : 0x2563eb);
+      m1BattMatR.color.setHex(state.m1I >= 0 ? 0x2563eb : 0xef4444);
       m1FieldCache.dirty = true;
     }
 
@@ -1746,7 +1810,7 @@
         const targetBlade = state.m1Switch ? 0.0 : 0.65;
         swBladePivot.rotation.z += (targetBlade - swBladePivot.rotation.z) * Math.min(1, dt * 12);
 
-        const curve = buildJumpingWireCurve(2.3, state.m1Bow);
+        const curve = buildJumpingWireCurve(M1_POST_R, state.m1Bow);
         m1WireMesh.geometry.dispose();
         m1WireMesh.geometry = new THREE.TubeGeometry(curve, 32, 0.065, 12, false);
 
