@@ -267,7 +267,7 @@
           <h3 class="text-xs font-extrabold opacity-80">أدوات التوضيح الفيزيائي</h3>
           <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
             <span>تزاحم وتخلخل الفيض (السبب الفيزيائي)</span>
-            <input id="m1-chk-crowding" type="checkbox" class="w-4 h-4 accent-amber-500" />
+            <input id="m1-chk-crowding" type="checkbox" checked class="w-4 h-4 accent-amber-500" />
           </label>
           <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
             <span>محاور فليمنج لليد اليسرى (F-B-I)</span>
@@ -388,7 +388,7 @@
     scene.background = new THREE.Color(0x0f172a);
 
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 120);
-    camera.position.set(5.4, 4.2, 8.6);
+    camera.position.set(5.6, 4.4, 9.6);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -458,29 +458,29 @@
     const mode1Group = new THREE.Group();
     scene.add(mode1Group);
 
-    // Magnet assembly (rotates when flipping N <-> S)
+    // Magnet assembly (swaps pole materials & N/S labels cleanly so yoke stays in the back!)
     const m1MagnetGroup = new THREE.Group();
     mode1Group.add(m1MagnetGroup);
 
-    const m1PoleN = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, 3.2), matPoleN);
-    m1PoleN.position.set(-2.55, 0, 0); m1PoleN.castShadow = true;
-    const m1PoleS = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, 3.2), matPoleS);
-    m1PoleS.position.set(2.55, 0, 0); m1PoleS.castShadow = true;
-    const m1Yoke = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.5, 1.4), matDarkMetal);
-    m1Yoke.position.set(0, -1.35, -0.9);
-    const lblN = createTextSprite('N', 'rgba(220,38,38,0.9)', '#fff', 64, 160, 128);
-    lblN.position.set(-2.55, 1.55, 0);
-    const lblS = createTextSprite('S', 'rgba(37,99,235,0.9)', '#fff', 64, 160, 128);
-    lblS.position.set(2.55, 1.55, 0);
-    m1MagnetGroup.add(m1PoleN, m1PoleS, m1Yoke, lblN, lblS);
+    const m1PoleLeft = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.6, 3.2), matPoleN);
+    m1PoleLeft.position.set(-2.55, 0, 0); m1PoleLeft.castShadow = true;
+    const m1PoleRight = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.6, 3.2), matPoleS);
+    m1PoleRight.position.set(2.55, 0, 0); m1PoleRight.castShadow = true;
+    const m1Yoke = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.48, 1.35), matDarkMetal);
+    m1Yoke.position.set(0, -1.54, -0.92);
+    const lblN = createTextSprite('N', 'rgba(220,38,38,0.92)', '#fff', 64, 160, 128);
+    lblN.position.set(-2.55, 1.75, 0);
+    const lblS = createTextSprite('S', 'rgba(37,99,235,0.92)', '#fff', 64, 160, 128);
+    lblS.position.set(2.55, 1.75, 0);
+    m1MagnetGroup.add(m1PoleLeft, m1PoleRight, m1Yoke, lblN, lblS);
 
-    // Magnetic Field Lines (B)
+    // Uniform Straight Magnetic Field Arrows (strictly between inner pole faces x = -1.92 to +1.92)
     const m1FieldGroup = new THREE.Group();
     mode1Group.add(m1FieldGroup);
     const m1FieldArrows = [];
-    for (let y = -0.7; y <= 0.71; y += 0.7) {
+    for (let y = -0.8; y <= 0.81; y += 0.8) {
       for (let z = -1.0; z <= 1.01; z += 1.0) {
-        const arr = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-1.85, y, z), 3.7, 0x38bdf8, 0.32, 0.14);
+        const arr = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-1.90, y, z), 3.80, 0x38bdf8, 0.32, 0.14);
         m1FieldArrows.push(arr);
         m1FieldGroup.add(arr);
       }
@@ -521,25 +521,286 @@
       m1WirePivot.add(p);
     }
 
-    // Fleming Triad (F green, B blue, I red)
+    // Fleming Triad (F green, I red on wire; B blue in world space so it always points N -> S)
     const m1TriadGroup = new THREE.Group();
     m1WirePivot.add(m1TriadGroup);
     const arrF = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), 1.6, 0x10b981, 0.35, 0.18);
     const arrI = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, 0), 1.5, 0xf43f5e, 0.32, 0.16);
+    m1TriadGroup.add(arrF, arrI);
     const arrB = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 0), 1.5, 0x38bdf8, 0.32, 0.16);
-    m1TriadGroup.add(arrF, arrI, arrB);
+    mode1Group.add(arrB);
 
-    // Field crowding ring around wire (physical cause of force)
+    // TRUE Catapult Resultant Magnetic Field Plane for Mode 1 (XY plane between N and S poles)
     const m1CrowdingGroup = new THREE.Group();
-    m1WirePivot.add(m1CrowdingGroup);
-    m1CrowdingGroup.visible = false;
-    const crowdRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.65, 0.025, 10, 48),
-      new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+    mode1Group.add(m1CrowdingGroup);
+    m1CrowdingGroup.visible = true;
+    m1FieldGroup.visible = false; // Replaced by true deformed catapult field lines when crowding view is ON
+
+    const M1_W = 3.92, M1_H = 2.52;
+    const m1FieldCanvas = document.createElement('canvas');
+    m1FieldCanvas.width = 768;
+    m1FieldCanvas.height = 608;
+    const m1FieldCtx = m1FieldCanvas.getContext('2d');
+    const m1FieldTex = new THREE.CanvasTexture(m1FieldCanvas);
+    m1FieldTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+    const m1CrossPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(M1_W, M1_H),
+      new THREE.MeshBasicMaterial({ map: m1FieldTex, transparent: true, side: THREE.DoubleSide, depthWrite: false })
     );
-    const crowdLblHigh = createTextSprite('تزاحم فيض (B كبير)', 'rgba(239,68,68,0.88)', '#fff', 30, 380, 90);
-    const crowdLblLow = createTextSprite('تخلخل فيض (B ضعيف)', 'rgba(16,185,129,0.88)', '#fff', 30, 380, 90);
-    m1CrowdingGroup.add(crowdRing, crowdLblHigh, crowdLblLow);
+    m1CrossPlane.position.set(0, 0, 0);
+    m1CrowdingGroup.add(m1CrossPlane);
+
+    const crowdLblHigh = createTextSprite('تزاحم فيض (جمع — B كبير)', 'rgba(225,29,72,0.92)', '#fff', 28, 430, 82);
+    const crowdLblLow = createTextSprite('تخلخل فيض (طرح — B ضعيف)', 'rgba(16,185,129,0.92)', '#fff', 28, 430, 82);
+    m1CrowdingGroup.add(crowdLblHigh, crowdLblLow);
+
+    // Marching Squares Engine for Mode 1 Catapult Field:
+    // Psi(x, y) = B0*y - 0.5*k*I_perp*ln(x^2 + (y - yw)^2 + eps)
+    // Exact superposition of uniform external field B0 (along X) + wire circular field (I_perp along Z)
+    const M1_NX = 64, M1_NY = 52;
+    const m1PsiGrid = new Float32Array((M1_NX + 1) * (M1_NY + 1));
+    const m1BMagGrid = new Float32Array((M1_NX + 1) * (M1_NY + 1));
+    const m1FieldCache = { b0: NaN, iPerp: NaN, yw: NaN, light: null, lastDraw: 0, dirty: true };
+
+    function renderMode1CatapultField(b0, iPerp, yw, lightMode) {
+      const CW = m1FieldCanvas.width, CH = m1FieldCanvas.height;
+      const ctx = m1FieldCtx;
+      ctx.clearRect(0, 0, CW, CH);
+
+      // Clean translucent cross-section sheet between N and S poles
+      ctx.fillStyle = lightMode ? 'rgba(241, 245, 249, 0.72)' : 'rgba(15, 23, 42, 0.42)';
+      ctx.beginPath();
+      ctx.roundRect(4, 4, CW - 8, CH - 8, 18);
+      ctx.fill();
+      ctx.strokeStyle = lightMode ? 'rgba(100, 116, 139, 0.35)' : 'rgba(148, 163, 184, 0.25)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      const dx = M1_W / M1_NX;
+      const dy = M1_H / M1_NY;
+      const halfW = M1_W / 2, halfH = M1_H / 2;
+      const eps = 0.04;
+      const kWire = 0.135; // Balanced visual coupling so catapult crowding & rarefaction are unmistakable
+
+      let psiMin = Infinity, psiMax = -Infinity;
+      for (let j = 0; j <= M1_NY; j++) {
+        const y = -halfH + j * dy;
+        const dyw = y - yw;
+        const dyw2 = dyw * dyw;
+        const row = j * (M1_NX + 1);
+        for (let i = 0; i <= M1_NX; i++) {
+          const x = -halfW + i * dx;
+          const r2 = x * x + dyw2 + eps;
+          const psi = b0 * y - 0.5 * kWire * iPerp * Math.log(r2);
+          const bx = b0 - (kWire * iPerp * dyw) / r2;
+          const by = (kWire * iPerp * x) / r2;
+          m1PsiGrid[row + i] = psi;
+          m1BMagGrid[row + i] = Math.hypot(bx, by);
+          if (psi < psiMin) psiMin = psi;
+          if (psi > psiMax) psiMax = psi;
+        }
+      }
+
+      const toCx = wx => ((wx + halfW) / M1_W) * CW;
+      const toCy = wy => ((halfH - wy) / M1_H) * CH; // +Y is top of canvas
+
+      // Soft heat shading: red/amber on crowded side (|B| > |B0|), cool emerald on rarefied side (|B| < |B0|)
+      const absB0 = Math.max(0.15, Math.abs(b0));
+      const cellPxW = CW / M1_NX;
+      const cellPxH = CH / M1_NY;
+      const hasDistortion = Math.abs(iPerp) > 0.08;
+      if (hasDistortion) {
+        for (let j = 0; j < M1_NY; j++) {
+          const row = j * (M1_NX + 1);
+          const yCanvas = (M1_NY - 1 - j) * cellPxH;
+          for (let i = 0; i < M1_NX; i++) {
+            const b = 0.25 * (m1BMagGrid[row + i] + m1BMagGrid[row + i + 1] + m1BMagGrid[row + M1_NX + 1 + i] + m1BMagGrid[row + M1_NX + 2 + i]);
+            const ratio = b / absB0;
+            if (ratio > 1.28) {
+              const a = Math.min(0.32, (ratio - 1.28) * 0.16);
+              ctx.fillStyle = lightMode ? `rgba(225, 29, 72, ${a.toFixed(3)})` : `rgba(251, 113, 133, ${a.toFixed(3)})`;
+              ctx.fillRect(i * cellPxW, yCanvas, cellPxW + 0.6, cellPxH + 0.6);
+            } else if (ratio < 0.72) {
+              const a = Math.min(0.24, (0.72 - ratio) * 0.30);
+              ctx.fillStyle = lightMode ? `rgba(16, 185, 129, ${a.toFixed(3)})` : `rgba(52, 211, 153, ${a.toFixed(3)})`;
+              ctx.fillRect(i * cellPxW, yCanvas, cellPxW + 0.6, cellPxH + 0.6);
+            }
+          }
+        }
+      }
+
+      // Uniform Psi contour step -> spacing between lines strictly reflects local |B_total|
+      const step = Math.max(0.16, absB0 * 0.27);
+      const startLvl = Math.ceil(psiMin / step) * step;
+      const endLvl = Math.floor(psiMax / step) * step;
+
+      const arrowBins = new Set();
+      const arrowList = [];
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = lightMode ? 3.2 : 3.0;
+
+      function interp(pA, pB, vA, vB, lvl) {
+        const denom = vB - vA;
+        const t = Math.abs(denom) < 1e-6 ? 0.5 : (lvl - vA) / denom;
+        return pA + Math.max(0, Math.min(1, t)) * (pB - pA);
+      }
+
+      const normalColor = lightMode ? '#0369a1' : '#38bdf8';
+      const crowdedColor = lightMode ? '#be123c' : '#fde047';
+
+      for (let lvl = startLvl; lvl <= endLvl + 1e-5; lvl += step) {
+        ctx.beginPath();
+        const crowdedSegs = [];
+
+        for (let j = 0; j < M1_NY; j++) {
+          const y0 = -halfH + j * dy;
+          const y1 = y0 + dy;
+          const r0 = j * (M1_NX + 1);
+          const r1 = (j + 1) * (M1_NX + 1);
+
+          for (let i = 0; i < M1_NX; i++) {
+            const v0 = m1PsiGrid[r0 + i];     // (x0, y0)
+            const v1 = m1PsiGrid[r0 + i + 1]; // (x1, y0)
+            const v2 = m1PsiGrid[r1 + i + 1]; // (x1, y1)
+            const v3 = m1PsiGrid[r1 + i];     // (x0, y1)
+
+            let code = 0;
+            if (v0 >= lvl) code |= 8;
+            if (v1 >= lvl) code |= 4;
+            if (v2 >= lvl) code |= 2;
+            if (v3 >= lvl) code |= 1;
+            if (code === 0 || code === 15) continue;
+
+            const x0 = -halfW + i * dx;
+            const x1g = x0 + dx;
+            const mxCell = 0.5 * (x0 + x1g), myCell = 0.5 * (y0 + y1);
+
+            // Skip inside immediate wire core so the copper wire stays crisp
+            if (hasDistortion && (mxCell * mxCell + (myCell - yw) * (myCell - yw)) < 0.035) continue;
+
+            const bot = [interp(x0, x1g, v0, v1, lvl), y0];
+            const right = [x1g, interp(y0, y1, v1, v2, lvl)];
+            const top = [interp(x0, x1g, v3, v2, lvl), y1];
+            const left = [x0, interp(y0, y1, v0, v3, lvl)];
+
+            const pairs = [];
+            switch (code) {
+              case 1: case 14: pairs.push([left, top]); break;
+              case 2: case 13: pairs.push([top, right]); break;
+              case 3: case 12: pairs.push([left, right]); break;
+              case 4: case 11: pairs.push([bot, right]); break;
+              case 5: {
+                const avg = 0.25 * (v0 + v1 + v2 + v3);
+                if (avg >= lvl) pairs.push([bot, left], [top, right]);
+                else pairs.push([bot, right], [left, top]);
+                break;
+              }
+              case 6: case 9: pairs.push([bot, top]); break;
+              case 7: case 8: pairs.push([bot, left]); break;
+              case 10: {
+                const avg = 0.25 * (v0 + v1 + v2 + v3);
+                if (avg >= lvl) pairs.push([bot, right], [left, top]);
+                else pairs.push([bot, left], [top, right]);
+                break;
+              }
+            }
+
+            const bLocal = 0.25 * (m1BMagGrid[r0 + i] + m1BMagGrid[r0 + i + 1] + m1BMagGrid[r1 + i + 1] + m1BMagGrid[r1 + i]);
+            const isCrowded = hasDistortion && (bLocal > absB0 * 1.48);
+
+            for (let p = 0; p < pairs.length; p++) {
+              const a = pairs[p][0], b = pairs[p][1];
+              const cx1 = toCx(a[0]), cy1 = toCy(a[1]);
+              const cx2 = toCx(b[0]), cy2 = toCy(b[1]);
+              if (isCrowded) {
+                crowdedSegs.push(cx1, cy1, cx2, cy2);
+              } else {
+                ctx.moveTo(cx1, cy1);
+                ctx.lineTo(cx2, cy2);
+              }
+
+              // Collect clean directional arrowheads tangent to resultant B = (bx, by)
+              const mx = 0.5 * (a[0] + b[0]), my = 0.5 * (a[1] + b[1]);
+              if (Math.abs(mx) < halfW - 0.28 && Math.abs(my) < halfH - 0.22) {
+                const r2 = mx * mx + (my - yw) * (my - yw);
+                if (!hasDistortion || r2 > 0.12) {
+                  const bxKey = Math.floor((mx + halfW) / 0.88);
+                  const byKey = Math.floor((my + halfH) / 0.62);
+                  const key = (bxKey << 8) | byKey;
+                  if (!arrowBins.has(key)) {
+                    arrowBins.add(key);
+                    const q = r2 + eps;
+                    const fbx = b0 - (kWire * iPerp * (my - yw)) / q;
+                    const fby = (kWire * iPerp * mx) / q;
+                    if (Math.hypot(fbx, fby) > 0.12) {
+                      arrowList.push([toCx(mx), toCy(my), Math.atan2(-fby, fbx), isCrowded]);
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        ctx.strokeStyle = normalColor;
+        ctx.stroke();
+
+        if (crowdedSegs.length > 0) {
+          ctx.beginPath();
+          for (let k = 0; k < crowdedSegs.length; k += 4) {
+            ctx.moveTo(crowdedSegs[k], crowdedSegs[k + 1]);
+            ctx.lineTo(crowdedSegs[k + 2], crowdedSegs[k + 3]);
+          }
+          ctx.strokeStyle = crowdedColor;
+          ctx.stroke();
+        }
+      }
+
+      // Draw crisp arrowheads along the catapult lines
+      for (let k = 0; k < arrowList.length; k++) {
+        const [ax, ay, ang, isCrowded] = arrowList[k];
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(ang);
+        ctx.fillStyle = isCrowded ? crowdedColor : (lightMode ? '#0284c7' : '#bae6fd');
+        ctx.beginPath();
+        ctx.moveTo(8.5, 0);
+        ctx.lineTo(-5.5, -4.8);
+        ctx.lineTo(-3.2, 0);
+        ctx.lineTo(-5.5, 4.8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Draw wire polarity marker (⊙ out of screen / ⊗ into screen) at (0, yw)
+      if (hasDistortion) {
+        const wx = toCx(0), wy = toCy(yw);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(wx, wy, 15, 0, Math.PI * 2);
+        ctx.fillStyle = lightMode ? '#ffffff' : '#0f172a';
+        ctx.fill();
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = '#f43f5e';
+        ctx.stroke();
+        ctx.fillStyle = '#f43f5e';
+        if (iPerp > 0) {
+          ctx.beginPath(); ctx.arc(wx, wy, 5.5, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(wx - 6, wy - 6); ctx.lineTo(wx + 6, wy + 6);
+          ctx.moveTo(wx + 6, wy - 6); ctx.lineTo(wx - 6, wy + 6);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      m1FieldTex.needsUpdate = true;
+    }
 
     // Interactive 3D Switch Hitboxes Registry (for direct tap/click in 3D)
     const interactiveSwitches = [];
@@ -676,7 +937,7 @@
     const m2RingsGroup = new THREE.Group();
     mode2Group.add(m2RingsGroup);
 
-    const FIELD_W = 11.4, FIELD_H = 6.8;
+    const FIELD_W = 9.6, FIELD_H = 6.2;
     const fieldCanvas = document.createElement('canvas');
     fieldCanvas.width = 1024;
     fieldCanvas.height = 612;
@@ -694,8 +955,8 @@
     // Clean zone explanation badge on the back edge (never overlaps switches or neutral point)
     const m2ZoneAttract = createTextSprite('بين السلكين: تخلخل فيض (خطوط قليلة) ⟵ تجاذب', 'rgba(16,185,129,0.92)', '#ffffff', 30, 620, 86);
     const m2ZoneRepel = createTextSprite('بين السلكين: تزاحم فيض كثيف ومتوازٍ ⟵ تنافر', 'rgba(225,29,72,0.92)', '#ffffff', 30, 620, 86);
-    m2ZoneAttract.position.set(0, 0.15, -2.75);
-    m2ZoneRepel.position.set(0, 0.15, -2.75);
+    m2ZoneAttract.position.set(0, 0.15, -2.55);
+    m2ZoneRepel.position.set(0, 0.15, -2.55);
     m2RingsGroup.add(m2ZoneAttract, m2ZoneRepel);
 
     // Marching Squares Engine for Exact Resultant Magnetic Field Lines:
@@ -972,10 +1233,128 @@
     neutralMarker.add(nSphere, nLbl);
     mode2Group.add(neutralMarker);
 
-    // 3D Interactive Knife Switches K1 & K2 on bench (Mode 2)
-    const m2Switch1 = createKnifeSwitch3D(-1.9, -2.85, 2.1, 'مفتاح K₁ (اضغط)', 'm2k1', true);
-    const m2Switch2 = createKnifeSwitch3D(1.9, -2.85, 2.1, 'مفتاح K₂ (اضغط)', 'm2k2', true);
+    // 3D Interactive Knife Switches K1 & K2 + Real Batteries + Closed-Loop Circuit Wires (Mode 2)
+    const M2_BENCH_Z = 2.15;
+    const m2Switch1 = createKnifeSwitch3D(-1.7, -2.85, M2_BENCH_Z, 'مفتاح K₁ (اضغط)', 'm2k1', true);
+    const m2Switch2 = createKnifeSwitch3D(1.7, -2.85, M2_BENCH_Z, 'مفتاح K₂ (اضغط)', 'm2k2', true);
     mode2Group.add(m2Switch1.group, m2Switch2.group);
+
+    function createBattery3D(x, y, z, labelText) {
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+
+      // Battery casing
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.68, 0.66), matWood);
+      body.castShadow = true;
+      g.add(body);
+
+      // Metallic top plate
+      const topPlate = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.06, 0.60), matDarkMetal);
+      topPlate.position.y = 0.35;
+      g.add(topPlate);
+
+      // Two binding terminal posts (inner toward switch, outer toward return loop)
+      const matTermA = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3, metalness: 0.4 });
+      const matTermB = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3, metalness: 0.4 });
+      const postInner = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.22, 14), matTermA);
+      postInner.position.set(x < 0 ? 0.32 : -0.32, 0.46, 0);
+      const postOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.22, 14), matTermB);
+      postOuter.position.set(x < 0 ? -0.32 : 0.32, 0.46, 0);
+      g.add(postInner, postOuter);
+
+      const lbl = createTextSprite(labelText, 'rgba(30,41,59,0.92)', '#93c5fd', 32, 260, 78);
+      lbl.position.set(0, 0.96, 0);
+      g.add(lbl);
+
+      return { group: g, matInner: matTermA, matOuter: matTermB, innerLocalX: x < 0 ? 0.32 : -0.32, outerLocalX: x < 0 ? -0.32 : 0.32 };
+    }
+
+    const m2Batt1 = createBattery3D(-3.85, -2.65, M2_BENCH_Z, 'بطارية 1 (DC)');
+    const m2Batt2 = createBattery3D(3.85, -2.65, M2_BENCH_Z, 'بطارية 2 (DC)');
+    mode2Group.add(m2Batt1.group, m2Batt2.group);
+
+    // Dynamic connecting wires group for Mode 2 (rebuilt automatically when d or L changes)
+    const m2LeadsGroup = new THREE.Group();
+    mode2Group.add(m2LeadsGroup);
+    const m2LeadMat1 = new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.35, metalness: 0.3 });
+    const m2LeadMat1Ret = new THREE.MeshStandardMaterial({ color: 0x9f1239, roughness: 0.4, metalness: 0.3 });
+    const m2LeadMat2 = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.35, metalness: 0.3 });
+    const m2LeadMat2Ret = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4, metalness: 0.3 });
+    const m2LeadsCache = { halfSpan: NaN, halfH: NaN };
+
+    function rebuildMode2CircuitLeads(halfSpan, halfH) {
+      while (m2LeadsGroup.children.length > 0) {
+        const child = m2LeadsGroup.children[0];
+        if (child.geometry) child.geometry.dispose();
+        m2LeadsGroup.remove(child);
+      }
+
+      function addWireTube(pts, mat, segs = 32) {
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 0.036, 8, false), mat);
+        m2LeadsGroup.add(mesh);
+      }
+
+      const b1X = m2Batt1.group.position.x;
+      const b2X = m2Batt2.group.position.x;
+      const termY = -2.18;
+      const swY = -2.68;
+      const outerLoopX = 5.05; // Strictly outside FIELD_W/2 = 4.80 (zero clipping with field plane!)
+
+      // --- CIRCUIT 1 (LEFT WIRE) ---
+      // 1A: Battery 1 inner terminal -> Switch K1 left terminal
+      addWireTube([
+        new THREE.Vector3(b1X + m2Batt1.innerLocalX, termY, M2_BENCH_Z),
+        new THREE.Vector3(b1X + m2Batt1.innerLocalX + 0.25, -2.72, M2_BENCH_Z + 0.12),
+        new THREE.Vector3(-halfSpan - 0.46, swY, M2_BENCH_Z)
+      ], m2LeadMat1, 20);
+
+      // 1B: Switch K1 right terminal -> Bottom clamp of Wire 1
+      addWireTube([
+        new THREE.Vector3(-halfSpan + 0.46, swY, M2_BENCH_Z),
+        new THREE.Vector3(-halfSpan + 0.28, -2.78, 1.15),
+        new THREE.Vector3(-halfSpan, -halfH - 0.12, 0.08),
+        new THREE.Vector3(-halfSpan, -halfH - 0.05, 0)
+      ], m2LeadMat1, 24);
+
+      // 1C: Top clamp of Wire 1 -> Outside left of field plate -> Down to bench -> Battery 1 outer terminal
+      addWireTube([
+        new THREE.Vector3(-halfSpan, halfH + 0.05, 0),
+        new THREE.Vector3(-halfSpan, halfH + 0.40, 0),
+        new THREE.Vector3(-outerLoopX, halfH + 0.36, 0),
+        new THREE.Vector3(-outerLoopX, 0, 0.15),
+        new THREE.Vector3(-outerLoopX, -2.68, 0.95),
+        new THREE.Vector3(b1X + m2Batt1.outerLocalX - 0.18, -2.68, M2_BENCH_Z),
+        new THREE.Vector3(b1X + m2Batt1.outerLocalX, termY, M2_BENCH_Z)
+      ], m2LeadMat1Ret, 56);
+
+      // --- CIRCUIT 2 (RIGHT WIRE) ---
+      // 2A: Battery 2 inner terminal -> Switch K2 right terminal
+      addWireTube([
+        new THREE.Vector3(b2X + m2Batt2.innerLocalX, termY, M2_BENCH_Z),
+        new THREE.Vector3(b2X + m2Batt2.innerLocalX - 0.25, -2.72, M2_BENCH_Z + 0.12),
+        new THREE.Vector3(halfSpan + 0.46, swY, M2_BENCH_Z)
+      ], m2LeadMat2, 20);
+
+      // 2B: Switch K2 left terminal -> Bottom clamp of Wire 2
+      addWireTube([
+        new THREE.Vector3(halfSpan - 0.46, swY, M2_BENCH_Z),
+        new THREE.Vector3(halfSpan - 0.28, -2.78, 1.15),
+        new THREE.Vector3(halfSpan, -halfH - 0.12, 0.08),
+        new THREE.Vector3(halfSpan, -halfH - 0.05, 0)
+      ], m2LeadMat2, 24);
+
+      // 2C: Top clamp of Wire 2 -> Outside right of field plate -> Down to bench -> Battery 2 outer terminal
+      addWireTube([
+        new THREE.Vector3(halfSpan, halfH + 0.05, 0),
+        new THREE.Vector3(halfSpan, halfH + 0.40, 0),
+        new THREE.Vector3(outerLoopX, halfH + 0.36, 0),
+        new THREE.Vector3(outerLoopX, 0, 0.15),
+        new THREE.Vector3(outerLoopX, -2.68, 0.95),
+        new THREE.Vector3(b2X + m2Batt2.outerLocalX + 0.18, -2.68, M2_BENCH_Z),
+        new THREE.Vector3(b2X + m2Batt2.outerLocalX, termY, M2_BENCH_Z)
+      ], m2LeadMat2Ret, 56);
+    }
 
     // =========================================================================
     // 4. STATE & PHYSICS CALCULATIONS
@@ -1064,10 +1443,18 @@
         statusBanner.classList.add('hidden');
       }
 
-      // Magnet pole flip visual
-      m1MagnetGroup.rotation.y = state.m1BDir > 0 ? 0 : Math.PI;
-      m1FieldArrows.forEach(a => a.setDirection(new THREE.Vector3(state.m1BDir, 0, 0)));
+      // Magnet pole flip visual (swap left/right poles & keep yoke behind; arrows always strictly inside gap!)
+      const nOnLeft = state.m1BDir > 0;
+      m1PoleLeft.material = nOnLeft ? matPoleN : matPoleS;
+      m1PoleRight.material = nOnLeft ? matPoleS : matPoleN;
+      lblN.position.x = nOnLeft ? -2.55 : 2.55;
+      lblS.position.x = nOnLeft ? 2.55 : -2.55;
+      m1FieldArrows.forEach(a => {
+        a.position.x = -1.90 * state.m1BDir;
+        a.setDirection(new THREE.Vector3(state.m1BDir, 0, 0));
+      });
       m1WirePivot.rotation.y = (90 - state.m1Theta) * Math.PI / 180;
+      m1FieldCache.dirty = true;
     }
 
     function updateMode2UI() {
@@ -1097,7 +1484,12 @@
 
       // Neutral point calculation
       const nVal = document.getElementById('m2-neutral-val');
-      const halfSpan = 0.8 + (state.m2D / 20) * 1.8;
+      const halfSpan = 0.75 + (state.m2D / 20) * 1.45;
+      // Flip battery terminal polarity colors to match current direction
+      m2Batt1.matInner.color.setHex(state.m2I1 >= 0 ? 0xef4444 : 0x2563eb);
+      m2Batt1.matOuter.color.setHex(state.m2I1 >= 0 ? 0x2563eb : 0xef4444);
+      m2Batt2.matInner.color.setHex(state.m2I2 >= 0 ? 0xef4444 : 0x2563eb);
+      m2Batt2.matOuter.color.setHex(state.m2I2 >= 0 ? 0x2563eb : 0xef4444);
       if (i1 === 0 || i2 === 0) {
         nVal.textContent = 'أحد المفتاحين مفتوح (لا يوجد تياران)';
         neutralMarker.visible = false;
@@ -1143,6 +1535,7 @@
       ctrl2.classList.toggle('hidden', m !== 2);
       tab1.className = m === 1 ? 'py-2 px-2 rounded-lg text-xs font-extrabold transition bg-blue-600 text-white shadow' : 'py-2 px-2 rounded-lg text-xs font-extrabold transition opacity-75 hover:opacity-100';
       tab2.className = m === 2 ? 'py-2 px-2 rounded-lg text-xs font-extrabold transition bg-blue-600 text-white shadow' : 'py-2 px-2 rounded-lg text-xs font-extrabold transition opacity-75 hover:opacity-100';
+      if (m === 1) m1FieldCache.dirty = true;
       if (m === 2) fieldCache.dirty = true;
       updateMode1UI(); updateMode2UI();
     }
@@ -1188,8 +1581,15 @@
       document.getElementById('m1-th-slider').value = state.m1Theta;
       updateMode1UI();
     }));
-    document.getElementById('m1-chk-crowding').addEventListener('change', e => { m1CrowdingGroup.visible = e.target.checked; });
-    document.getElementById('m1-chk-triad').addEventListener('change', e => { m1TriadGroup.visible = e.target.checked; });
+    document.getElementById('m1-chk-crowding').addEventListener('change', e => {
+      m1CrowdingGroup.visible = e.target.checked;
+      m1FieldGroup.visible = !e.target.checked;
+      if (e.target.checked) m1FieldCache.dirty = true;
+    });
+    document.getElementById('m1-chk-triad').addEventListener('change', e => {
+      m1TriadGroup.visible = e.target.checked;
+      arrB.visible = e.target.checked;
+    });
 
     // Mode 2 listeners
     const btnK1 = document.getElementById('m2-btn-k1'), btnK2 = document.getElementById('m2-btn-k2');
@@ -1287,6 +1687,7 @@
       scene.background = new THREE.Color(isLight ? 0xf8fafc : 0x0f172a);
       btnTheme.textContent = isLight ? '🌙 الوضع الداكن (للشرح)' : '☀️ وضع المذكرة (أبيض)';
       fieldCache.dirty = true;
+      m1FieldCache.dirty = true;
     });
 
     const toast = document.getElementById('toast');
@@ -1301,10 +1702,10 @@
     });
 
     const camPresets = {
-      iso:   { pos: new THREE.Vector3(5.4, 4.2, 8.6),  target: new THREE.Vector3(0, 0, 0) },
-      top:   { pos: new THREE.Vector3(0, 10.5, 0.1),   target: new THREE.Vector3(0, 0, 0) },
-      front: { pos: new THREE.Vector3(0, 0.8, 9.8),    target: new THREE.Vector3(0, 0, 0) },
-      reset: { pos: new THREE.Vector3(5.4, 4.2, 8.6),  target: new THREE.Vector3(0, 0, 0) }
+      iso:   { pos: new THREE.Vector3(5.6, 4.4, 9.6),  target: new THREE.Vector3(0, -0.2, 0) },
+      top:   { pos: new THREE.Vector3(0, 11.2, 0.1),   target: new THREE.Vector3(0, 0, 0) },
+      front: { pos: new THREE.Vector3(0, 0.6, 10.8),   target: new THREE.Vector3(0, -0.2, 0) },
+      reset: { pos: new THREE.Vector3(5.6, 4.4, 9.6),  target: new THREE.Vector3(0, -0.2, 0) }
     };
     let camAnim = null;
     document.querySelectorAll('.cam-btn').forEach(btn => {
@@ -1333,8 +1734,8 @@
       if (state.mode === 1) {
         const effI = state.m1Switch ? state.m1I : 0;
         const sinTh = Math.sin(state.m1Theta * Math.PI / 180);
-        const signedForce = state.m1B * effI * state.m1L * sinTh;
-        const targetBow = Math.max(-1.45, Math.min(1.45, signedForce * 0.14));
+        const signedForce = state.m1B * state.m1BDir * effI * state.m1L * sinTh;
+        const targetBow = Math.max(-0.92, Math.min(0.92, signedForce * 0.095));
 
         // Spring-damper jump physics
         const acc = (targetBow - state.m1Bow) * 48 - state.m1BowVel * 8.5;
@@ -1374,12 +1775,33 @@
         if (hasI) arrI.setDirection(new THREE.Vector3(0, 0, Math.sign(effI)));
         arrB.setDirection(new THREE.Vector3(state.m1BDir, 0, 0));
 
-        // Crowding labels position
+        // Live Catapult Resultant Field update (crowding vs rarefaction)
         if (m1CrowdingGroup.visible) {
-          crowdRing.position.set(0, state.m1Bow, 0);
-          const upForce = signedForce >= 0;
-          crowdLblHigh.position.set(0, state.m1Bow + (upForce ? -1.05 : 1.05), 0);
-          crowdLblLow.position.set(0, state.m1Bow + (upForce ? 1.05 : -1.05), 0);
+          const b0Now = state.m1B * state.m1BDir;
+          const iPerpNow = effI * sinTh;
+          const ywNow = state.m1Bow;
+          const moved1 = Math.abs(ywNow - m1FieldCache.yw) > 0.008;
+          const changed1 = m1FieldCache.dirty || b0Now !== m1FieldCache.b0 || Math.abs(iPerpNow - m1FieldCache.iPerp) > 0.005 || isLight !== m1FieldCache.light;
+          if (changed1 || (moved1 && (now - m1FieldCache.lastDraw > 45 || Math.abs(state.m1BowVel) < 0.02))) {
+            renderMode1CatapultField(b0Now, iPerpNow, ywNow, isLight);
+            m1FieldCache.b0 = b0Now;
+            m1FieldCache.iPerp = iPerpNow;
+            m1FieldCache.yw = ywNow;
+            m1FieldCache.light = isLight;
+            m1FieldCache.lastDraw = now;
+            m1FieldCache.dirty = false;
+          }
+
+          const showZoneLbls = Math.abs(signedForce) > 0.05;
+          crowdLblHigh.visible = showZoneLbls;
+          crowdLblLow.visible = showZoneLbls;
+          if (showZoneLbls) {
+            const upForce = signedForce > 0;
+            const yCrowded = upForce ? Math.max(-1.12, ywNow - 0.72) : Math.min(1.18, ywNow + 0.72);
+            const yRarefied = upForce ? Math.min(1.18, ywNow + 0.72) : Math.max(-1.12, ywNow - 0.72);
+            crowdLblHigh.position.set(0, yCrowded, 0.12);
+            crowdLblLow.position.set(0, yRarefied, 0.12);
+          }
         }
       }
 
@@ -1387,8 +1809,13 @@
       if (state.mode === 2) {
         const i1 = state.m2K1 ? state.m2I1 : 0;
         const i2 = state.m2K2 ? state.m2I2 : 0;
-        const halfSpan = 0.8 + (state.m2D / 20) * 1.8;
-        const halfH = 1.6 + state.m2L * 0.55;
+        const halfSpan = 0.75 + (state.m2D / 20) * 1.45;
+        const halfH = 1.48 + state.m2L * 0.34;
+        if (Math.abs(halfSpan - m2LeadsCache.halfSpan) > 0.001 || Math.abs(halfH - m2LeadsCache.halfH) > 0.001) {
+          rebuildMode2CircuitLeads(halfSpan, halfH);
+          m2LeadsCache.halfSpan = halfSpan;
+          m2LeadsCache.halfH = halfH;
+        }
 
         const signedForce = (i1 * i2) / Math.max(4, state.m2D);
         // Positive product => attract (bow inward); Negative => repel (bow outward)
