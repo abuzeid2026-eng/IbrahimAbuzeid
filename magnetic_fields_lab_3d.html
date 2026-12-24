@@ -75,7 +75,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Theme-adaptive UI classes */
+    /* Theme-adaptive UI classes (Preserved exactly!) */
     .theme-dark .ui-panel {
       background: rgba(15, 23, 42, 0.90);
       color: #f8fafc;
@@ -123,11 +123,11 @@
   <div id="canvas-container"></div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full text-sm font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-300 bg-emerald-600 text-white">
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full text-sm font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-300 bg-emerald-600 text-white">
     تم حفظ اللقطة بنجاح!
   </div>
 
-  <!-- Top-Center Experiment Tab Switcher -->
+  <!-- Top-Center Experiment Tab Switcher (Preserved!) -->
   <div class="fixed top-3 left-1/2 -translate-x-1/2 z-30 ui-float p-1 rounded-2xl border shadow-xl backdrop-blur-xl flex items-center gap-1 max-w-[94vw]">
     <button data-tab="wire" class="exp-tab px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-blue-600 text-white shadow">
       1. السلك المستقيم
@@ -140,7 +140,7 @@
     </button>
   </div>
 
-  <!-- Top-Left Floating Action Toolbar -->
+  <!-- Top-Left Floating Action Toolbar (Preserved!) -->
   <div class="fixed top-16 sm:top-3 left-3 z-30 flex flex-wrap items-center gap-1.5">
     <button id="btn-toggle-panel" class="ui-float px-3 py-2 rounded-xl font-bold text-xs shadow-lg backdrop-blur-md border transition flex items-center gap-1.5">
       <span>☰</span>
@@ -155,11 +155,11 @@
     </button>
   </div>
 
-  <!-- Bottom-Left Floating Camera Presets & Compass Hint -->
-  <div class="fixed bottom-3 left-3 z-20 flex flex-col gap-1.5 max-w-[calc(100vw-24px)]">
-    <div class="ui-float px-3 py-1 rounded-xl border text-[11px] font-bold opacity-90 backdrop-blur-md inline-flex items-center gap-1.5 w-fit">
+  <!-- Bottom-Left Floating Camera Presets & Compass Hint (Lifted cleanly so never clipped!) -->
+  <div class="fixed bottom-4 left-3 z-20 flex flex-col gap-1.5 max-w-[calc(100vw-24px)]">
+    <div class="ui-float px-3 py-1.5 rounded-xl border text-[11px] font-bold opacity-95 backdrop-blur-md inline-flex items-center gap-1.5 w-fit shadow">
       <span>🧭</span>
-      <span>اضغط على الورق المقوى لتحريك البوصلة لأي نقطة</span>
+      <span>اسحب زالق الريوستات لتغيير التيار • اضغط على المفتاح K • اضغط على الورقة لتحريك البوصلة</span>
     </div>
     <div class="flex flex-wrap items-center gap-1.5">
       <button data-cam="iso" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md bg-blue-600 text-white transition">منظور 3D</button>
@@ -177,13 +177,36 @@
     <div class="p-3.5 border-b border-slate-500/20 flex items-center justify-between">
       <div>
         <h1 class="text-base font-extrabold leading-tight">معمل المجالات المغناطيسية 3D</h1>
-        <p class="text-[11px] opacity-70">برادة الحديد والفيض — فيزياء الثانوية العامة</p>
+        <p class="text-[11px] opacity-70">Physics Fuel — برادة الحديد والفيض</p>
       </div>
       <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-blue-600/20 text-blue-400 border border-blue-500/30">الفصل 2</span>
     </div>
 
     <!-- Scrollable Controls -->
     <div class="flex-1 overflow-y-auto panel-scroll p-3.5 space-y-3">
+
+      <!-- 0. Interactive Knife Switch & Sliding Rheostat Control (Synced with 3D!) -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-extrabold opacity-90">⚡ الدائرة: المفتاح والريوستات</h2>
+          <span id="sw-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">مغلق (التيار يمر)</span>
+        </div>
+        <button id="btn-switch" class="w-full py-2 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white shadow transition active:scale-95">
+          🔌 فتح المفتاح K (قطع التيار)
+        </button>
+
+        <!-- Sliding Rheostat Readout & Control -->
+        <div class="pt-2 border-t border-slate-500/20 space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span>مقاومة الريوستات (<span class="ltr-num">R_v</span>)</span>
+            <span id="val-rv" class="ltr-num px-2 py-0.5 rounded bg-amber-500/25 text-amber-300 border border-amber-500/40 font-extrabold">2.0 Ω</span>
+          </div>
+          <input id="sl-rv" type="range" min="0" max="18" step="0.2" value="2.0" class="w-full bg-gradient-to-l from-amber-500 to-emerald-500" />
+          <div id="ohm-readout" class="text-[10px] text-center opacity-80 ltr-num py-1 rounded-lg bg-slate-950/25">
+            I = V_B / (R₀ + R_v) = 20 / (2.0 + 2.0) = 5.0 A
+          </div>
+        </div>
+      </section>
 
       <!-- 1. Iron Filings & Tap Cardboard Controls (Shared) -->
       <section class="ui-card p-3 rounded-2xl border space-y-2.5">
@@ -347,34 +370,44 @@
 
   <script>
     // =========================================================================
-    // 1. GLOBAL STATE & CONSTANTS
+    // 1. GLOBAL STATE & PHYSICAL CONSTANTS
     // =========================================================================
     const BOARD_W = 12.0;
     const BOARD_D = 8.8;
     const BOARD_H = 0.14;
     const BOARD_TOP_Y = BOARD_H / 2; // +0.07
+    const SOL_R = 1.15;              // Visual solenoid radius
+    const FILING_COUNT = 3200;
+
+    // Realistic DC Circuit Constants for Ohm's Law (I = VB / (R0 + Rv))
+    const CIRCUIT_VB = 20.0;   // 20 V DC Battery
+    const CIRCUIT_R0 = 2.0;    // 2.0 Ω fixed circuit/coil resistance
+    const RHEO_R_MAX = 18.0;   // 0..18 Ω sliding rheostat -> I ranges smoothly from 1.0 A to 10.0 A!
 
     const state = {
       tab: 'wire',       // 'wire' | 'coil' | 'solenoid'
+      switchClosed: true,
+      rheoRv: 2.0,       // Rheostat active resistance (0..18 Ω)
       I: 5.0,            // Current magnitude (0..10 A)
-      iDir: 1,           // +1 or -1
+      iDir: 1,           // +1: wire UP (+Y) | coil/solenoid UP in front (+Z) -> N on LEFT (-X)
+                         // -1: wire DOWN (-Y) | coil/solenoid DOWN in front (+Z) -> N on RIGHT (+X)
       // Wire
-      wireD: 10,         // cm (visual compass radius)
+      wireD: 10,         // cm
       // Circular Coil
       coilN: 4,
-      coilRcm: 10,       // cm (6..16) -> visual radius 1.15..2.75
+      coilRcm: 10,       // cm (6..16)
       coilCore: false,
       coilMag: false,
       // Solenoid
       solN: 8,
-      solLcm: 24,        // cm (14..36) -> visual length 3.2..7.2
+      solLcm: 24,        // cm (14..36)
       solCore: false,
       solMag: false,
       // Iron filings mechanics
-      alignment: 1.0,    // 0 (scattered) -> 1.0 (fully aligned)
+      alignment: 1.0,
       targetAlignment: 1.0,
       autoAlign: true,
-      tapShake: 0,       // vertical bounce amplitude
+      tapShake: 0,
       // Visual layers
       showFilings: true,
       showFlux3D: false,
@@ -388,6 +421,16 @@
       compZ: 0.0
     };
 
+    function getEffectiveI() {
+      return state.switchClosed ? state.I : 0;
+    }
+    function getCoilVisualR() {
+      return 1.15 + ((state.coilRcm - 6) / 10) * 1.10; // 1.15..2.25
+    }
+    function getSolVisualL() {
+      return 3.2 + ((state.solLcm - 14) / 22) * 3.8;   // 3.20..7.00
+    }
+
     // =========================================================================
     // 2. THREE.JS SCENE, CAMERA, RENDERER & LIGHTING
     // =========================================================================
@@ -398,10 +441,7 @@
     const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 120);
     camera.position.set(6.5, 7.8, 9.2);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      preserveDrawingBuffer: true // Required for PNG export
-    });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
@@ -418,9 +458,8 @@
     controls.maxDistance = 26.0;
     controls.maxPolarAngle = Math.PI / 2 + 0.15;
 
-    // Studio Lighting
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 0.9));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.1);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 0.92));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.08);
     keyLight.position.set(7, 14, 8);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
@@ -430,12 +469,12 @@
     keyLight.shadow.camera.bottom = -10;
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.45);
+    const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.48);
     fillLight.position.set(-8, 6, -6);
     scene.add(fillLight);
 
     // Helper: Crisp 3D Canvas Sprite Label
-    function createLabelSprite(text, bgColor, textColor = '#ffffff', fontSize = 60, w = 140, h = 110, scale = 0.72) {
+    function createLabelSprite(text, bgColor, textColor = '#ffffff', fontSize = 58, w = 160, h = 115, scale = 0.85) {
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
       const ctx = c.getContext('2d');
@@ -443,849 +482,1373 @@
       if (bgColor !== 'transparent') {
         ctx.fillStyle = bgColor;
         ctx.beginPath();
-        ctx.roundRect(8, 8, w - 16, h - 16, 22);
+        ctx.roundRect(10, 10, w - 20, h - 20, 24);
         ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 4;
+        ctx.stroke();
       }
       ctx.fillStyle = textColor;
-      ctx.font = `bold ${fontSize}px Cairo, sans-serif`;
+      ctx.font = `800 ${fontSize}px Cairo, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(text, w / 2, h / 2 + 2);
+      ctx.fillText(text, w / 2, h / 2 + 3);
       const tex = new THREE.CanvasTexture(c);
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-      sp.scale.set((w / h) * scale, scale, 1);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set((w / 140) * scale, (h / 140) * scale, 1);
       return sp;
     }
 
     // Shared Materials
-    const matCardboardDark = new THREE.MeshStandardMaterial({ color: 0xe6d7be, roughness: 0.85, metalness: 0.02 });
-    const matCardboardLight = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9, metalness: 0.0 });
-    const matLabBase = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.25 });
-    const matPost = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.8 });
-    const matCopper = new THREE.MeshStandardMaterial({ color: 0xd97736, roughness: 0.22, metalness: 0.88 });
-    const matIronCore = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.3, metalness: 0.85 });
-    const matHole = new THREE.MeshBasicMaterial({ color: 0x0f172a });
-    const matGhostN = new THREE.MeshStandardMaterial({ color: 0xdc2626, transparent: true, opacity: 0.35, roughness: 0.4 });
-    const matGhostS = new THREE.MeshStandardMaterial({ color: 0x2563eb, transparent: true, opacity: 0.35, roughness: 0.4 });
-    const matLeadWire = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.4 });
+    const matCopper = new THREE.MeshStandardMaterial({ color: 0xc86420, roughness: 0.24, metalness: 0.86 });
+    const matBrass = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.90 });
+    const matDarkMetal = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.65 });
+    const matIronCore = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.82 });
+    const matPoleN = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.2, transparent: true, opacity: 0.72 });
+    const matPoleS = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35, metalness: 0.2, transparent: true, opacity: 0.72 });
+    const matHole = new THREE.MeshBasicMaterial({ color: 0x1e293b });
 
     // =========================================================================
-    // 3. SHARED 3D LAB WORKBENCH & CARDBOARD SHEET
+    // 3. CARDBOARD LAB TABLE + SUBTLE PAPER TEXTURE + LEGS
     // =========================================================================
-    const workbenchGroup = new THREE.Group();
-    scene.add(workbenchGroup);
-
-    // Lower Lab Base Table
-    const labBase = new THREE.Mesh(new THREE.BoxGeometry(13.6, 0.35, 10.2), matLabBase);
-    labBase.position.y = -3.15;
-    labBase.receiveShadow = true;
-    workbenchGroup.add(labBase);
-
-    // 4 Corner Support Posts
-    const postGeo = new THREE.CylinderGeometry(0.14, 0.16, 3.0, 16);
-    [[-5.5, -3.9], [5.5, -3.9], [-5.5, 3.9], [5.5, 3.9]].forEach(([px, pz]) => {
-      const p = new THREE.Mesh(postGeo, matPost);
-      p.position.set(px, -1.55, pz);
-      p.castShadow = true;
-      workbenchGroup.add(p);
-    });
-
-    // DC Power Supply Box on the lab base
-    const psuGroup = new THREE.Group();
-    psuGroup.position.set(-4.2, -2.55, 3.2);
-    const psuBody = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.9, 1.3), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.4 }));
-    const psuRed = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.18, 12), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
-    psuRed.position.set(0.55, 0.52, 0.25);
-    const psuBlk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.18, 12), new THREE.MeshStandardMaterial({ color: 0x334155 }));
-    psuBlk.position.set(-0.55, 0.52, 0.25);
-    const psuLbl = createLabelSprite('مصدر تيار DC', 'transparent', '#38bdf8', 38, 260, 80, 0.38);
-    psuLbl.position.set(0, 0.05, 0.68);
-    psuGroup.add(psuBody, psuRed, psuBlk, psuLbl);
-    workbenchGroup.add(psuGroup);
-
-    // Elevated Horizontal Cardboard Sheet (shakes vertically on "Tap Cardboard"!)
     const boardGroup = new THREE.Group();
     scene.add(boardGroup);
 
-    const cardboardMesh = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W, BOARD_H, BOARD_D), matCardboardDark);
-    cardboardMesh.receiveShadow = true;
-    cardboardMesh.castShadow = true;
-    boardGroup.add(cardboardMesh);
+    function createCardboardTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f1efe7';
+      ctx.fillRect(0, 0, 512, 512);
+      // Subtle paper fiber grain
+      for (let i = 0; i < 4200; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        const v = 228 + Math.floor(Math.random() * 20);
+        ctx.fillStyle = `rgb(${v},${v - 2},${v - 7})`;
+        ctx.fillRect(x, y, 2, 2);
+      }
+      // Faint clean lab grid lines
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.12)';
+      ctx.lineWidth = 1;
+      for (let p = 0; p <= 512; p += 32) {
+        ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(512, p); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 1.5);
+      return tex;
+    }
 
-    // Subtle border trim on cardboard
-    const borderEdges = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(BOARD_W + 0.01, BOARD_H + 0.01, BOARD_D + 0.01)),
-      new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.45 })
+    const boardMat = new THREE.MeshStandardMaterial({
+      map: createCardboardTexture(),
+      roughness: 0.85,
+      metalness: 0.02
+    });
+    const boardMesh = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W, BOARD_H, BOARD_D), boardMat);
+    boardMesh.receiveShadow = true;
+    boardGroup.add(boardMesh);
+
+    // Four clean table legs underneath
+    const legGeo = new THREE.CylinderGeometry(0.14, 0.12, 4.2, 14);
+    [[-5.2, -3.7], [5.2, -3.7], [-5.2, 3.7], [5.2, 3.7]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(legGeo, matDarkMetal);
+      leg.position.set(lx, -2.17, lz);
+      boardGroup.add(leg);
+    });
+
+    // =========================================================================
+    // 4. INTERACTIVE 3D BATTERY + 3D KNIFE SWITCH (TAP DIRECTLY IN 3D!)
+    // =========================================================================
+    const circuitBenchGroup = new THREE.Group();
+    boardGroup.add(circuitBenchGroup);
+
+    // DC Battery on front-right corner of cardboard
+    const BATT_X = 4.55, BATT_Z = 3.55;
+    const battGroup = new THREE.Group();
+    battGroup.position.set(BATT_X, BOARD_TOP_Y + 0.34, BATT_Z);
+    const battBody = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.68, 0.66), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 }));
+    battBody.castShadow = true;
+    const battTop = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.06, 0.60), matDarkMetal);
+    battTop.position.y = 0.35;
+    const battMatL = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3, metalness: 0.4 });
+    const battMatR = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3, metalness: 0.4 });
+    const battTermL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.22, 14), battMatL);
+    battTermL.position.set(-0.32, 0.46, 0);
+    const battTermR = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.22, 14), battMatR);
+    battTermR.position.set(0.32, 0.46, 0);
+    const battLbl = createLabelSprite('بطارية DC', 'rgba(15,23,42,0.9)', '#93c5fd', 32, 220, 76, 0.72);
+    battLbl.position.set(0, 0.92, 0);
+    battGroup.add(battBody, battTop, battTermL, battTermR, battLbl);
+    circuitBenchGroup.add(battGroup);
+
+    // Interactive 3D Knife Switch on front-left corner of cardboard
+    const SW_X = -4.55, SW_Z = 3.55;
+    const switchGroup = new THREE.Group();
+    switchGroup.position.set(SW_X, BOARD_TOP_Y + 0.10, SW_Z);
+    const swBase = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.20, 0.62), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 }));
+    swBase.castShadow = true;
+    const swTL = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.20, 14), matBrass);
+    swTL.position.set(-0.46, 0.14, 0);
+    const swTR = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.20, 14), matBrass);
+    swTR.position.set(0.46, 0.14, 0);
+    const swLedMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+    const swLed = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), swLedMat);
+    swLed.position.set(0, 0.14, 0.23);
+
+    const swPivot = new THREE.Group();
+    swPivot.position.set(-0.46, 0.20, 0);
+    const swBlade = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.07, 0.13), matBrass);
+    swBlade.position.set(0.48, 0, 0);
+    const swHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.28, 14), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 }));
+    swHandle.rotation.z = Math.PI / 2;
+    swHandle.position.set(1.02, 0.05, 0);
+    swPivot.add(swBlade, swHandle);
+
+    const swLbl = createLabelSprite('مفتاح K (اضغط)', 'rgba(15,23,42,0.92)', '#fde047', 30, 270, 76, 0.78);
+    swLbl.position.set(0, 0.88, 0);
+
+    // Generous invisible hitbox for effortless mobile tapping
+    const swHitbox = new THREE.Mesh(
+      new THREE.BoxGeometry(2.1, 1.4, 1.5),
+      new THREE.MeshBasicMaterial({ visible: false })
     );
-    boardGroup.add(borderEdges);
+    swHitbox.position.set(0, 0.40, 0);
+    switchGroup.add(swBase, swTL, swTR, swLed, swPivot, swLbl, swHitbox);
+    circuitBenchGroup.add(switchGroup);
+
+    // Clean insulated lead wires routing neatly under the cardboard (zero clipping!)
+    const benchLeadsGroup = new THREE.Group();
+    circuitBenchGroup.add(benchLeadsGroup);
+    const matLeadRed = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 });
+    const matLeadBlue = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.35 });
 
     // =========================================================================
-    // 4. 3,200 INSTANCED IRON FILINGS (THREE.InstancedMesh)
+    // 4B. REALISTIC 3D INTERACTIVE SLIDING RHEOSTAT (DRAG DIRECTLY IN 3D!)
     // =========================================================================
-    const NUM_FILINGS = 3200;
-    const filingGeo = new THREE.BoxGeometry(0.15, 0.026, 0.032);
-    const filingMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.78 });
-    const filingsMesh = new THREE.InstancedMesh(filingGeo, filingMat, NUM_FILINGS);
-    filingsMesh.receiveShadow = true;
-    boardGroup.add(filingsMesh);
+    // Connected strictly in series like a real physics lab rheostat:
+    // Battery Left Terminal -> Rheostat Right Bottom Terminal (coil entry)
+    // -> Active resistance wire turns (length l!) -> Sliding Wiper -> Top Metal Guide Rod
+    // -> Rheostat Left Top Terminal -> Switch K Right Terminal
+    const RHEO_X = 0.0, RHEO_Z = 3.74;
+    const RHEO_HALF_TRAVEL = 1.16; // Slider travels along X in [-1.16, +1.16]
+    const RHEO_ROD_Y = BOARD_TOP_Y + 0.76;
+    const RHEO_CYL_Y = BOARD_TOP_Y + 0.40;
 
-    const fData = {
-      rx: new Float32Array(NUM_FILINGS),
-      rz: new Float32Array(NUM_FILINGS),
-      rRot: new Float32Array(NUM_FILINGS),
-      cx: new Float32Array(NUM_FILINGS),
-      cz: new Float32Array(NUM_FILINGS),
-      cRot: new Float32Array(NUM_FILINGS),
-      tx: new Float32Array(NUM_FILINGS),
-      tz: new Float32Array(NUM_FILINGS),
-      tRot: new Float32Array(NUM_FILINGS),
-      scaleX: new Float32Array(NUM_FILINGS),
-      jitter: new Float32Array(NUM_FILINGS)
-    };
+    const rheoGroup = new THREE.Group();
+    rheoGroup.position.set(RHEO_X, 0, RHEO_Z);
+    circuitBenchGroup.add(rheoGroup);
 
-    function initRandomFilings() {
-      const marginX = BOARD_W / 2 - 0.35;
-      const marginZ = BOARD_D / 2 - 0.35;
-      for (let i = 0; i < NUM_FILINGS; i++) {
-        const x = (Math.random() * 2 - 1) * marginX;
-        const z = (Math.random() * 2 - 1) * marginZ;
-        const rot = Math.random() * Math.PI;
-        fData.rx[i] = fData.cx[i] = fData.tx[i] = x;
-        fData.rz[i] = fData.cz[i] = fData.tz[i] = z;
-        fData.rRot[i] = fData.cRot[i] = fData.tRot[i] = rot;
-        fData.scaleX[i] = 0.75 + Math.random() * 0.65;
-        fData.jitter[i] = (Math.random() - 0.5) * 0.09;
+    // Base plate resting flush on cardboard
+    const rheoBase = new THREE.Mesh(
+      new THREE.BoxGeometry(3.25, 0.08, 0.68),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.2 })
+    );
+    rheoBase.position.set(0, BOARD_TOP_Y + 0.04, 0);
+    rheoBase.castShadow = true;
+    rheoBase.receiveShadow = true;
+    rheoGroup.add(rheoBase);
+
+    // Left & Right sturdy metal end-stands
+    const standGeo = new THREE.BoxGeometry(0.18, 0.78, 0.56);
+    const standL = new THREE.Mesh(standGeo, matDarkMetal);
+    standL.position.set(-1.42, BOARD_TOP_Y + 0.45, 0);
+    standL.castShadow = true;
+    const standR = new THREE.Mesh(standGeo, matDarkMetal);
+    standR.position.set(1.42, BOARD_TOP_Y + 0.45, 0);
+    standR.castShadow = true;
+    rheoGroup.add(standL, standR);
+
+    // Ceramic insulating cylinder inside the resistance windings
+    const ceramicCyl = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.19, 0.19, 2.66, 24),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.55, metalness: 0.05 })
+    );
+    ceramicCyl.rotation.z = Math.PI / 2;
+    ceramicCyl.position.set(0, RHEO_CYL_Y, 0);
+    ceramicCyl.castShadow = true;
+    rheoGroup.add(ceramicCyl);
+
+    // 34 individual resistance wire rings so active length (l) lights up dynamically!
+    const RHEO_TURNS = 34;
+    const matRheoActive = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.55, roughness: 0.25, metalness: 0.85
+    });
+    const matRheoInactive = new THREE.MeshStandardMaterial({
+      color: 0x64748b, roughness: 0.42, metalness: 0.78
+    });
+    const rheoTurnMeshes = [];
+    const rheoTurnGeo = new THREE.TorusGeometry(0.206, 0.019, 8, 22);
+    for (let i = 0; i < RHEO_TURNS; i++) {
+      const tx = -RHEO_HALF_TRAVEL + (i / (RHEO_TURNS - 1)) * (2 * RHEO_HALF_TRAVEL);
+      const ring = new THREE.Mesh(rheoTurnGeo, matRheoInactive);
+      ring.rotation.y = Math.PI / 2;
+      ring.position.set(tx, RHEO_CYL_Y, 0);
+      ring.userData.tx = tx;
+      rheoGroup.add(ring);
+      rheoTurnMeshes.push(ring);
+    }
+
+    // Polished Top Metal Guide Rod (carries current from slider to Left Top Terminal!)
+    const topRod = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.042, 0.042, 3.04, 16),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.18, metalness: 0.94 })
+    );
+    topRod.rotation.z = Math.PI / 2;
+    topRod.position.set(0, RHEO_ROD_Y, 0);
+    rheoGroup.add(topRod);
+
+    // Real Binding Terminals:
+    // 1) Right Bottom Terminal (entry to wound resistance coil)
+    const termCoilR = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.20, 14), matBrass);
+    termCoilR.rotation.z = Math.PI / 2;
+    termCoilR.position.set(1.56, RHEO_CYL_Y - 0.08, 0);
+    const termCapR = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.07, 14), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+    termCapR.rotation.z = Math.PI / 2;
+    termCapR.position.set(1.66, RHEO_CYL_Y - 0.08, 0);
+
+    // 2) Left Top Terminal (exit from metal guide rod -> goes to Switch K!)
+    const termRodL = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.20, 14), matBrass);
+    termRodL.rotation.z = Math.PI / 2;
+    termRodL.position.set(-1.56, RHEO_ROD_Y, 0);
+    const termCapL = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.07, 14), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+    termCapL.rotation.z = Math.PI / 2;
+    termCapL.position.set(-1.66, RHEO_ROD_Y, 0);
+
+    // 3) Unused Left Bottom Terminal (authentic lab rheostat detail)
+    const termUnusedL = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.16, 12), matDarkMetal);
+    termUnusedL.rotation.z = Math.PI / 2;
+    termUnusedL.position.set(-1.54, RHEO_CYL_Y - 0.08, 0);
+    rheoGroup.add(termCoilR, termCapR, termRodL, termCapL, termUnusedL);
+
+    // Interactive Sliding Contact / Wiper Assembly (Moves along X!)
+    const rheoSliderGroup = new THREE.Group();
+    rheoSliderGroup.position.set(0, 0, 0);
+    rheoGroup.add(rheoSliderGroup);
+
+    const sliderBlock = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, 0.18, 0.34),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.75 })
+    );
+    sliderBlock.position.set(0, RHEO_ROD_Y, 0);
+    sliderBlock.castShadow = true;
+
+    // Brass wiper spring contact pressing down onto the resistance coil
+    const wiperArm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.18, 0.12), matBrass);
+    wiperArm.position.set(0, RHEO_ROD_Y - 0.16, 0);
+    const wiperShoe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.22), matBrass);
+    wiperShoe.position.set(0, RHEO_CYL_Y + 0.22, 0);
+
+    // Bold high-visibility ergonomic grip knob on top (yellow/black lab handle)
+    const knobStem = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.14, 16), matDarkMetal);
+    knobStem.position.set(0, RHEO_ROD_Y + 0.14, 0);
+    const knobGrip = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.22, 0.42),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.32, metalness: 0.25 })
+    );
+    knobGrip.position.set(0, RHEO_ROD_Y + 0.28, 0);
+    knobGrip.castShadow = true;
+
+    // Generous invisible hitbox on slider knob + full track hitbox for effortless mobile drag!
+    const rheoKnobHitbox = new THREE.Mesh(
+      new THREE.BoxGeometry(1.15, 1.25, 1.25),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    rheoKnobHitbox.position.set(0, RHEO_ROD_Y + 0.15, 0);
+    rheoSliderGroup.add(sliderBlock, wiperArm, wiperShoe, knobStem, knobGrip, rheoKnobHitbox);
+
+    const rheoTrackHitbox = new THREE.Mesh(
+      new THREE.BoxGeometry(2.9, 1.0, 1.1),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    rheoTrackHitbox.position.set(0, RHEO_CYL_Y + 0.28, 0);
+    rheoGroup.add(rheoTrackHitbox);
+
+    // Dynamic Live Floating Label above Rheostat (shows R_v & I right in 3D!)
+    const rheoLblCanvas = document.createElement('canvas');
+    rheoLblCanvas.width = 440; rheoLblCanvas.height = 88;
+    const rheoLblCtx = rheoLblCanvas.getContext('2d');
+    const rheoLblTex = new THREE.CanvasTexture(rheoLblCanvas);
+    const rheoLblSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: rheoLblTex, transparent: true, depthTest: false }));
+    rheoLblSprite.scale.set(2.45, 0.49, 1);
+    rheoLblSprite.position.set(0, RHEO_ROD_Y + 0.82, 0);
+    rheoGroup.add(rheoLblSprite);
+
+    function updateRheostat3DVisuals() {
+      // u = 0 -> min resistance (slider right +1.16); u = 1 -> max resistance (slider left -1.16)
+      const u = Math.max(0, Math.min(1, state.rheoRv / RHEO_R_MAX));
+      const sliderX = RHEO_HALF_TRAVEL - u * (2 * RHEO_HALF_TRAVEL);
+      rheoSliderGroup.position.x = sliderX;
+
+      // Highlight ONLY the active coil turns between right entry terminal (+1.16) and sliderX!
+      const isFlowing = getEffectiveI() > 0.01;
+      for (let i = 0; i < RHEO_TURNS; i++) {
+        const ring = rheoTurnMeshes[i];
+        const isActive = isFlowing && (ring.userData.tx >= sliderX - 0.04);
+        ring.material = isActive ? matRheoActive : matRheoInactive;
+      }
+
+      // Redraw crisp floating label
+      const ctx = rheoLblCtx;
+      ctx.clearRect(0, 0, 440, 88);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.beginPath();
+      ctx.roundRect(8, 8, 424, 72, 22);
+      ctx.fill();
+      ctx.strokeStyle = isFlowing ? 'rgba(245, 158, 11, 0.85)' : 'rgba(148, 163, 184, 0.5)';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.font = '800 30px Cairo, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const iShow = getEffectiveI().toFixed(1);
+      ctx.fillText(`ريوستات (اسحب): R = ${state.rheoRv.toFixed(1)}Ω | I = ${iShow}A`, 220, 46);
+      rheoLblTex.needsUpdate = true;
+    }
+
+    // Series Lead 1: Battery Left Terminal -> Rheostat Right Bottom Terminal (coil entry)
+    const leadBattToRheo = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(BATT_X - 0.32, BOARD_TOP_Y + 0.80, BATT_Z),
+      new THREE.Vector3(BATT_X - 0.72, BOARD_TOP_Y + 0.25, RHEO_Z + 0.16),
+      new THREE.Vector3(2.55, BOARD_TOP_Y + 0.12, RHEO_Z + 0.12),
+      new THREE.Vector3(RHEO_X + 1.66, RHEO_CYL_Y - 0.08, RHEO_Z)
+    ]);
+    circuitBenchGroup.add(new THREE.Mesh(new THREE.TubeGeometry(leadBattToRheo, 32, 0.036, 8, false), matLeadRed));
+
+    // Series Lead 2: Rheostat Left Top Terminal (guide rod exit) -> Switch K Right Terminal
+    const leadRheoToSw = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(RHEO_X - 1.66, RHEO_ROD_Y, RHEO_Z),
+      new THREE.Vector3(-2.45, BOARD_TOP_Y + 0.42, RHEO_Z + 0.08),
+      new THREE.Vector3(-3.35, BOARD_TOP_Y + 0.16, SW_Z + 0.12),
+      new THREE.Vector3(SW_X + 0.46, BOARD_TOP_Y + 0.24, SW_Z)
+    ]);
+    circuitBenchGroup.add(new THREE.Mesh(new THREE.TubeGeometry(leadRheoToSw, 32, 0.036, 8, false), matLeadRed));
+
+    // Dynamic under-board connecting wires to current conductor ends
+    function rebuildUnderBoardLeads() {
+      while (benchLeadsGroup.children.length > 0) {
+        const c = benchLeadsGroup.children[0];
+        if (c.geometry) c.geometry.dispose();
+        benchLeadsGroup.remove(c);
+      }
+
+      function addLead(pts, mat) {
+        const mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, 0.036, 8, false), mat);
+        benchLeadsGroup.add(mesh);
+      }
+
+      // Grommets where switch & battery leads drop through the front corners
+      const g1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.18, 12), matBrass);
+      g1.position.set(SW_X - 0.78, 0, SW_Z);
+      const g2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.18, 12), matBrass);
+      g2.position.set(BATT_X + 0.72, 0, BATT_Z);
+      benchLeadsGroup.add(g1, g2);
+
+      let leftTarget, rightTarget;
+      if (state.tab === 'wire') {
+        leftTarget = new THREE.Vector3(0, -2.55, 0);
+        rightTarget = new THREE.Vector3(0, 2.55, 0);
+      } else if (state.tab === 'coil') {
+        const r = getCoilVisualR();
+        leftTarget = new THREE.Vector3(-0.18, -r, 0);
+        rightTarget = new THREE.Vector3(0.18, -r, 0);
+      } else {
+        const halfL = getSolVisualL() / 2;
+        leftTarget = new THREE.Vector3(-halfL, -SOL_R, 0);
+        rightTarget = new THREE.Vector3(halfL, -SOL_R, 0);
+      }
+
+      // Switch Left Terminal -> Drop through grommet -> Under board -> leftTarget
+      addLead([
+        new THREE.Vector3(SW_X - 0.46, BOARD_TOP_Y + 0.24, SW_Z),
+        new THREE.Vector3(SW_X - 0.78, BOARD_TOP_Y + 0.14, SW_Z),
+        new THREE.Vector3(SW_X - 0.78, -0.55, SW_Z),
+        new THREE.Vector3(leftTarget.x - 0.6, Math.min(-1.1, leftTarget.y - 0.2), 1.6),
+        leftTarget
+      ], matLeadRed);
+
+      // Battery Right Terminal -> Drop through grommet -> Under board -> rightTarget
+      if (state.tab === 'wire') {
+        // Neat outer return arch from top of vertical wire down to battery
+        addLead([
+          new THREE.Vector3(BATT_X + 0.32, BOARD_TOP_Y + 0.80, BATT_Z),
+          new THREE.Vector3(BATT_X + 0.72, BOARD_TOP_Y + 0.14, BATT_Z),
+          new THREE.Vector3(5.65, 0.2, 0.0),
+          new THREE.Vector3(5.40, 2.55, 0.0),
+          rightTarget
+        ], matLeadBlue);
+      } else {
+        addLead([
+          new THREE.Vector3(BATT_X + 0.32, BOARD_TOP_Y + 0.80, BATT_Z),
+          new THREE.Vector3(BATT_X + 0.72, BOARD_TOP_Y + 0.14, BATT_Z),
+          new THREE.Vector3(BATT_X + 0.72, -0.55, BATT_Z),
+          new THREE.Vector3(rightTarget.x + 0.6, Math.min(-1.1, rightTarget.y - 0.2), 1.6),
+          rightTarget
+        ], matLeadBlue);
       }
     }
-    initRandomFilings();
 
     // =========================================================================
-    // 5. FAST 2D BIOT-SAVART FIELD & STREAMFUNCTION SOLVER (64x48 GRID)
+    // 5. EXACT BIOT-SAVART MAGNETIC FIELD EVALUATOR (100% RIGHT-HAND RULE!)
     // =========================================================================
-    const NX = 64, NZ = 48;
-    const GX_MIN = -5.8, GX_MAX = 5.8;
-    const GZ_MIN = -4.2, GZ_MAX = 4.2;
-    const DX = (GX_MAX - GX_MIN) / (NX - 1);
-    const DZ = (GZ_MAX - GZ_MIN) / (NZ - 1);
-
-    const gridBx = new Float32Array(NX * NZ);
-    const gridBz = new Float32Array(NX * NZ);
-    const gridPsi = new Float32Array(NX * NZ);
-
-    function getVisualCoilR() {
-      return 0.55 + (state.coilRcm / 16) * 2.15; // 1.35..2.70
+    // Precomputed trig for 16-segment loop integration (fast & super accurate!)
+    const BS_NSEG = 16;
+    const bsDphi = (2 * Math.PI) / BS_NSEG;
+    const bsSin = new Float32Array(BS_NSEG);
+    const bsCos = new Float32Array(BS_NSEG);
+    for (let k = 0; k < BS_NSEG; k++) {
+      const phi = (k + 0.5) * bsDphi;
+      bsSin[k] = Math.sin(phi);
+      bsCos[k] = Math.cos(phi);
     }
-    function getVisualSolL() {
-      return 1.6 + (state.solLcm / 36) * 5.6;    // 3.78..7.20
-    }
-    const SOL_R = 1.15;
 
-    // Exact field vector (Bx, Bz) at any (x, z) in cardboard plane y = 0
-    function evaluateFieldAt(x, z) {
-      const Ieff = state.I * state.iDir;
-      if (Math.abs(Ieff) < 0.01) return { bx: 0, bz: 0 };
+    // Returns { bx, bz } on the cardboard plane (y = 0) with exact Ampere Right-Hand Rule:
+    // - wire: iDir = +1 (UP +Y) => B = (z, -x)/r^2 => CCW from top!
+    // - coil / solenoid: iDir = +1 (UP in front +Z, DOWN in back -Z) => B_inside = -X (N on LEFT, S on RIGHT)!
+    //                    iDir = -1 (DOWN in front +Z, UP in back -Z) => B_inside = +X (N on RIGHT, S on LEFT)!
+    function evalFieldXZ(px, pz) {
+      const effI = getEffectiveI();
+      if (effI <= 0.01) return { bx: 0, bz: 0 };
+
+      const dir = state.iDir;
+      const scaleI = effI / 5.0;
 
       if (state.tab === 'wire') {
-        const r2 = x * x + z * z + 0.03;
-        const fac = (2.0 * Ieff) / r2;
-        return { bx: fac * z, bz: -fac * x };
-      } else if (state.tab === 'coil') {
-        return sampleGridField(x, z);
-      } else {
-        return sampleGridField(x, z);
+        const r2 = px * px + pz * pz + 0.06;
+        const k = (3.2 * scaleI * dir) / r2;
+        return { bx: k * pz, bz: -k * px };
       }
-    }
 
-    function sampleGridField(x, z) {
-      const fx = Math.max(0, Math.min(NX - 1.001, (x - GX_MIN) / DX));
-      const fz = Math.max(0, Math.min(NZ - 1.001, (z - GZ_MIN) / DZ));
-      const ix = Math.floor(fx), iz = Math.floor(fz);
-      const tx = fx - ix, tz = fz - iz;
-      const i00 = iz * NX + ix;
-      const i10 = i00 + 1;
-      const i01 = i00 + NX;
-      const i11 = i01 + 1;
-      const bx = (1 - tz) * ((1 - tx) * gridBx[i00] + tx * gridBx[i10]) + tz * ((1 - tx) * gridBx[i01] + tx * gridBx[i11]);
-      const bz = (1 - tz) * ((1 - tx) * gridBz[i00] + tx * gridBz[i10]) + tz * ((1 - tx) * gridBz[i01] + tx * gridBz[i11]);
-      return { bx, bz };
-    }
-
-    function sampleGridPsi(x, z) {
-      const fx = Math.max(0, Math.min(NX - 1.001, (x - GX_MIN) / DX));
-      const fz = Math.max(0, Math.min(NZ - 1.001, (z - GZ_MIN) / DZ));
-      const ix = Math.floor(fx), iz = Math.floor(fz);
-      const tx = fx - ix, tz = fz - iz;
-      const i00 = iz * NX + ix;
-      return (1 - tz) * ((1 - tx) * gridPsi[i00] + tx * gridPsi[i00 + 1]) +
-             tz * ((1 - tx) * gridPsi[i00 + NX] + tx * gridPsi[i00 + NX + 1]);
-    }
-
-    function recomputeFieldGrid() {
-      const Ieff = state.I * state.iDir;
-      if (state.tab === 'wire' || Math.abs(Ieff) < 0.01) {
-        updateFilingTargets();
-        return;
-      }
+      let bx = 0, bz = 0;
+      const eps2 = 0.055;
 
       if (state.tab === 'coil') {
-        const R = getVisualCoilR();
-        const mu = state.coilCore ? 2.2 : 1.0;
-        const scale = state.coilN * Ieff * mu * 0.14;
-        const segs = 28;
-        const dPhi = (Math.PI * 2) / segs;
-        const cosA = new Float32Array(segs);
-        const sinA = new Float32Array(segs);
-        for (let s = 0; s < segs; s++) {
-          const a = (s + 0.5) * dPhi;
-          cosA[s] = Math.cos(a);
-          sinA[s] = Math.sin(a);
+        const R = getCoilVisualR();
+        const boost = (state.coilN / 4) * (state.coilCore ? 2.4 : 1.0) * scaleI;
+        for (let k = 0; k < BS_NSEG; k++) {
+          const ry = R * bsSin[k];
+          const rz = R * bsCos[k];
+          const dly = dir * bsDphi * R * bsCos[k];
+          const dlz = -dir * bsDphi * R * bsSin[k];
+          const dx = px;
+          const dy = -ry;
+          const dz = pz - rz;
+          const r2 = dx * dx + dy * dy + dz * dz + eps2;
+          const invR3 = 1.0 / (r2 * Math.sqrt(r2));
+          bx += (dly * dz - dlz * dy) * invR3;
+          bz += (-dly * dx) * invR3;
         }
-
-        for (let iz = 0; iz < NZ; iz++) {
-          const z = GZ_MIN + iz * DZ;
-          for (let ix = 0; ix < NX; ix++) {
-            const x = GX_MIN + ix * DX;
-            let bx = 0, bz = 0;
-            for (let s = 0; s < segs; s++) {
-              const rx = x - R * cosA[s];
-              const ry = -R * sinA[s];
-              const r2 = rx * rx + ry * ry + z * z + 0.08;
-              const invR3 = 1.0 / (r2 * Math.sqrt(r2));
-              bx += (R * cosA[s] * z) * invR3;
-              bz += (R * R - R * x * cosA[s]) * invR3;
-            }
-            const idx = iz * NX + ix;
-            gridBx[idx] = bx * dPhi * scale;
-            gridBz[idx] = bz * dPhi * scale;
-          }
-        }
-
-        const midX = Math.floor(NX / 2);
-        for (let iz = 0; iz < NZ; iz++) {
-          const row = iz * NX;
-          gridPsi[row + midX] = 0;
-          for (let ix = midX + 1; ix < NX; ix++) {
-            gridPsi[row + ix] = gridPsi[row + ix - 1] + 0.5 * (gridBz[row + ix - 1] + gridBz[row + ix]) * DX;
-          }
-          for (let ix = midX - 1; ix >= 0; ix--) {
-            gridPsi[row + ix] = gridPsi[row + ix + 1] - 0.5 * (gridBz[row + ix] + gridBz[row + ix + 1]) * DX;
-          }
-        }
-      } else if (state.tab === 'solenoid') {
-        const L = getVisualSolL();
-        const N = state.solN;
-        const R = SOL_R;
-        const mu = state.solCore ? 2.2 : 1.0;
-        const scale = Ieff * mu * 0.22;
-        const segs = 20;
-        const dPhi = (Math.PI * 2) / segs;
-        const cosA = new Float32Array(segs);
-        const sinA = new Float32Array(segs);
-        for (let s = 0; s < segs; s++) {
-          const a = (s + 0.5) * dPhi;
-          cosA[s] = Math.cos(a);
-          sinA[s] = Math.sin(a);
-        }
-
-        for (let iz = 0; iz < NZ; iz++) {
-          const z = GZ_MIN + iz * DZ;
-          for (let ix = 0; ix < NX; ix++) {
-            const x = GX_MIN + ix * DX;
-            let bx = 0, bz = 0;
-            for (let k = 0; k < N; k++) {
-              const x0 = -L / 2 + (k / (N - 1)) * L;
-              const rx = x - x0;
-              for (let s = 0; s < segs; s++) {
-                const ry = -R * cosA[s];
-                const rz = z - R * sinA[s];
-                const r2 = rx * rx + ry * ry + rz * rz + 0.09;
-                const invR3 = 1.0 / (r2 * Math.sqrt(r2));
-                bx += (R * R - R * z * sinA[s]) * invR3;
-                bz += (R * rx * sinA[s]) * invR3;
-              }
-            }
-            const idx = iz * NX + ix;
-            gridBx[idx] = bx * dPhi * scale;
-            gridBz[idx] = bz * dPhi * scale;
-          }
-        }
-
-        const midZ = Math.floor(NZ / 2);
-        for (let ix = 0; ix < NX; ix++) {
-          gridPsi[midZ * NX + ix] = 0;
-          for (let iz = midZ + 1; iz < NZ; iz++) {
-            gridPsi[iz * NX + ix] = gridPsi[(iz - 1) * NX + ix] + 0.5 * (gridBx[(iz - 1) * NX + ix] + gridBx[iz * NX + ix]) * DZ;
-          }
-          for (let iz = midZ - 1; iz >= 0; iz--) {
-            gridPsi[iz * NX + ix] = gridPsi[(iz + 1) * NX + ix] - 0.5 * (gridBx[iz * NX + ix] + gridBx[(iz + 1) * NX + ix]) * DZ;
-          }
-        }
+        return { bx: bx * boost, bz: bz * boost };
       }
 
-      updateFilingTargets();
+      // Solenoid: exact sum over all N turns along x in [-L/2, +L/2]
+      const N = state.solN;
+      const L = getSolVisualL();
+      const R = SOL_R;
+      const boost = (state.solCore ? 2.4 : 1.0) * scaleI;
+      for (let t = 0; t < N; t++) {
+        const x0 = N === 1 ? 0 : -L / 2 + (t / (N - 1)) * L;
+        const dx = px - x0;
+        const dx2 = dx * dx;
+        for (let k = 0; k < BS_NSEG; k++) {
+          const ry = R * bsSin[k];
+          const rz = R * bsCos[k];
+          const dly = dir * bsDphi * R * bsCos[k];
+          const dlz = -dir * bsDphi * R * bsSin[k];
+          const dy = -ry;
+          const dz = pz - rz;
+          const r2 = dx2 + dy * dy + dz * dz + eps2;
+          const invR3 = 1.0 / (r2 * Math.sqrt(r2));
+          bx += (dly * dz - dlz * dy) * invR3;
+          bz += (-dly * dx) * invR3;
+        }
+      }
+      return { bx: bx * boost, bz: bz * boost };
     }
 
-    // Compute target aligned position & tangent angle for all 3,200 iron filings!
-    function updateFilingTargets() {
-      const absI = Math.abs(state.I);
-      const marginX = BOARD_W / 2 - 0.3;
-      const marginZ = BOARD_D / 2 - 0.3;
-
-      if (absI < 0.05) {
-        for (let i = 0; i < NUM_FILINGS; i++) {
-          fData.tx[i] = fData.rx[i];
-          fData.tz[i] = fData.rz[i];
-          fData.tRot[i] = fData.rRot[i];
-        }
-        return;
-      }
-
+    // Check if point (x, z) is too close to a copper wire piercing hole or battery/switch
+    function isBlockedPoint(x, z) {
+      // Keep battery, switch, and central rheostat zones free of filings
+      if (z > 2.95 && (x < -3.65 || x > 3.65)) return true;
+      if (z > 3.12 && Math.abs(x) < 2.05) return true;
       if (state.tab === 'wire') {
-        const rMin = 0.42;
-        const step = 0.85 / Math.max(0.6, absI * 0.48);
-
-        for (let i = 0; i < NUM_FILINGS; i++) {
-          const x0 = fData.rx[i];
-          const z0 = fData.rz[i];
-          const r0 = Math.max(rMin, Math.hypot(x0, z0));
-          const ang = Math.atan2(z0, x0);
-
-          const k = Math.max(0, Math.round(Math.log(r0 / rMin) / step));
-          let rT = rMin * Math.exp(k * step) + fData.jitter[i] * 0.45;
-          let tx = rT * Math.cos(ang);
-          let tz = rT * Math.sin(ang);
-
-          if (Math.abs(tx) > marginX || Math.abs(tz) > marginZ) {
-            tx = Math.max(-marginX, Math.min(marginX, tx));
-            tz = Math.max(-marginZ, Math.min(marginZ, tz));
-          }
-          fData.tx[i] = tx;
-          fData.tz[i] = tz;
-          fData.tRot[i] = -ang + Math.PI / 2;
-        }
-      } else {
-        const deltaPsi = state.tab === 'coil' ? 1.45 : 3.2;
-
-        for (let i = 0; i < NUM_FILINGS; i++) {
-          let x = fData.rx[i];
-          let z = fData.rz[i];
-
-          for (let step = 0; step < 3; step++) {
-            const psi = sampleGridPsi(x, z);
-            const targetPsi = Math.round(psi / deltaPsi) * deltaPsi;
-            const err = targetPsi - psi;
-            const { bx, bz } = sampleGridField(x, z);
-            const gx = state.tab === 'coil' ? bz : -bz;
-            const gz = state.tab === 'coil' ? -bx : bx;
-            const g2 = gx * gx + gz * gz + 0.08;
-            const move = Math.max(-0.35, Math.min(0.35, err / g2));
-            x += gx * move * 0.72;
-            z += gz * move * 0.72;
-          }
-
-          x = Math.max(-marginX, Math.min(marginX, x + fData.jitter[i] * 0.35));
-          z = Math.max(-marginZ, Math.min(marginZ, z + fData.jitter[i] * 0.35));
-
-          const { bx, bz } = sampleGridField(x, z);
-          fData.tx[i] = x;
-          fData.tz[i] = z;
-          fData.tRot[i] = Math.atan2(-bz, bx);
+        return (x * x + z * z) < 0.14;
+      }
+      if (state.tab === 'coil') {
+        const R = getCoilVisualR();
+        if (Math.abs(x) < 0.34 && (Math.abs(z - R) < 0.24 || Math.abs(z + R) < 0.24)) return true;
+        return false;
+      }
+      // Solenoid: exclude ONLY tiny individual circular holes where turns pierce the cardboard!
+      const N = state.solN, L = getSolVisualL(), R = SOL_R;
+      if (Math.abs(z - R) < 0.18 || Math.abs(z + R) < 0.18) {
+        for (let t = 0; t < N; t++) {
+          const x0 = -L / 2 + (t / (N - 1)) * L;
+          if (Math.abs(x - x0) < 0.16) return true;
         }
       }
+      return false;
     }
 
     // =========================================================================
-    // 6. EXPERIMENT 3D MODELS (WIRE, CIRCULAR COIL, SOLENOID)
+    // 6. CONDUCTOR GEOMETRIES, PIERCING HOLES, CURRENT CONES, POLES & MAGNETS
     // =========================================================================
-    const wireGroup = new THREE.Group();
-    const coilGroup = new THREE.Group();
-    const solGroup = new THREE.Group();
+    const conductorGroup = new THREE.Group();
+    const currentArrowsGroup = new THREE.Group();
     const flux3DGroup = new THREE.Group();
     const polesGroup = new THREE.Group();
-    scene.add(wireGroup, coilGroup, solGroup, flux3DGroup, polesGroup);
+    const compareMagGroup = new THREE.Group();
+    boardGroup.add(conductorGroup, currentArrowsGroup, flux3DGroup, polesGroup, compareMagGroup);
 
-    // --- TAB 1: STRAIGHT WIRE ---
-    const straightWireMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 6.2, 24), matCopper);
-    straightWireMesh.castShadow = true;
-    wireGroup.add(straightWireMesh);
+    // Reusable pole sprites (N red, S blue)
+    const poleNSprite = createLabelSprite('N', 'rgba(220,38,38,0.92)', '#ffffff', 66, 150, 120, 0.92);
+    const poleSSprite = createLabelSprite('S', 'rgba(37,99,235,0.92)', '#ffffff', 66, 150, 120, 0.92);
+    polesGroup.add(poleNSprite, poleSSprite);
 
-    const wireHole = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, BOARD_H + 0.02, 24), matHole);
-    wireGroup.add(wireHole);
+    let currAnimObjects = []; // { mesh, curve, u, isWire }
+    let activeHelixCurves = [];
 
-    const wireLoopCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, -3.0, 0),
-      new THREE.Vector3(-4.2, -3.0, 0),
-      new THREE.Vector3(-4.2, -2.55, 3.2)
-    ]);
-    wireGroup.add(new THREE.Mesh(new THREE.TubeGeometry(wireLoopCurve, 24, 0.05, 8, false), matLeadWire));
-
-    const wireCurrParts = [];
-    const coneCurrGeo = new THREE.ConeGeometry(0.15, 0.36, 12);
-    const matCurrArrow = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
-    for (let i = 0; i < 6; i++) {
-      const m = new THREE.Mesh(coneCurrGeo, matCurrArrow);
-      m.userData.u = i / 6;
-      wireCurrParts.push(m);
-      wireGroup.add(m);
-    }
-
-    // --- TAB 2: CIRCULAR COIL (Dynamic N & R) ---
-    const coilTurnsGroup = new THREE.Group();
-    const coilHolesGroup = new THREE.Group();
-    coilGroup.add(coilTurnsGroup, coilHolesGroup);
-
-    const coilCoreMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 1.4, 36), matIronCore);
-    coilCoreMesh.rotation.x = Math.PI / 2;
-    coilCoreMesh.visible = false;
-    coilGroup.add(coilCoreMesh);
-
-    const coilGhostMag = new THREE.Group();
-    const cgN = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.35, 32), matGhostN);
-    cgN.rotation.x = Math.PI / 2; cgN.position.z = 0.18;
-    const cgS = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.35, 32), matGhostS);
-    cgS.rotation.x = Math.PI / 2; cgS.position.z = -0.18;
-    coilGhostMag.add(cgN, cgS);
-    coilGhostMag.visible = false;
-    coilGroup.add(coilGhostMag);
-
-    const coilCurrParts = [];
-    for (let i = 0; i < 8; i++) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 10), matCurrArrow);
-      m.userData.u = i / 8;
-      coilCurrParts.push(m);
-      coilGroup.add(m);
-    }
-
-    function rebuildCircularCoil() {
-      while (coilTurnsGroup.children.length > 0) coilTurnsGroup.remove(coilTurnsGroup.children[0]);
-      while (coilHolesGroup.children.length > 0) coilHolesGroup.remove(coilHolesGroup.children[0]);
-
-      const R = getVisualCoilR();
-      const N = state.coilN;
-      const zSpan = Math.min(0.65, (N - 1) * 0.085);
-
-      for (let t = 0; t < N; t++) {
-        const z = N === 1 ? 0 : -zSpan / 2 + (t / (N - 1)) * zSpan;
-        const torus = new THREE.Mesh(new THREE.TorusGeometry(R, 0.055, 14, 64), matCopper);
-        torus.position.z = z;
-        torus.castShadow = true;
-        coilTurnsGroup.add(torus);
+    function clearGroup(g) {
+      while (g.children.length > 0) {
+        const obj = g.children[0];
+        if (obj.geometry) obj.geometry.dispose();
+        g.remove(obj);
       }
-
-      const slotGeo = new THREE.BoxGeometry(0.28, BOARD_H + 0.02, zSpan + 0.32);
-      const slotL = new THREE.Mesh(slotGeo, matHole); slotL.position.set(-R, 0, 0);
-      const slotR = new THREE.Mesh(slotGeo, matHole); slotR.position.set(R, 0, 0);
-      coilHolesGroup.add(slotL, slotR);
     }
 
-    // --- TAB 3: SOLENOID (Dynamic N & L, true smooth Helix) ---
-    const solHelixGroup = new THREE.Group();
-    solGroup.add(solHelixGroup);
-
-    const solCoreMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 5.2, 36), matIronCore);
-    solCoreMesh.rotation.z = Math.PI / 2;
-    solCoreMesh.visible = false;
-    solGroup.add(solCoreMesh);
-
-    const solGhostMag = new THREE.Group();
-    const sgN = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.65, 0.65), matGhostN);
-    sgN.position.x = 1.2;
-    const sgS = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.65, 0.65), matGhostS);
-    sgS.position.x = -1.2;
-    solGhostMag.add(sgN, sgS);
-    solGhostMag.visible = false;
-    solGroup.add(solGhostMag);
-
-    let solCurve = null;
-    const solCurrParts = [];
-    for (let i = 0; i < 14; i++) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 10), matCurrArrow);
-      m.userData.u = i / 14;
-      solCurrParts.push(m);
-      solGroup.add(m);
+    function createCurrentArrowMesh() {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 12), mat);
+      const glow = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfda4af }));
+      glow.position.y = -0.10;
+      g.add(cone, glow);
+      return g;
     }
 
-    function rebuildSolenoid() {
-      while (solHelixGroup.children.length > 0) solHelixGroup.remove(solHelixGroup.children[0]);
-
-      const L = getVisualSolL();
-      const N = state.solN;
-      const pts = [];
-      const totalSegs = N * 24;
-      for (let i = 0; i <= totalSegs; i++) {
-        const u = i / totalSegs;
-        const x = -L / 2 + u * L;
-        const ang = u * N * Math.PI * 2;
-        pts.push(new THREE.Vector3(x, SOL_R * Math.sin(ang), SOL_R * Math.cos(ang)));
-      }
-      solCurve = new THREE.CatmullRomCurve3(pts);
-      const tube = new THREE.Mesh(new THREE.TubeGeometry(solCurve, totalSegs, 0.055, 10, false), matCopper);
-      tube.castShadow = true;
-      solHelixGroup.add(tube);
-
-      const trackGeo = new THREE.BoxGeometry(L + 0.3, BOARD_H + 0.02, 0.24);
-      const tFront = new THREE.Mesh(trackGeo, matHole); tFront.position.set(0, 0, SOL_R);
-      const tBack = new THREE.Mesh(trackGeo, matHole); tBack.position.set(0, 0, -SOL_R);
-      solHelixGroup.add(tFront, tBack);
-
-      solCoreMesh.scale.y = (L + 0.6) / 5.2;
-      solGhostMag.scale.x = L / 4.8;
+    function addPiercingHole(x, z, r = 0.11) {
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.014, 16), matHole);
+      ring.position.set(x, BOARD_TOP_Y + 0.005, z);
+      conductorGroup.add(ring);
     }
 
-    // --- 3D TRANSLUCENT FLUX LINES & POLES (N / S) ---
-    const poleNLabel = createLabelSprite('N', 'rgba(220,38,38,0.92)', '#ffffff', 68, 120, 110, 0.78);
-    const poleSLabel = createLabelSprite('S', 'rgba(37,99,235,0.92)', '#ffffff', 68, 120, 110, 0.78);
-    polesGroup.add(poleNLabel, poleSLabel);
+    function rebuildConductorsAndFlux() {
+      clearGroup(conductorGroup);
+      clearGroup(currentArrowsGroup);
+      clearGroup(flux3DGroup);
+      clearGroup(compareMagGroup);
+      currAnimObjects = [];
+      activeHelixCurves = [];
 
-    function rebuildFlux3D() {
-      while (flux3DGroup.children.length > 0) flux3DGroup.remove(flux3DGroup.children[0]);
-      if (Math.abs(state.I) < 0.05) return;
+      const effI = getEffectiveI();
+      const dir = state.iDir;
 
-      const matRing = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 });
+      // Update Battery terminal polarity colors to match current direction
+      battMatL.color.setHex(dir > 0 ? 0xef4444 : 0x2563eb);
+      battMatR.color.setHex(dir > 0 ? 0x2563eb : 0xef4444);
+
       if (state.tab === 'wire') {
-        [0.9, 1.8, 2.8, 3.8].forEach(r => {
-          const torus = new THREE.Mesh(new THREE.TorusGeometry(r, 0.022, 8, 64), matRing);
-          torus.rotation.x = Math.PI / 2;
-          torus.position.y = BOARD_TOP_Y + 0.08;
-          flux3DGroup.add(torus);
+        // Vertical copper conductor
+        const wireRod = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 5.2, 20), matCopper);
+        wireRod.castShadow = true;
+        conductorGroup.add(wireRod);
+        addPiercingHole(0, 0, 0.15);
 
-          const dirZ = -state.iDir;
-          const arr = new THREE.ArrowHelper(new THREE.Vector3(0, 0, dirZ), new THREE.Vector3(r, BOARD_TOP_Y + 0.08, 0), 0.55, 0x38bdf8, 0.26, 0.16);
-          flux3DGroup.add(arr);
-        });
+        // Animated current cones along vertical wire
+        const wireCurve = new THREE.LineCurve3(new THREE.Vector3(0, -2.3, 0), new THREE.Vector3(0, 2.3, 0));
+        for (let i = 0; i < 6; i++) {
+          const m = createCurrentArrowMesh();
+          currentArrowsGroup.add(m);
+          currAnimObjects.push({ mesh: m, curve: wireCurve, u: i / 6 });
+        }
+
+        // 3D Concentric Flux Rings (closely spaced near wire, wider further out!)
+        if (effI > 0.01) {
+          const radii = [0.75, 1.35, 2.20, 3.30];
+          const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+          radii.forEach(r => {
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.024, 8, 64), ringMat);
+            ring.rotation.x = Math.PI / 2;
+            ring.position.y = BOARD_TOP_Y + 0.09;
+            flux3DGroup.add(ring);
+
+            // 4 tangent arrowhead cones around each ring
+            for (let k = 0; k < 4; k++) {
+              const ang = k * (Math.PI / 2) + 0.35;
+              const px = r * Math.cos(ang), pz = r * Math.sin(ang);
+              const { bx, bz } = evalFieldXZ(px, pz);
+              const v = new THREE.Vector3(bx, 0, bz).normalize();
+              const cone = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.24, 10), ringMat);
+              cone.position.set(px, BOARD_TOP_Y + 0.09, pz);
+              cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v);
+              flux3DGroup.add(cone);
+            }
+          });
+        }
       } else if (state.tab === 'coil') {
-        const dirZ = state.iDir;
-        flux3DGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0, 0, dirZ), new THREE.Vector3(0, BOARD_TOP_Y + 0.1, -2.5 * dirZ), 5.0, 0x38bdf8, 0.4, 0.22));
+        const R = getCoilVisualR();
+        const N = state.coilN;
+        const spread = Math.min(0.42, (N - 1) * 0.055);
+
+        for (let t = 0; t < N; t++) {
+          const xOff = N === 1 ? 0 : -spread / 2 + (t / (N - 1)) * spread;
+          const pts = [];
+          for (let s = 0; s <= 48; s++) {
+            const phi = (s / 48) * Math.PI * 2;
+            pts.push(new THREE.Vector3(xOff, R * Math.sin(phi), R * Math.cos(phi)));
+          }
+          const curve = new THREE.CatmullRomCurve3(pts, true);
+          const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.045, 10, true), matCopper);
+          tube.castShadow = true;
+          conductorGroup.add(tube);
+          if (t === Math.floor(N / 2)) activeHelixCurves.push(curve);
+        }
+
+        // Clean piercing holes at front & back
+        addPiercingHole(0, R, Math.max(0.14, spread * 0.65 + 0.08));
+        addPiercingHole(0, -R, Math.max(0.14, spread * 0.65 + 0.08));
+
+        // Animated current cones on center turn (exact same phi parameterization as Biot-Savart!)
+        const mainLoop = activeHelixCurves[0];
+        for (let i = 0; i < 6; i++) {
+          const m = createCurrentArrowMesh();
+          currentArrowsGroup.add(m);
+          currAnimObjects.push({ mesh: m, curve: mainLoop, u: i / 6 });
+        }
+
+        // Optional Soft Iron Core inside circular coil
+        if (state.coilCore) {
+          const core = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.48, R * 0.48, 0.85, 32), matIronCore);
+          core.rotation.z = Math.PI / 2;
+          core.castShadow = true;
+          conductorGroup.add(core);
+        }
+
+        // Optional Comparison Short Disk Magnet (strictly aligned with Ampere N/S polarity!)
+        if (state.coilMag && effI > 0.01) {
+          const nOnLeft = dir > 0;
+          const hLeft = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.55, R * 0.55, 0.34, 32), nOnLeft ? matPoleN : matPoleS);
+          hLeft.rotation.z = Math.PI / 2; hLeft.position.x = -0.17;
+          const hRight = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.55, R * 0.55, 0.34, 32), nOnLeft ? matPoleS : matPoleN);
+          hRight.rotation.z = Math.PI / 2; hRight.position.x = 0.17;
+          compareMagGroup.add(hLeft, hRight);
+        }
+
+        // 3D Biot-Savart Flux Streamlines
+        if (effI > 0.01) build3DStreamlinesCoilOrSolenoid(R, 0.3);
       } else {
-        const L = getVisualSolL();
-        const dirX = state.iDir;
-        [-0.4, 0, 0.4].forEach(z => {
-          flux3DGroup.add(new THREE.ArrowHelper(new THREE.Vector3(dirX, 0, 0), new THREE.Vector3(-dirX * (L / 2 + 0.4), BOARD_TOP_Y + 0.12, z), L + 0.8, 0x38bdf8, 0.38, 0.2));
+        // SOLENOID: Smooth continuous helical copper coil!
+        const N = state.solN;
+        const L = getSolVisualL();
+        const R = SOL_R;
+        const totalSegs = N * 20;
+        const pts = [];
+        for (let s = 0; s <= totalSegs; s++) {
+          const u = s / totalSegs;
+          const x = -L / 2 + u * L;
+          const phi = u * N * Math.PI * 2;
+          pts.push(new THREE.Vector3(x, R * Math.sin(phi), R * Math.cos(phi)));
+        }
+        const helixCurve = new THREE.CatmullRomCurve3(pts, false);
+        const helixMesh = new THREE.Mesh(new THREE.TubeGeometry(helixCurve, N * 26, 0.052, 10, false), matCopper);
+        helixMesh.castShadow = true;
+        conductorGroup.add(helixMesh);
+
+        // Clean individual circular piercing holes where each turn passes through the cardboard (NO ugly black slit!)
+        for (let t = 0; t < N; t++) {
+          const xFront = -L / 2 + (t / N) * L;
+          const xBack = -L / 2 + ((t + 0.5) / N) * L;
+          addPiercingHole(xFront, R, 0.095);
+          addPiercingHole(xBack, -R, 0.095);
+        }
+        addPiercingHole(L / 2, R, 0.095);
+
+        // Animated current arrow cones along helix (strictly matching Biot-Savart dirSign!)
+        const numArrows = Math.min(12, N + 2);
+        for (let i = 0; i < numArrows; i++) {
+          const m = createCurrentArrowMesh();
+          currentArrowsGroup.add(m);
+          currAnimObjects.push({ mesh: m, curve: helixCurve, u: i / numArrows });
+        }
+
+        // Optional Soft Iron Cylinder Core inside Solenoid
+        if (state.solCore) {
+          const core = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.58, R * 0.58, L + 0.45, 32), matIronCore);
+          core.rotation.z = Math.PI / 2;
+          core.castShadow = true;
+          conductorGroup.add(core);
+        }
+
+        // Optional Comparison Bar Magnet (strictly matching Ampere N/S polarity!)
+        if (state.solMag && effI > 0.01) {
+          const nOnLeft = dir > 0;
+          const bLeft = new THREE.Mesh(new THREE.BoxGeometry(L / 2, 0.52, 0.52), nOnLeft ? matPoleN : matPoleS);
+          bLeft.position.set(-L / 4, 0, 0);
+          const bRight = new THREE.Mesh(new THREE.BoxGeometry(L / 2, 0.52, 0.52), nOnLeft ? matPoleS : matPoleN);
+          bRight.position.set(L / 4, 0, 0);
+          compareMagGroup.add(bLeft, bRight);
+        }
+
+        // 3D Biot-Savart Flux Streamlines
+        if (effI > 0.01) build3DStreamlinesCoilOrSolenoid(R, L);
+      }
+
+      // Position N & S Pole Labels (100% consistent with Ampere Right-Hand Rule!)
+      // dir = +1 => UP in front (+Z) => N on LEFT (-X), S on RIGHT (+X)
+      // dir = -1 => DOWN in front (+Z) => N on RIGHT (+X), S on LEFT (-X)
+      const showPoleBadges = state.showPoles && state.tab !== 'wire' && effI > 0.01;
+      polesGroup.visible = showPoleBadges;
+      if (showPoleBadges) {
+        const offsetX = state.tab === 'coil' ? 1.55 : (getSolVisualL() / 2 + 0.78);
+        const nSide = dir > 0 ? -1 : 1;
+        poleNSprite.position.set(nSide * offsetX, BOARD_TOP_Y + 0.72, 0);
+        poleSSprite.position.set(-nSide * offsetX, BOARD_TOP_Y + 0.72, 0);
+      }
+
+      rebuildUnderBoardLeads();
+    }
+
+    function build3DStreamlinesCoilOrSolenoid(R, spanL) {
+      const matLine = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      const zSeeds = [-R * 0.62, -R * 0.30, 0, R * 0.30, R * 0.62];
+
+      zSeeds.forEach((sz, idx) => {
+        const ptsFwd = [], ptsBwd = [];
+        const yElev = BOARD_TOP_Y + 0.09;
+
+        // Trace forward & backward using RK2 on exact Biot-Savart field
+        for (const sgn of [1, -1]) {
+          let x = 0, z = sz;
+          const arr = sgn > 0 ? ptsFwd : ptsBwd;
+          if (sgn > 0) arr.push(new THREE.Vector3(x, yElev, z));
+          for (let step = 0; step < 95; step++) {
+            const b1 = evalFieldXZ(x, z);
+            const m1 = Math.hypot(b1.bx, b1.bz);
+            if (m1 < 1e-4) break;
+            const h = 0.16 * sgn;
+            const xm = x + 0.5 * h * (b1.bx / m1);
+            const zm = z + 0.5 * h * (b1.bz / m1);
+            const b2 = evalFieldXZ(xm, zm);
+            const m2 = Math.hypot(b2.bx, b2.bz);
+            if (m2 < 1e-4) break;
+            x += h * (b2.bx / m2);
+            z += h * (b2.bz / m2);
+            if (Math.abs(x) > 5.75 || Math.abs(z) > 4.15) break;
+            arr.push(new THREE.Vector3(x, yElev, z));
+            if (step > 12 && Math.hypot(x - 0, z - sz) < 0.20) break;
+          }
+        }
+
+        const fullPts = ptsBwd.reverse().concat(ptsFwd);
+        if (fullPts.length < 4) return;
+        const curve = new THREE.CatmullRomCurve3(fullPts);
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(96, fullPts.length * 2), 0.022, 6, false), matLine);
+        flux3DGroup.add(tube);
+
+        // Place 2 crisp directional cones along each streamline
+        [0.28, 0.72].forEach(u => {
+          const pos = curve.getPointAt(u);
+          const b = evalFieldXZ(pos.x, pos.z);
+          const bm = Math.hypot(b.bx, b.bz);
+          if (bm > 1e-4) {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.22, 10), matLine);
+            cone.position.copy(pos);
+            cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(b.bx / bm, 0, b.bz / bm));
+            flux3DGroup.add(cone);
+          }
         });
+      });
+    }
+
+    // =========================================================================
+    // 7. REALISTIC 3,200 INSTANCED IRON FILINGS (ZERO GAPS! EXACT BIOT-SAVART!)
+    // =========================================================================
+    const filingGeo = new THREE.BoxGeometry(0.16, 0.018, 0.028);
+    const filingMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.78 });
+    const filingsMesh = new THREE.InstancedMesh(filingGeo, filingMat, FILING_COUNT);
+    filingsMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    boardGroup.add(filingsMesh);
+
+    // Pre-allocate arrays for scattered & aligned filing states
+    const fScatX = new Float32Array(FILING_COUNT);
+    const fScatZ = new Float32Array(FILING_COUNT);
+    const fScatA = new Float32Array(FILING_COUNT);
+    const fAligX = new Float32Array(FILING_COUNT);
+    const fAligZ = new Float32Array(FILING_COUNT);
+    const fAligA = new Float32Array(FILING_COUNT);
+    const fScale = new Float32Array(FILING_COUNT);
+    const fPhase = new Float32Array(FILING_COUNT);
+
+    function initScatteredFilings() {
+      for (let i = 0; i < FILING_COUNT; i++) {
+        let x, z, tries = 0;
+        do {
+          x = (Math.random() - 0.5) * (BOARD_W - 0.7);
+          z = (Math.random() - 0.5) * (BOARD_D - 0.7);
+          tries++;
+        } while (isBlockedPoint(x, z) && tries < 10);
+        fScatX[i] = x;
+        fScatZ[i] = z;
+        fScatA[i] = Math.random() * Math.PI * 2;
+        fScale[i] = 0.68 + Math.random() * 0.65;
+        fPhase[i] = Math.random() * Math.PI * 2;
       }
     }
 
-    function updatePolesVisual() {
-      const hasI = Math.abs(state.I) > 0.05;
-      if (state.tab === 'wire' || !state.showPoles || !hasI) {
-        polesGroup.visible = false;
+    // Recompute continuous, gap-free aligned target positions & exact tangent angles!
+    function computeAlignedFilings() {
+      const effI = getEffectiveI();
+      if (effI <= 0.01) {
+        for (let i = 0; i < FILING_COUNT; i++) {
+          fAligX[i] = fScatX[i];
+          fAligZ[i] = fScatZ[i];
+          fAligA[i] = fScatA[i];
+        }
         return;
       }
-      polesGroup.visible = true;
-      if (state.tab === 'coil') {
-        const d = state.iDir;
-        poleNLabel.position.set(0, 0.85, 1.6 * d);
-        poleSLabel.position.set(0, 0.85, -1.6 * d);
-        coilGhostMag.rotation.y = d > 0 ? 0 : Math.PI;
+
+      // Build rich streamline samples so filings form continuous realistic chains with ZERO white gaps!
+      const chainPts = [];
+
+      if (state.tab === 'wire') {
+        // Concentric circles denser near wire (r^1.45 spacing) and smoothly extending across board
+        const numRings = 16;
+        for (let rIdx = 0; rIdx < numRings; rIdx++) {
+          const u = rIdx / (numRings - 1);
+          const tightExp = 1.25 + (effI / 10.0) * 0.55; // Higher I -> rings visibly crowd closer to the wire!
+          const r = 0.34 + Math.pow(u, tightExp) * 3.95;
+          const ptsOnRing = Math.floor(28 + r * 30);
+          for (let k = 0; k < ptsOnRing; k++) {
+            const a = (k / ptsOnRing) * Math.PI * 2 + (Math.random() - 0.5) * 0.04;
+            const px = r * Math.cos(a) + (Math.random() - 0.5) * 0.04;
+            const pz = r * Math.sin(a) + (Math.random() - 0.5) * 0.04;
+            if (Math.abs(px) < 5.65 && Math.abs(pz) < 4.05 && !isBlockedPoint(px, pz)) {
+              chainPts.push(px, pz);
+            }
+          }
+        }
       } else {
-        const L = getVisualSolL();
-        const d = state.iDir;
-        poleNLabel.position.set((L / 2 + 0.65) * d, 0.85, 0);
-        poleSLabel.position.set(-(L / 2 + 0.65) * d, 0.85, 0);
-        solGhostMag.rotation.y = d > 0 ? 0 : Math.PI;
+        // Circular coil or Solenoid: trace dense exact RK2 Biot-Savart streamlines from BOTH inside AND outside!
+        const R = state.tab === 'coil' ? getCoilVisualR() : SOL_R;
+        const halfL = state.tab === 'coil' ? 0.1 : getSolVisualL() / 2;
+        const seeds = [];
+
+        // 1. Interior uniform parallel seeds (inside coil/solenoid)
+        for (let k = -4; k <= 4; k++) {
+          seeds.push([0, (k / 4.6) * R * 0.90]);
+        }
+        // 2. Front & back exterior seeds right outside the turns -> eliminates ALL empty white gaps!
+        for (const zOut of [-R - 0.35, -R - 0.78, -R - 1.35, -R - 2.05, -R - 2.75, R + 0.35, R + 0.78, R + 1.35, R + 2.05, R + 2.75]) {
+          if (Math.abs(zOut) < 3.95) seeds.push([0, zOut]);
+        }
+        // 3. Pole-flank seeds near ±halfL so radiating/returning pole fan lines are ultra-rich
+        for (const sx of [-halfL - 0.45, halfL + 0.45]) {
+          for (const sz of [-1.4, -0.7, 0.7, 1.4]) {
+            if (Math.abs(sx) < 5.4) seeds.push([sx, sz]);
+          }
+        }
+
+        for (let s = 0; s < seeds.length; s++) {
+          const [sx, sz] = seeds[s];
+          for (const sgn of [1, -1]) {
+            let x = sx, z = sz;
+            for (let step = 0; step < 65; step++) {
+              const b1 = evalFieldXZ(x, z);
+              const m1 = Math.hypot(b1.bx, b1.bz);
+              if (m1 < 1e-4) break;
+              const h = 0.145 * sgn;
+              const xm = x + 0.5 * h * (b1.bx / m1);
+              const zm = z + 0.5 * h * (b1.bz / m1);
+              const b2 = evalFieldXZ(xm, zm);
+              const m2 = Math.hypot(b2.bx, b2.bz);
+              if (m2 < 1e-4) break;
+              x += h * (b2.bx / m2);
+              z += h * (b2.bz / m2);
+              if (Math.abs(x) > 5.65 || Math.abs(z) > 4.05) break;
+              if (!isBlockedPoint(x, z)) {
+                chainPts.push(x + (Math.random() - 0.5) * 0.045, z + (Math.random() - 0.5) * 0.045);
+              }
+              if (step > 10 && Math.hypot(x - sx, z - sz) < 0.18) break;
+            }
+          }
+        }
+      }
+
+      const numChainSamples = Math.floor(chainPts.length / 2);
+      const chainCount = Math.floor(FILING_COUNT * 0.74);
+
+      for (let i = 0; i < FILING_COUNT; i++) {
+        let tx, tz;
+        if (i < chainCount && numChainSamples > 0) {
+          const idx = Math.floor((i / chainCount) * numChainSamples) % numChainSamples;
+          tx = chainPts[idx * 2];
+          tz = chainPts[idx * 2 + 1];
+        } else {
+          // Remaining 26% stay naturally across the whole board and simply rotate with local B
+          tx = fScatX[i];
+          tz = fScatZ[i];
+          if (isBlockedPoint(tx, tz)) {
+            const idx = (i * 7) % Math.max(1, numChainSamples);
+            tx = chainPts[idx * 2] || 3.0;
+            tz = chainPts[idx * 2 + 1] || 2.5;
+          }
+        }
+
+        const b = evalFieldXZ(tx, tz);
+        const bm = Math.hypot(b.bx, b.bz);
+        fAligX[i] = tx;
+        fAligZ[i] = tz;
+        // Local X-axis of box aligns tangent to (bx, bz) via rotation.y = atan2(-bz, bx)
+        fAligA[i] = bm > 1e-5 ? Math.atan2(-b.bz, b.bx) : fScatA[i];
       }
     }
 
+    const dummy = new THREE.Object3D();
+    function updateFilingsInstances(timeSec) {
+      filingsMesh.visible = state.showFilings;
+      if (!state.showFilings) return;
+
+      const a = state.alignment;
+      const shake = state.tapShake;
+
+      for (let i = 0; i < FILING_COUNT; i++) {
+        const x = fScatX[i] + (fAligX[i] - fScatX[i]) * a;
+        const z = fScatZ[i] + (fAligZ[i] - fScatZ[i]) * a;
+
+        // Shortest-angle interpolation modulo PI (since iron grains are symmetric end-to-end!)
+        let dAng = ((fAligA[i] - fScatA[i]) % Math.PI + Math.PI * 1.5) % Math.PI - Math.PI * 0.5;
+        const ang = fScatA[i] + dAng * a;
+
+        const hop = shake > 0.002 ? Math.abs(Math.sin(timeSec * 38 + fPhase[i])) * shake * 0.24 : 0;
+        dummy.position.set(x, BOARD_TOP_Y + 0.012 + hop, z);
+        dummy.rotation.set(0, ang, 0);
+        dummy.scale.set(fScale[i], 1, 1);
+        dummy.updateMatrix();
+        filingsMesh.setMatrixAt(i, dummy.matrix);
+      }
+      filingsMesh.instanceMatrix.needsUpdate = true;
+    }
+
     // =========================================================================
-    // 7. INTERACTIVE 3D MAGNETIC COMPASS & 8-COMPASS ARRAY
+    // 8. INTERACTIVE 3D COMPASS + 8-COMPASS ARRAY
     // =========================================================================
-    function createCompassModel(scale = 1.0) {
-      const grp = new THREE.Group();
+    function createCompass3D(scale = 1.0) {
+      const g = new THREE.Group();
       const rim = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.46 * scale, 0.48 * scale, 0.14 * scale, 28),
-        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.8 })
+        new THREE.CylinderGeometry(0.46 * scale, 0.50 * scale, 0.14 * scale, 28),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.7 })
       );
       const face = new THREE.Mesh(
         new THREE.CylinderGeometry(0.41 * scale, 0.41 * scale, 0.15 * scale, 28),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 })
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 })
       );
+      g.add(rim, face);
+
+      // Needle pivot (local +X is RED North tip!)
       const needlePivot = new THREE.Group();
       needlePivot.position.y = 0.095 * scale;
+      const tipN = new THREE.Mesh(new THREE.ConeGeometry(0.08 * scale, 0.34 * scale, 4), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3 }));
+      tipN.rotation.z = -Math.PI / 2;
+      tipN.position.x = 0.17 * scale;
+      const tipS = new THREE.Mesh(new THREE.ConeGeometry(0.08 * scale, 0.34 * scale, 4), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 }));
+      tipS.rotation.z = Math.PI / 2;
+      tipS.position.x = -0.17 * scale;
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.04 * scale, 0.04 * scale, 0.06 * scale, 12), matBrass);
+      needlePivot.add(tipN, tipS, pin);
+      g.add(needlePivot);
 
-      // Red North half pointing along +Z in local space
-      const nGeo = new THREE.ConeGeometry(0.075 * scale, 0.34 * scale, 4);
-      nGeo.rotateX(Math.PI / 2);
-      const nTip = new THREE.Mesh(nGeo, new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3 }));
-      nTip.position.z = 0.17 * scale;
-
-      // White/Silver South half pointing along -Z
-      const sGeo = new THREE.ConeGeometry(0.075 * scale, 0.34 * scale, 4);
-      sGeo.rotateX(-Math.PI / 2);
-      const sTip = new THREE.Mesh(sGeo, new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3 }));
-      sTip.position.z = -0.17 * scale;
-
-      needlePivot.add(nTip, sTip);
-      needlePivot.rotation.y = Math.PI; // افتراضياً تشير الإبرة الحمراء نحو الشمال (-Z)
-      grp.add(rim, face, needlePivot);
-      grp.userData.needle = needlePivot;
-      return grp;
+      return { group: g, needle: needlePivot, currentAngle: 0 };
     }
 
-    const mainCompass = createCompassModel(1.0);
-    mainCompass.position.set(state.compX, BOARD_TOP_Y + 0.08, state.compZ);
-    boardGroup.add(mainCompass);
+    const mainCompass = createCompass3D(1.0);
+    mainCompass.group.position.set(state.compX, BOARD_TOP_Y + 0.07, state.compZ);
+    boardGroup.add(mainCompass.group);
 
-    // 8-Compass Array
+    // 8-Compass array around the active field
     const compArrayGroup = new THREE.Group();
+    boardGroup.add(compArrayGroup);
     const miniCompasses = [];
     for (let i = 0; i < 8; i++) {
-      const c = createCompassModel(0.62);
+      const c = createCompass3D(0.56);
       miniCompasses.push(c);
-      compArrayGroup.add(c);
+      compArrayGroup.add(c.group);
     }
-    compArrayGroup.visible = false;
-    boardGroup.add(compArrayGroup);
 
-    function positionCompassArray() {
-      const r = state.tab === 'solenoid' ? 2.5 : 2.3;
+    function positionMiniCompasses() {
+      compArrayGroup.visible = state.showCompArray;
       for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        const x = (state.tab === 'solenoid' ? 3.8 : r) * Math.cos(a);
-        const z = (state.tab === 'solenoid' ? 2.4 : r) * Math.sin(a);
-        miniCompasses[i].position.set(x, BOARD_TOP_Y + 0.05, z);
+        const ang = (i / 8) * Math.PI * 2;
+        let px, pz;
+        if (state.tab === 'wire') {
+          px = 2.35 * Math.cos(ang);
+          pz = 2.35 * Math.sin(ang);
+        } else if (state.tab === 'coil') {
+          const R = getCoilVisualR();
+          px = 2.65 * Math.cos(ang);
+          pz = (R + 1.05) * Math.sin(ang);
+        } else {
+          const halfL = getSolVisualL() / 2;
+          px = (halfL + 1.15) * Math.cos(ang);
+          pz = 2.45 * Math.sin(ang);
+        }
+        miniCompasses[i].group.position.set(px, BOARD_TOP_Y + 0.04, pz);
       }
     }
-    positionCompassArray();
 
-    // Raycaster: Click directly on cardboard to place the main compass!
-    const raycaster = new THREE.Raycaster();
-    const mouse = new THREE.Vector2();
-    let pointerDownPos = { x: 0, y: 0 };
-
-    renderer.domElement.addEventListener('pointerdown', e => {
-      pointerDownPos = { x: e.clientX, y: e.clientY };
-    });
-    renderer.domElement.addEventListener('pointerup', e => {
-      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-      if (dist > 6 || !state.showCompass) return;
-      const rect = renderer.domElement.getBoundingClientRect();
-      mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(mouse, camera);
-      const hits = raycaster.intersectObject(cardboardMesh);
-      if (hits.length > 0) {
-        const pt = hits[0].point;
-        state.compX = Math.max(-BOARD_W / 2 + 0.55, Math.min(BOARD_W / 2 - 0.55, pt.x));
-        state.compZ = Math.max(-BOARD_D / 2 + 0.55, Math.min(BOARD_D / 2 - 0.55, pt.z));
-        mainCompass.position.set(state.compX, BOARD_TOP_Y + 0.08, state.compZ);
-        updateTelemetry();
-      }
-    });
+    function updateCompassNeedle(comp, dt) {
+      const px = comp.group.position.x;
+      const pz = comp.group.position.z;
+      const b = evalFieldXZ(px, pz);
+      const bm = Math.hypot(b.bx, b.bz);
+      // When no current (open switch), needle relaxes gently toward Geographic North (-Z => PI/2)
+      const targetAngle = bm > 1e-4 ? Math.atan2(-b.bz, b.bx) : Math.PI / 2;
+      let diff = ((targetAngle - comp.currentAngle) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+      comp.currentAngle += diff * Math.min(1, dt * 10);
+      comp.needle.rotation.y = comp.currentAngle;
+    }
 
     // =========================================================================
-    // 8. LIVE PHYSICS TELEMETRY & UI SYNC
+    // 9. PHYSICS TELEMETRY & UI SYNCHRONIZATION
     // =========================================================================
-    function updateTelemetry() {
+    function formatB(bTesla) {
+      if (bTesla < 1e-9) return '0.0 μT';
+      const uT = bTesla * 1e6;
+      if (uT >= 1000) return `${(uT / 1000).toFixed(2)} mT`;
+      return `${uT.toFixed(1)} μT`;
+    }
+
+    function updateTelemetryAndUI() {
+      const effI = getEffectiveI();
       const mu0 = 4 * Math.PI * 1e-7;
-      const dCm = Math.max(1.5, Math.hypot(state.compX, state.compZ) * 5.0);
-      document.getElementById('val-comp-d').textContent = `${dCm.toFixed(1)} cm`;
+      const dir = state.iDir;
 
-      const fBox = document.getElementById('formula-box');
-      const rBadge = document.getElementById('rule-badge');
-      const lblB = document.getElementById('lbl-b-main');
-      const valB = document.getElementById('val-b-main');
-      const take = document.getElementById('takeaway-text');
+      // Switch UI
+      const swBadge = document.getElementById('sw-badge');
+      const btnSw = document.getElementById('btn-switch');
+      swBadge.textContent = state.switchClosed ? 'مغلق (التيار يمر)' : 'مفتوح (التيار مقطوع)';
+      swBadge.className = state.switchClosed
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-600 text-white';
+      btnSw.textContent = state.switchClosed ? '🔌 فتح المفتاح K (قطع التيار)' : '⚡ غلق المفتاح K (تمرير التيار)';
+      btnSw.className = state.switchClosed
+        ? 'w-full py-2 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white shadow transition active:scale-95'
+        : 'w-full py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition active:scale-95';
+      swLedMat.color.setHex(state.switchClosed ? 0x10b981 : 0xf59e0b);
+
+      document.getElementById('val-i').textContent = `${state.I.toFixed(1)} A`;
+      document.getElementById('sl-i').value = state.I.toFixed(1);
+      document.getElementById('val-rv').textContent = `${state.rheoRv.toFixed(1)} Ω`;
+      document.getElementById('sl-rv').value = state.rheoRv.toFixed(1);
+      const ohmBox = document.getElementById('ohm-readout');
+      if (state.switchClosed) {
+        ohmBox.textContent = `I = V_B / (R₀ + R_v) = ${CIRCUIT_VB.toFixed(0)} / (${CIRCUIT_R0.toFixed(1)} + ${state.rheoRv.toFixed(1)}) = ${effI.toFixed(1)} A`;
+      } else {
+        ohmBox.textContent = `الدائرة مفتوحة (K مفتوح) ⟶ I = 0.0 A | R_v = ${state.rheoRv.toFixed(1)} Ω`;
+      }
+      updateRheostat3DVisuals();
+      document.getElementById('val-d').textContent = `${state.wireD} cm`;
+      document.getElementById('val-coil-n').textContent = `${state.coilN} لفات`;
+      document.getElementById('val-coil-r').textContent = `${state.coilRcm} cm`;
+      document.getElementById('val-sol-n').textContent = `${state.solN} لفات`;
+      document.getElementById('val-sol-l').textContent = `${state.solLcm} cm`;
+
+      const compDistCm = Math.hypot(state.compX, state.compZ) * 5.0; // 2.0 world units = 10 cm
+      document.getElementById('val-comp-d').textContent = `${compDistCm.toFixed(1)} cm`;
+
+      const ruleBadge = document.getElementById('rule-badge');
+      const formulaBox = document.getElementById('formula-box');
+      const lblBMain = document.getElementById('lbl-b-main');
+      const valBMain = document.getElementById('val-b-main');
+      const takeaway = document.getElementById('takeaway-text');
+      const lblIDir = document.getElementById('lbl-i-dir');
 
       if (state.tab === 'wire') {
-        fBox.textContent = 'B = (μ · I) / (2π · d)';
-        lblB.textContent = 'كثافة الفيض عند البوصلة';
-        const B_T = (mu0 * state.I) / (2 * Math.PI * (dCm / 100));
-        valB.textContent = `${(B_T * 1e6).toFixed(1)} μT`;
-        rBadge.textContent = state.iDir > 0 ? 'عكس عقارب الساعة ↺' : 'مع عقارب الساعة ↻';
-        take.textContent = 'دوائر متحدة المركز تتزاحم بالقرب من السلك، وتتقارب أكثر كلما زادت شدة التيار (I).';
+        lblIDir.textContent = dir > 0 ? 'لأعلى ⬆️' : 'لأسفل ⬇️';
+        formulaBox.textContent = 'B = (μ · I) / (2π · d)';
+        lblBMain.textContent = 'كثافة الفيض عند البوصلة';
+        const dMeters = Math.max(0.02, compDistCm / 100);
+        const B = (mu0 * effI) / (2 * Math.PI * dMeters);
+        valBMain.textContent = formatB(B);
+        ruleBadge.textContent = effI <= 0.01 ? 'لا يوجد مجال (I = 0)' : (dir > 0 ? 'عكس عقارب الساعة ↺' : 'مع عقارب الساعة ↻');
+        takeaway.textContent = 'خطوط الفيض دوائر متحدة المركز حول السلك (لا أقطاب للسلك المستقيم)، وتتزاحم بالقرب منه وتقل كلما زاد البُعد (d).';
       } else if (state.tab === 'coil') {
-        fBox.textContent = 'B_center = (μ · N · I) / (2 · r)';
-        lblB.textContent = 'كثافة الفيض عند المركز';
-        const muRel = state.coilCore ? 200 : 1;
-        const B_T = (mu0 * muRel * state.coilN * state.I) / (2 * (state.coilRcm / 100));
-        valB.textContent = B_T >= 1e-3 ? `${(B_T * 1e3).toFixed(2)} mT` : `${(B_T * 1e6).toFixed(1)} μT`;
-        rBadge.textContent = state.iDir > 0 ? 'الوجه الأمامي: شمالي (N)' : 'الوجه الأمامي: جنوبي (S)';
-        take.textContent = 'دوائر حول طرفي السلك، ثم بيضاوية، وتصبح خطوطاً مستقيمة متوازية عمودية على مستوى الملف عند المركز.';
+        lblIDir.textContent = dir > 0 ? 'صاعد أماماً ⬆️' : 'هابط أماماً ⬇️';
+        formulaBox.textContent = state.coilCore ? 'B = (μ_iron · N · I) / (2 · r)' : 'B = (μ₀ · N · I) / (2 · r)';
+        lblBMain.textContent = 'كثافة الفيض عند المركز';
+        const mu = state.coilCore ? mu0 * 10 : mu0;
+        const B = (mu * state.coilN * effI) / (2 * (state.coilRcm / 100));
+        valBMain.textContent = formatB(B);
+        ruleBadge.textContent = effI <= 0.01 ? 'لا يوجد مجال (I = 0)' : (dir > 0 ? 'القطب N يساراً ← | S يميناً' : 'القطب N يميناً → | S يساراً');
+        takeaway.textContent = 'تفقد الخطوط دائريتها وتصبح مستقيمة متوازية عند المركز، ويشبه المجال مجال مغناطيس قرصي قصير.';
       } else {
-        fBox.textContent = 'B_axis = (μ · N · I) / L';
-        lblB.textContent = 'كثافة الفيض عند المحور';
-        const muRel = state.solCore ? 200 : 1;
-        const B_T = (mu0 * muRel * state.solN * state.I) / (state.solLcm / 100);
-        valB.textContent = B_T >= 1e-3 ? `${(B_T * 1e3).toFixed(2)} mT` : `${(B_T * 1e6).toFixed(1)} μT`;
-        rBadge.textContent = state.iDir > 0 ? 'القطب الأيمن: N | الأيسر: S' : 'القطب الأيسر: N | الأيمن: S';
-        take.textContent = 'خطوط مستقيمة متوازية وموازية للمحور داخل الملف (مجال منتظم)، ومسارات مغلقة بالخارج تشبه قضيب مغناطيسي.';
-      }
-      if (Math.abs(state.I) < 0.01) {
-        rBadge.textContent = 'لا يوجد تيار — البوصلة تشير للشمال (N)';
+        lblIDir.textContent = dir > 0 ? 'صاعد أماماً ⬆️' : 'هابط أماماً ⬇️';
+        formulaBox.textContent = state.solCore ? 'B = (μ_iron · N · I) / L' : 'B = (μ₀ · N · I) / L';
+        lblBMain.textContent = 'كثافة الفيض داخل المحور';
+        const mu = state.solCore ? mu0 * 10 : mu0;
+        const B = (mu * state.solN * effI) / (state.solLcm / 100);
+        valBMain.textContent = formatB(B);
+        ruleBadge.textContent = effI <= 0.01 ? 'لا يوجد مجال (I = 0)' : (dir > 0 ? 'القطب N يساراً ← | S يميناً' : 'القطب N يميناً → | S يساراً');
+        takeaway.textContent = 'بقاعدة أمبير لليد اليمنى: داخل الملف مجال منتظم موازٍ للمحور، وخارجه حلقات مغلقة متصلة من N إلى S تشبه القضيب المغناطيسي.';
       }
     }
 
-    function refreshAll() {
-      wireGroup.visible = state.tab === 'wire';
-      coilGroup.visible = state.tab === 'coil';
-      solGroup.visible = state.tab === 'solenoid';
-
-      if (state.tab === 'coil') rebuildCircularCoil();
-      if (state.tab === 'solenoid') rebuildSolenoid();
-      recomputeFieldGrid();
-      rebuildFlux3D();
-      updatePolesVisual();
-      positionCompassArray();
-      updateTelemetry();
+    function fullRebuild(preserveAlignment = true) {
+      rebuildConductorsAndFlux();
+      positionMiniCompasses();
+      computeAlignedFilings();
+      if (state.autoAlign && getEffectiveI() > 0.01) {
+        state.targetAlignment = 1.0;
+      } else if (!preserveAlignment) {
+        state.targetAlignment = 0.0;
+      }
+      updateTelemetryAndUI();
     }
 
     // =========================================================================
-    // 9. UI EVENT LISTENERS
+    // 10. EVENT LISTENERS (TABS, SWITCH, TAP/SCATTER, SLIDERS, 3D RAYCASTING)
     // =========================================================================
+    function toggleSwitch() {
+      state.switchClosed = !state.switchClosed;
+      if (state.switchClosed && state.autoAlign) {
+        state.targetAlignment = 1.0;
+      }
+      fullRebuild(true);
+    }
+    document.getElementById('btn-switch').addEventListener('click', toggleSwitch);
+
+    // Tab switching
     document.querySelectorAll('.exp-tab').forEach(btn => {
       btn.addEventListener('click', () => {
         state.tab = btn.dataset.tab;
         document.querySelectorAll('.exp-tab').forEach(b => {
-          const act = b.dataset.tab === state.tab;
-          b.className = act
+          const active = b.dataset.tab === state.tab;
+          b.className = active
             ? 'exp-tab px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-blue-600 text-white shadow'
             : 'exp-tab px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition opacity-80 hover:opacity-100';
         });
         document.getElementById('ctrl-wire').classList.toggle('hidden', state.tab !== 'wire');
         document.getElementById('ctrl-coil').classList.toggle('hidden', state.tab !== 'coil');
         document.getElementById('ctrl-solenoid').classList.toggle('hidden', state.tab !== 'solenoid');
-        refreshAll();
+
+        // Place main compass cleanly in a prime viewing position for each tab
+        if (state.tab === 'wire') { state.compX = state.wireD / 5.0; state.compZ = 0; }
+        else if (state.tab === 'coil') { state.compX = 1.65; state.compZ = 1.65; }
+        else { state.compX = 0; state.compZ = 2.28; }
+        mainCompass.group.position.set(state.compX, BOARD_TOP_Y + 0.07, state.compZ);
+
+        fullRebuild(true);
       });
     });
 
+    // Tap Cardboard & Scatter Filings
     document.getElementById('btn-tap').addEventListener('click', () => {
-      state.tapShake = 0.22;
-      state.targetAlignment = Math.min(1.0, state.targetAlignment + 0.35);
-      document.getElementById('align-badge').textContent = `محاذاة: ${Math.round(state.targetAlignment * 100)}%`;
+      state.tapShake = 1.0;
+      if (getEffectiveI() > 0.01) {
+        state.targetAlignment = Math.min(1.0, state.targetAlignment + 0.38);
+      } else {
+        // Tapping with NO current just scatters filings!
+        state.targetAlignment = Math.max(0.0, state.targetAlignment - 0.35);
+      }
     });
-
     document.getElementById('btn-scatter').addEventListener('click', () => {
       state.autoAlign = false;
       document.getElementById('chk-auto-align').checked = false;
-      state.targetAlignment = 0;
-      initRandomFilings();
-      recomputeFieldGrid();
-      document.getElementById('align-badge').textContent = 'محاذاة: 0%';
+      state.targetAlignment = 0.0;
+      state.tapShake = 0.7;
+      initScatteredFilings();
+      computeAlignedFilings();
     });
-
     document.getElementById('chk-auto-align').addEventListener('change', e => {
       state.autoAlign = e.target.checked;
-      if (state.autoAlign) {
-        state.targetAlignment = 1.0;
-        document.getElementById('align-badge').textContent = 'محاذاة: 100%';
+      if (state.autoAlign && getEffectiveI() > 0.01) state.targetAlignment = 1.0;
+    });
+
+    // Helper: Set Rheostat Resistance Rv -> computes exact current I = VB / (R0 + Rv)
+    let lastRheoFilingSync = 0;
+    function setRheostatRv(rv, lightweight = false) {
+      state.rheoRv = Math.max(0, Math.min(RHEO_R_MAX, rv));
+      const newI = CIRCUIT_VB / (CIRCUIT_R0 + state.rheoRv);
+      const crossedZero = (state.I <= 0.01) !== (newI <= 0.01);
+      state.I = newI;
+      if (lightweight && !crossedZero) {
+        updateTelemetryAndUI();
+        const nowMs = performance.now();
+        if (state.tab === 'wire' && nowMs - lastRheoFilingSync > 110) {
+          computeAlignedFilings();
+          lastRheoFilingSync = nowMs;
+        }
+      } else {
+        fullRebuild(true);
+      }
+    }
+
+    // Helper: Set Current I from panel slider -> moves 3D Rheostat knob to matching Rv!
+    function setCurrentFromSlider(val) {
+      state.I = Math.max(0, Math.min(10, parseFloat(val)));
+      if (state.I > 0.01) {
+        const idealRv = (CIRCUIT_VB / state.I) - CIRCUIT_R0;
+        state.rheoRv = Math.max(0, Math.min(RHEO_R_MAX, idealRv));
+      } else {
+        state.rheoRv = RHEO_R_MAX;
+      }
+      fullRebuild(true);
+    }
+
+    // Current & Rheostat parameter sliders
+    document.getElementById('sl-i').addEventListener('input', e => setCurrentFromSlider(e.target.value));
+    document.getElementById('sl-rv').addEventListener('input', e => setRheostatRv(parseFloat(e.target.value), false));
+    document.getElementById('btn-rev-i').addEventListener('click', () => { state.iDir *= -1; fullRebuild(true); });
+    document.getElementById('sl-d').addEventListener('input', e => {
+      state.wireD = parseInt(e.target.value, 10);
+      const rWorld = state.wireD / 5.0;
+      const ang = Math.atan2(state.compZ, state.compX);
+      state.compX = rWorld * Math.cos(ang);
+      state.compZ = rWorld * Math.sin(ang);
+      mainCompass.group.position.set(state.compX, BOARD_TOP_Y + 0.07, state.compZ);
+      updateTelemetryAndUI();
+    });
+    document.getElementById('sl-coil-n').addEventListener('input', e => { state.coilN = parseInt(e.target.value, 10); fullRebuild(true); });
+    document.getElementById('sl-coil-r').addEventListener('input', e => { state.coilRcm = parseInt(e.target.value, 10); fullRebuild(true); });
+    document.getElementById('chk-coil-core').addEventListener('change', e => { state.coilCore = e.target.checked; fullRebuild(true); });
+    document.getElementById('chk-coil-mag').addEventListener('change', e => { state.coilMag = e.target.checked; fullRebuild(true); });
+
+    document.getElementById('sl-sol-n').addEventListener('input', e => { state.solN = parseInt(e.target.value, 10); fullRebuild(true); });
+    document.getElementById('sl-sol-l').addEventListener('input', e => { state.solLcm = parseInt(e.target.value, 10); fullRebuild(true); });
+    document.getElementById('chk-sol-core').addEventListener('change', e => { state.solCore = e.target.checked; fullRebuild(true); });
+    document.getElementById('chk-sol-mag').addEventListener('change', e => { state.solMag = e.target.checked; fullRebuild(true); });
+
+    // Visual layers toggles
+    document.getElementById('chk-filings').addEventListener('change', e => { state.showFilings = e.target.checked; });
+    document.getElementById('chk-flux3d').addEventListener('change', e => { state.showFlux3D = e.target.checked; flux3DGroup.visible = state.showFlux3D; });
+    document.getElementById('chk-curr-arrows').addEventListener('change', e => { state.showCurrArrows = e.target.checked; });
+    document.getElementById('chk-compass').addEventListener('change', e => { state.showCompass = e.target.checked; mainCompass.group.visible = state.showCompass; });
+    document.getElementById('chk-comp-array').addEventListener('change', e => { state.showCompArray = e.target.checked; compArrayGroup.visible = state.showCompArray; });
+    document.getElementById('chk-poles').addEventListener('change', e => { state.showPoles = e.target.checked; rebuildConductorsAndFlux(); });
+
+    // Direct 3D Raycasting: Drag 3D Rheostat Knob + Tap Knife Switch K + Tap Cardboard for Compass!
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const rheoDragPlane = new THREE.Plane();
+    const rheoHitPt = new THREE.Vector3();
+    let isDraggingRheo = false;
+    let pDownX = 0, pDownY = 0;
+
+    function setRayFromEvent(e) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+    }
+
+    function updateRheoFromRay(lightweight) {
+      // Build a camera-facing plane containing the rheostat's X-axis rod so drag works in Top, Side, and 3D views!
+      const ny = camera.position.y - RHEO_ROD_Y;
+      const nz = camera.position.z - RHEO_Z;
+      const norm = new THREE.Vector3(0, ny, nz);
+      if (norm.lengthSq() < 1e-4) norm.set(0, 1, 0);
+      norm.normalize();
+      rheoDragPlane.setFromNormalAndCoplanarPoint(norm, new THREE.Vector3(RHEO_X, RHEO_ROD_Y, RHEO_Z));
+
+      if (raycaster.ray.intersectPlane(rheoDragPlane, rheoHitPt)) {
+        const clampedX = Math.max(-RHEO_HALF_TRAVEL, Math.min(RHEO_HALF_TRAVEL, rheoHitPt.x - RHEO_X));
+        const u = (RHEO_HALF_TRAVEL - clampedX) / (2 * RHEO_HALF_TRAVEL); // 0 on right -> 1 on left
+        setRheostatRv(u * RHEO_R_MAX, lightweight);
+      }
+    }
+
+    renderer.domElement.addEventListener('pointerdown', e => {
+      pDownX = e.clientX;
+      pDownY = e.clientY;
+      setRayFromEvent(e);
+
+      // Priority 0: Grab 3D Rheostat Knob or Track to slide resistance smoothly!
+      if (raycaster.intersectObjects([rheoKnobHitbox, rheoTrackHitbox], false).length > 0) {
+        isDraggingRheo = true;
+        controls.enabled = false;
+        renderer.domElement.style.cursor = 'ew-resize';
+        if (renderer.domElement.setPointerCapture) {
+          try { renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+        updateRheoFromRay(true);
+        return;
       }
     });
 
-    document.getElementById('sl-i').addEventListener('input', e => {
-      state.I = parseFloat(e.target.value);
-      document.getElementById('val-i').textContent = `${state.I.toFixed(1)} A`;
-      recomputeFieldGrid();
-      rebuildFlux3D();
-      updatePolesVisual();
-      updateTelemetry();
-    });
-    document.getElementById('btn-rev-i').addEventListener('click', () => {
-      state.iDir *= -1;
-      document.getElementById('lbl-i-dir').textContent = state.iDir > 0 ? 'لأعلى ⬆️' : 'لأسفل ⬇️';
-      recomputeFieldGrid();
-      rebuildFlux3D();
-      updatePolesVisual();
-      updateTelemetry();
+    function finishRheoDrag(e) {
+      if (!isDraggingRheo) return;
+      isDraggingRheo = false;
+      controls.enabled = true;
+      renderer.domElement.style.cursor = 'grab';
+      if (e && renderer.domElement.releasePointerCapture) {
+        try { renderer.domElement.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+      fullRebuild(true); // Crisp final filing alignment update
+    }
+
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (isDraggingRheo) {
+        finishRheoDrag(e);
+        return;
+      }
+      if (Math.hypot(e.clientX - pDownX, e.clientY - pDownY) > 10) return;
+
+      setRayFromEvent(e);
+
+      // Priority 1: Direct tap on 3D Knife Switch K
+      if (raycaster.intersectObject(swHitbox, false).length > 0) {
+        toggleSwitch();
+        return;
+      }
+
+      // Priority 2: Tap anywhere on cardboard to move interactive compass
+      if (state.showCompass) {
+        const hits = raycaster.intersectObject(boardMesh, false);
+        if (hits.length > 0) {
+          const pt = hits[0].point;
+          const cx = Math.max(-5.3, Math.min(5.3, pt.x));
+          const cz = Math.max(-3.7, Math.min(3.7, pt.z));
+          if (!isBlockedPoint(cx, cz)) {
+            state.compX = cx;
+            state.compZ = cz;
+            mainCompass.group.position.set(cx, BOARD_TOP_Y + 0.07, cz);
+            if (state.tab === 'wire') {
+              state.wireD = Math.max(3, Math.min(22, Math.round(Math.hypot(cx, cz) * 5.0)));
+              document.getElementById('sl-d').value = state.wireD;
+            }
+            updateTelemetryAndUI();
+          }
+        }
+      }
     });
 
-    document.getElementById('sl-d').addEventListener('input', e => {
-      state.wireD = parseInt(e.target.value, 10);
-      document.getElementById('val-d').textContent = `${state.wireD} cm`;
-      const ang = Math.atan2(state.compZ, state.compX);
-      const rVis = state.wireD / 5.0;
-      state.compX = rVis * Math.cos(ang);
-      state.compZ = rVis * Math.sin(ang);
-      mainCompass.position.set(state.compX, BOARD_TOP_Y + 0.08, state.compZ);
-      updateTelemetry();
+    renderer.domElement.addEventListener('pointercancel', finishRheoDrag);
+
+    renderer.domElement.addEventListener('pointermove', e => {
+      setRayFromEvent(e);
+      if (isDraggingRheo) {
+        updateRheoFromRay(true);
+        return;
+      }
+      const hitRheo = raycaster.intersectObjects([rheoKnobHitbox, rheoTrackHitbox], false).length > 0;
+      if (hitRheo) {
+        renderer.domElement.style.cursor = 'ew-resize';
+        return;
+      }
+      const hitSw = raycaster.intersectObject(swHitbox, false).length > 0;
+      renderer.domElement.style.cursor = hitSw ? 'pointer' : 'grab';
     });
 
-    document.getElementById('sl-coil-n').addEventListener('input', e => {
-      state.coilN = parseInt(e.target.value, 10);
-      document.getElementById('val-coil-n').textContent = `${state.coilN} لفات`;
-      refreshAll();
-    });
-    document.getElementById('sl-coil-r').addEventListener('input', e => {
-      state.coilRcm = parseInt(e.target.value, 10);
-      document.getElementById('val-coil-r').textContent = `${state.coilRcm} cm`;
-      refreshAll();
-    });
-    document.getElementById('chk-coil-core').addEventListener('change', e => {
-      state.coilCore = e.target.checked;
-      coilCoreMesh.visible = state.coilCore;
-      recomputeFieldGrid();
-      updateTelemetry();
-    });
-    document.getElementById('chk-coil-mag').addEventListener('change', e => {
-      state.coilMag = e.target.checked;
-      coilGhostMag.visible = state.coilMag;
-    });
-
-    document.getElementById('sl-sol-n').addEventListener('input', e => {
-      state.solN = parseInt(e.target.value, 10);
-      document.getElementById('val-sol-n').textContent = `${state.solN} لفات`;
-      refreshAll();
-    });
-    document.getElementById('sl-sol-l').addEventListener('input', e => {
-      state.solLcm = parseInt(e.target.value, 10);
-      document.getElementById('val-sol-l').textContent = `${state.solLcm} cm`;
-      refreshAll();
-    });
-    document.getElementById('chk-sol-core').addEventListener('change', e => {
-      state.solCore = e.target.checked;
-      solCoreMesh.visible = state.solCore;
-      recomputeFieldGrid();
-      updateTelemetry();
-    });
-    document.getElementById('chk-sol-mag').addEventListener('change', e => {
-      state.solMag = e.target.checked;
-      solGhostMag.visible = state.solMag;
-    });
-
-    document.getElementById('chk-filings').addEventListener('change', e => {
-      state.showFilings = e.target.checked;
-      filingsMesh.visible = state.showFilings;
-    });
-    document.getElementById('chk-flux3d').addEventListener('change', e => {
-      state.showFlux3D = e.target.checked;
-      flux3DGroup.visible = state.showFlux3D;
-    });
-    document.getElementById('chk-curr-arrows').addEventListener('change', e => {
-      state.showCurrArrows = e.target.checked;
-    });
-    document.getElementById('chk-compass').addEventListener('change', e => {
-      state.showCompass = e.target.checked;
-      mainCompass.visible = state.showCompass;
-    });
-    document.getElementById('chk-comp-array').addEventListener('change', e => {
-      state.showCompArray = e.target.checked;
-      compArrayGroup.visible = state.showCompArray;
-    });
-    document.getElementById('chk-poles').addEventListener('change', e => {
-      state.showPoles = e.target.checked;
-      updatePolesVisual();
-    });
-
-    let camAnim = null;
-    const camPresets = {
-      iso:   { pos: new THREE.Vector3(6.5, 7.8, 9.2),  target: new THREE.Vector3(0, 0, 0) },
-      top:   { pos: new THREE.Vector3(0, 14.2, 0.05),  target: new THREE.Vector3(0, 0, 0) },
-      side:  { pos: new THREE.Vector3(0, 2.2, 13.5),   target: new THREE.Vector3(0, 0, 0) },
-      reset: { pos: new THREE.Vector3(6.5, 7.8, 9.2),  target: new THREE.Vector3(0, 0, 0) }
-    };
-    document.querySelectorAll('.cam-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const p = camPresets[btn.dataset.cam];
-        if (!p) return;
-        camAnim = { sPos: camera.position.clone(), ePos: p.pos.clone(), sTgt: controls.target.clone(), eTgt: p.target.clone(), t: 0 };
-      });
-    });
-
+    // Panel Toggle, Theme Toggle, PNG Capture, Camera Presets (Preserved!)
     let panelOpen = true;
     const panel = document.getElementById('control-panel');
+    const toggleText = document.getElementById('toggle-panel-text');
     document.getElementById('btn-toggle-panel').addEventListener('click', () => {
       panelOpen = !panelOpen;
       panel.style.transform = panelOpen ? 'translateX(0)' : 'translateX(105%)';
-      document.getElementById('toggle-panel-text').textContent = panelOpen ? 'إخفاء اللوحة' : 'إظهار اللوحة';
+      toggleText.textContent = panelOpen ? 'إخفاء اللوحة' : 'إظهار اللوحة';
     });
 
     const btnTheme = document.getElementById('btn-theme');
@@ -1293,24 +1856,38 @@
       state.isLightTheme = !state.isLightTheme;
       document.body.classList.toggle('theme-light', state.isLightTheme);
       document.body.classList.toggle('theme-dark', !state.isLightTheme);
-      scene.background = new THREE.Color(state.isLightTheme ? 0xffffff : 0x0f172a);
-      cardboardMesh.material = state.isLightTheme ? matCardboardLight : matCardboardDark;
+      scene.background = new THREE.Color(state.isLightTheme ? 0xf8fafc : 0x0f172a);
       btnTheme.textContent = state.isLightTheme ? '🌙 الوضع الداكن' : '☀️ وضع المذكرة';
     });
 
     const toast = document.getElementById('toast');
     document.getElementById('btn-screenshot').addEventListener('click', () => {
-      try {
-        renderer.render(scene, camera);
-        const link = document.createElement('a');
-        link.download = `magnetic_field_${state.tab}_${Date.now()}.png`;
-        link.href = renderer.domElement.toDataURL('image/png');
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        toast.classList.remove('opacity-0');
-        setTimeout(() => toast.classList.add('opacity-0'), 2200);
-      } catch (err) { console.error(err); }
+      renderer.render(scene, camera);
+      const a = document.createElement('a');
+      a.download = `magnetic_fields_3d_${state.tab}_${Date.now()}.png`;
+      a.href = renderer.domElement.toDataURL('image/png');
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 2200);
+    });
+
+    const camPresets = {
+      iso:   { pos: new THREE.Vector3(6.5, 7.8, 9.2),  target: new THREE.Vector3(0, 0, 0) },
+      top:   { pos: new THREE.Vector3(0, 14.2, 0.08),  target: new THREE.Vector3(0, 0, 0) },
+      side:  { pos: new THREE.Vector3(0, 3.2, 11.2),   target: new THREE.Vector3(0, 0.2, 0) },
+      reset: { pos: new THREE.Vector3(6.5, 7.8, 9.2),  target: new THREE.Vector3(0, 0, 0) }
+    };
+    let camAnim = null;
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = camPresets[btn.dataset.cam]; if (!p) return;
+        camAnim = { sp: camera.position.clone(), ep: p.pos.clone(), st: controls.target.clone(), et: p.target.clone(), t: 0 };
+        document.querySelectorAll('.cam-btn').forEach(b => {
+          const active = b.dataset.cam === btn.dataset.cam && btn.dataset.cam !== 'reset';
+          b.classList.toggle('bg-blue-600', active);
+          b.classList.toggle('text-white', active);
+        });
+      });
     });
 
     window.addEventListener('resize', () => {
@@ -1320,109 +1897,71 @@
     });
 
     // =========================================================================
-    // 10. MAIN 60FPS ANIMATION LOOP
+    // 11. MAIN 60FPS ANIMATION LOOP
     // =========================================================================
-    const dummy = new THREE.Object3D();
+    const upVec = new THREE.Vector3(0, 1, 0);
+    const alignBadge = document.getElementById('align-badge');
     let lastTime = performance.now();
 
     function animate(now) {
       requestAnimationFrame(animate);
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
+      const timeSec = now * 0.001;
 
-      // 1. Tap Cardboard Damped Vibration
-      if (state.tapShake > 0.002) {
-        state.tapShake *= Math.pow(0.04, dt);
-        boardGroup.position.y = Math.sin(now * 0.07) * state.tapShake;
+      // 1. Knife switch blade smooth rotation
+      const targetBlade = state.switchClosed ? 0.0 : 0.72;
+      swPivot.rotation.z += (targetBlade - swPivot.rotation.z) * Math.min(1, dt * 14);
+
+      // 2. Cardboard tap vibration & filing alignment interpolation
+      if (state.tapShake > 0.001) {
+        state.tapShake *= Math.exp(-dt * 7.5);
+        boardGroup.position.y = Math.sin(timeSec * 52) * state.tapShake * 0.08;
       } else {
         state.tapShake = 0;
         boardGroup.position.y = 0;
       }
 
-      // 2. Smoothly update 3,200 Instanced Iron Filings
-      const effTarget = Math.abs(state.I) < 0.05 ? 0 : (state.autoAlign ? 1.0 : state.targetAlignment);
-      state.alignment += (effTarget - state.alignment) * Math.min(1, dt * 6.5);
+      const alignDiff = state.targetAlignment - state.alignment;
+      if (Math.abs(alignDiff) > 0.002) {
+        state.alignment += alignDiff * Math.min(1, dt * 5.5);
+      } else {
+        state.alignment = state.targetAlignment;
+      }
+      alignBadge.textContent = `محاذاة: ${Math.round(state.alignment * 100)}%`;
 
-      if (state.showFilings) {
-        const lerpRate = Math.min(1, dt * 8.5);
-        const yGrain = BOARD_TOP_Y + 0.016 + state.tapShake * 0.35;
-        for (let i = 0; i < NUM_FILINGS; i++) {
-          const goalX = fData.rx[i] + (fData.tx[i] - fData.rx[i]) * state.alignment;
-          const goalZ = fData.rz[i] + (fData.tz[i] - fData.rz[i]) * state.alignment;
-          const goalR = fData.rRot[i] + (fData.tRot[i] - fData.rRot[i]) * state.alignment;
+      updateFilingsInstances(timeSec);
 
-          fData.cx[i] += (goalX - fData.cx[i]) * lerpRate;
-          fData.cz[i] += (goalZ - fData.cz[i]) * lerpRate;
-          fData.cRot[i] += (goalR - fData.cRot[i]) * lerpRate;
-
-          dummy.position.set(fData.cx[i], yGrain, fData.cz[i]);
-          dummy.rotation.set(0, fData.cRot[i], 0);
-          dummy.scale.set(fData.scaleX[i], 1, 1);
-          dummy.updateMatrix();
-          filingsMesh.setMatrixAt(i, dummy.matrix);
+      // 3. Animate current directional cones strictly along true current direction!
+      const effI = getEffectiveI();
+      const showCurr = state.showCurrArrows && effI > 0.01;
+      currentArrowsGroup.visible = showCurr;
+      if (showCurr) {
+        const speed = (0.14 + (effI / 10) * 0.24) * state.iDir;
+        const speedScale = state.tab === 'solenoid' ? 0.35 : 1.0;
+        for (let i = 0; i < currAnimObjects.length; i++) {
+          const item = currAnimObjects[i];
+          item.u = (item.u + dt * speed * speedScale + 10) % 1;
+          const pos = item.curve.getPointAt(item.u);
+          const tan = item.curve.getTangentAt(item.u);
+          if (state.iDir < 0) tan.negate();
+          item.mesh.position.copy(pos);
+          item.mesh.quaternion.setFromUnitVectors(upVec, tan.normalize());
         }
-        filingsMesh.instanceMatrix.needsUpdate = true;
       }
 
-      // 3. Rotate Main Compass & Compass Array Needles to exact local B(x, z)
-      // عند انعدام التيار (I = 0) تتجه جميع البوصلات نحو الشمال الجغرافي (-Z) فقط
-      const NORTH_YAW = Math.PI;
-      function orientCompass(comp) {
-        let targetYaw = NORTH_YAW;
-        if (Math.abs(state.I) >= 0.01) {
-          const { bx, bz } = evaluateFieldAt(comp.position.x, comp.position.z);
-          if (Math.hypot(bx, bz) > 1e-4) {
-            targetYaw = Math.atan2(bx, bz);
-          }
-        }
-        const needle = comp.userData.needle;
-        let diff = targetYaw - needle.rotation.y;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        needle.rotation.y += diff * Math.min(1, dt * 10);
-      }
-      if (state.showCompass) orientCompass(mainCompass);
-      if (state.showCompArray) miniCompasses.forEach(orientCompass);
-
-      // 4. Animate Current Direction Arrows / Particles
-      const hasI = Math.abs(state.I) > 0.05 && state.showCurrArrows;
-      const spd = (0.18 + state.I * 0.06) * state.iDir;
-
-      if (state.tab === 'wire') {
-        wireCurrParts.forEach(p => {
-          p.visible = hasI;
-          if (hasI) {
-            p.userData.u = (p.userData.u + dt * spd + 10) % 1;
-            p.position.set(0, -2.8 + p.userData.u * 5.6, 0);
-            p.rotation.z = state.iDir > 0 ? 0 : Math.PI;
-          }
-        });
-      } else if (state.tab === 'coil') {
-        const R = getVisualCoilR();
-        coilCurrParts.forEach(p => {
-          p.visible = hasI;
-          if (hasI) {
-            p.userData.u = (p.userData.u + dt * spd * 0.65 + 10) % 1;
-            const a = p.userData.u * Math.PI * 2;
-            p.position.set(R * Math.cos(a), R * Math.sin(a), 0);
-          }
-        });
-      } else if (state.tab === 'solenoid' && solCurve) {
-        solCurrParts.forEach(p => {
-          p.visible = hasI;
-          if (hasI) {
-            p.userData.u = (p.userData.u + dt * spd * 0.25 + 10) % 1;
-            p.position.copy(solCurve.getPointAt(p.userData.u));
-          }
-        });
+      // 4. Update main compass & 8-compass array needles smoothly
+      if (state.showCompass) updateCompassNeedle(mainCompass, dt);
+      if (state.showCompArray) {
+        for (let i = 0; i < 8; i++) updateCompassNeedle(miniCompasses[i], dt);
       }
 
-      // 5. Smooth Camera Transitions
+      // 5. Smooth camera transitions
       if (camAnim) {
-        camAnim.t += dt * 2.4;
-        const ease = 1 - Math.pow(1 - Math.min(camAnim.t, 1), 3);
-        camera.position.lerpVectors(camAnim.sPos, camAnim.ePos, ease);
-        controls.target.lerpVectors(camAnim.sTgt, camAnim.eTgt, ease);
+        camAnim.t += dt * 2.2;
+        const e = 1 - Math.pow(1 - Math.min(camAnim.t, 1), 3);
+        camera.position.lerpVectors(camAnim.sp, camAnim.ep, e);
+        controls.target.lerpVectors(camAnim.st, camAnim.et, e);
         if (camAnim.t >= 1) camAnim = null;
       }
 
@@ -1430,11 +1969,12 @@
       renderer.render(scene, camera);
     }
 
-    window.onload = function () {
-      flux3DGroup.visible = state.showFlux3D;
-      refreshAll();
-      animate(performance.now());
-    };
+    // Initialize everything cleanly
+    flux3DGroup.visible = state.showFlux3D;
+    compArrayGroup.visible = state.showCompArray;
+    initScatteredFilings();
+    fullRebuild(true);
+    animate(performance.now());
   </script>
 </body>
 </html>
