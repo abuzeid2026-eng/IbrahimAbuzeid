@@ -556,9 +556,9 @@
     boardMesh.receiveShadow = true;
     boardGroup.add(boardMesh);
 
-    // Four clean table legs underneath
+    // Four clean table legs at the outer corners (completely clear of all under-board circuit leads!)
     const legGeo = new THREE.CylinderGeometry(0.14, 0.12, 4.2, 14);
-    [[-5.2, -3.7], [5.2, -3.7], [-5.2, 3.7], [5.2, 3.7]].forEach(([lx, lz]) => {
+    [[-5.62, -4.05], [5.62, -4.05], [-5.62, 4.05], [5.62, 4.05]].forEach(([lx, lz]) => {
       const leg = new THREE.Mesh(legGeo, matDarkMetal);
       leg.position.set(lx, -2.17, lz);
       boardGroup.add(leg);
@@ -837,7 +837,11 @@
     ]);
     circuitBenchGroup.add(new THREE.Mesh(new THREE.TubeGeometry(leadRheoToSw, 32, 0.036, 8, false), matLeadRed));
 
-    // Dynamic under-board connecting wires to current conductor ends
+    function getCoilSpread() {
+      return Math.max(0.12, Math.min(0.46, state.coilN * 0.055));
+    }
+
+    // Dynamic under-board connecting wires to exact conductor ends (100% physically joined!)
     function rebuildUnderBoardLeads() {
       while (benchLeadsGroup.children.length > 0) {
         const c = benchLeadsGroup.children[0];
@@ -846,15 +850,23 @@
       }
 
       function addLead(pts, mat) {
-        const mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, 0.036, 8, false), mat);
+        const mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.038, 8, false), mat);
         benchLeadsGroup.add(mesh);
       }
 
-      // Grommets where switch & battery leads drop through the front corners
+      function addConnectorSleeve(pos) {
+        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.16, 14), matBrass);
+        sleeve.position.copy(pos);
+        benchLeadsGroup.add(sleeve);
+      }
+
+      // Grommets placed cleanly INWARD of the corner legs (legs at ±5.62, ±4.05; grommets at ±5.02, 2.95 -> zero overlap!)
+      const g1X = SW_X - 0.46, g1Z = SW_Z - 0.56;
+      const g2X = BATT_X + 0.32, g2Z = BATT_Z - 0.56;
       const g1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.18, 12), matBrass);
-      g1.position.set(SW_X - 0.78, 0, SW_Z);
+      g1.position.set(g1X, 0, g1Z);
       const g2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.18, 12), matBrass);
-      g2.position.set(BATT_X + 0.72, 0, BATT_Z);
+      g2.position.set(g2X, 0, g2Z);
       benchLeadsGroup.add(g1, g2);
 
       let leftTarget, rightTarget;
@@ -863,39 +875,48 @@
         rightTarget = new THREE.Vector3(0, 2.55, 0);
       } else if (state.tab === 'coil') {
         const r = getCoilVisualR();
-        leftTarget = new THREE.Vector3(-0.18, -r, 0);
-        rightTarget = new THREE.Vector3(0.18, -r, 0);
+        const halfSp = getCoilSpread() / 2;
+        leftTarget = new THREE.Vector3(-halfSp, -r, 0);
+        rightTarget = new THREE.Vector3(halfSp, -r, 0);
       } else {
         const halfL = getSolVisualL() / 2;
         leftTarget = new THREE.Vector3(-halfL, -SOL_R, 0);
         rightTarget = new THREE.Vector3(halfL, -SOL_R, 0);
       }
 
-      // Switch Left Terminal -> Drop through grommet -> Under board -> leftTarget
+      // Solid brass crimp connectors right at the two copper conductor endpoints
+      addConnectorSleeve(leftTarget);
+      addConnectorSleeve(rightTarget);
+
+      // Switch Left Terminal -> Drop through grommet -> Smooth curve under board -> Exact leftTarget
+      const dropY = Math.min(-1.25, leftTarget.y - 0.25);
       addLead([
         new THREE.Vector3(SW_X - 0.46, BOARD_TOP_Y + 0.24, SW_Z),
-        new THREE.Vector3(SW_X - 0.78, BOARD_TOP_Y + 0.14, SW_Z),
-        new THREE.Vector3(SW_X - 0.78, -0.55, SW_Z),
-        new THREE.Vector3(leftTarget.x - 0.6, Math.min(-1.1, leftTarget.y - 0.2), 1.6),
+        new THREE.Vector3(g1X, BOARD_TOP_Y + 0.14, g1Z),
+        new THREE.Vector3(g1X, -0.58, g1Z),
+        new THREE.Vector3(Math.min(g1X + 0.4, leftTarget.x - 0.65), dropY, 1.35),
+        new THREE.Vector3(leftTarget.x - 0.18, leftTarget.y - 0.08, 0.22),
         leftTarget
       ], matLeadRed);
 
-      // Battery Right Terminal -> Drop through grommet -> Under board -> rightTarget
+      // Battery Right Terminal -> Drop through grommet -> Smooth curve -> Exact rightTarget
       if (state.tab === 'wire') {
         // Neat outer return arch from top of vertical wire down to battery
         addLead([
           new THREE.Vector3(BATT_X + 0.32, BOARD_TOP_Y + 0.80, BATT_Z),
-          new THREE.Vector3(BATT_X + 0.72, BOARD_TOP_Y + 0.14, BATT_Z),
-          new THREE.Vector3(5.65, 0.2, 0.0),
-          new THREE.Vector3(5.40, 2.55, 0.0),
+          new THREE.Vector3(g2X, BOARD_TOP_Y + 0.16, g2Z),
+          new THREE.Vector3(5.35, 0.35, 0.0),
+          new THREE.Vector3(5.15, 2.55, 0.0),
           rightTarget
         ], matLeadBlue);
       } else {
+        const dropYR = Math.min(-1.25, rightTarget.y - 0.25);
         addLead([
           new THREE.Vector3(BATT_X + 0.32, BOARD_TOP_Y + 0.80, BATT_Z),
-          new THREE.Vector3(BATT_X + 0.72, BOARD_TOP_Y + 0.14, BATT_Z),
-          new THREE.Vector3(BATT_X + 0.72, -0.55, BATT_Z),
-          new THREE.Vector3(rightTarget.x + 0.6, Math.min(-1.1, rightTarget.y - 0.2), 1.6),
+          new THREE.Vector3(g2X, BOARD_TOP_Y + 0.16, g2Z),
+          new THREE.Vector3(g2X, -0.58, g2Z),
+          new THREE.Vector3(Math.max(g2X - 0.4, rightTarget.x + 0.65), dropYR, 1.35),
+          new THREE.Vector3(rightTarget.x + 0.18, rightTarget.y - 0.08, 0.22),
           rightTarget
         ], matLeadBlue);
       }
@@ -994,10 +1015,16 @@
       }
       // Solenoid: exclude ONLY tiny individual circular holes where turns pierce the cardboard!
       const N = state.solN, L = getSolVisualL(), R = SOL_R;
-      if (Math.abs(z - R) < 0.18 || Math.abs(z + R) < 0.18) {
+      if (Math.abs(z - R) < 0.18) {
         for (let t = 0; t < N; t++) {
-          const x0 = -L / 2 + (t / (N - 1)) * L;
-          if (Math.abs(x - x0) < 0.16) return true;
+          const xFront = -L / 2 + ((t + 0.25) / N) * L;
+          if (Math.abs(x - xFront) < 0.16) return true;
+        }
+      }
+      if (Math.abs(z + R) < 0.18) {
+        for (let t = 0; t < N; t++) {
+          const xBack = -L / 2 + ((t + 0.75) / N) * L;
+          if (Math.abs(x - xBack) < 0.16) return true;
         }
       }
       return false;
@@ -1101,28 +1128,33 @@
       } else if (state.tab === 'coil') {
         const R = getCoilVisualR();
         const N = state.coilN;
-        const spread = Math.min(0.42, (N - 1) * 0.055);
+        const spread = getCoilSpread();
 
-        for (let t = 0; t < N; t++) {
-          const xOff = N === 1 ? 0 : -spread / 2 + (t / (N - 1)) * spread;
-          const pts = [];
-          for (let s = 0; s <= 48; s++) {
-            const phi = (s / 48) * Math.PI * 2;
-            pts.push(new THREE.Vector3(xOff, R * Math.sin(phi), R * Math.cos(phi)));
-          }
-          const curve = new THREE.CatmullRomCurve3(pts, true);
-          const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.045, 10, true), matCopper);
-          tube.castShadow = true;
-          conductorGroup.add(tube);
-          if (t === Math.floor(N / 2)) activeHelixCurves.push(curve);
+        // True continuous N-turn tight circular coil starting & ending at bottom (-spread/2, -R, 0) -> (+spread/2, -R, 0)!
+        const totalSegs = Math.max(48, N * 24);
+        const pts = [];
+        for (let s = 0; s <= totalSegs; s++) {
+          const u = s / totalSegs;
+          const x = -spread / 2 + u * spread;
+          const phi = -Math.PI / 2 + u * N * Math.PI * 2;
+          pts.push(new THREE.Vector3(x, R * Math.sin(phi), R * Math.cos(phi)));
         }
+        const coilCurve = new THREE.CatmullRomCurve3(pts, false);
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(coilCurve, Math.max(72, N * 28), 0.045, 10, false), matCopper);
+        tube.castShadow = true;
+        conductorGroup.add(tube);
 
         // Clean piercing holes at front & back
-        addPiercingHole(0, R, Math.max(0.14, spread * 0.65 + 0.08));
-        addPiercingHole(0, -R, Math.max(0.14, spread * 0.65 + 0.08));
+        addPiercingHole(0, R, Math.max(0.14, spread * 0.60 + 0.08));
+        addPiercingHole(0, -R, Math.max(0.14, spread * 0.60 + 0.08));
 
-        // Animated current cones on center turn (exact same phi parameterization as Biot-Savart!)
-        const mainLoop = activeHelixCurves[0];
+        // Animated current cones on central circular loop (exact same phi direction as coilCurve!)
+        const animPts = [];
+        for (let s = 0; s <= 48; s++) {
+          const phi = -Math.PI / 2 + (s / 48) * Math.PI * 2;
+          animPts.push(new THREE.Vector3(0, R * Math.sin(phi), R * Math.cos(phi)));
+        }
+        const mainLoop = new THREE.CatmullRomCurve3(animPts, true);
         for (let i = 0; i < 6; i++) {
           const m = createCurrentArrowMesh();
           currentArrowsGroup.add(m);
@@ -1150,31 +1182,31 @@
         // 3D Biot-Savart Flux Streamlines
         if (effI > 0.01) build3DStreamlinesCoilOrSolenoid(R, 0.3);
       } else {
-        // SOLENOID: Smooth continuous helical copper coil!
+        // SOLENOID: Smooth continuous helical copper coil starting & ending at bottom (±L/2, -R, 0)!
+        // Joins directly into the under-board red & blue leads with zero gap from any viewing angle!
         const N = state.solN;
         const L = getSolVisualL();
         const R = SOL_R;
-        const totalSegs = N * 20;
+        const totalSegs = N * 22;
         const pts = [];
         for (let s = 0; s <= totalSegs; s++) {
           const u = s / totalSegs;
           const x = -L / 2 + u * L;
-          const phi = u * N * Math.PI * 2;
+          const phi = -Math.PI / 2 + u * N * Math.PI * 2;
           pts.push(new THREE.Vector3(x, R * Math.sin(phi), R * Math.cos(phi)));
         }
         const helixCurve = new THREE.CatmullRomCurve3(pts, false);
-        const helixMesh = new THREE.Mesh(new THREE.TubeGeometry(helixCurve, N * 26, 0.052, 10, false), matCopper);
+        const helixMesh = new THREE.Mesh(new THREE.TubeGeometry(helixCurve, N * 28, 0.052, 10, false), matCopper);
         helixMesh.castShadow = true;
         conductorGroup.add(helixMesh);
 
-        // Clean individual circular piercing holes where each turn passes through the cardboard (NO ugly black slit!)
+        // Exact individual circular piercing holes where each turn crosses y = 0 (phi = 0, pi, 2pi, ...)
         for (let t = 0; t < N; t++) {
-          const xFront = -L / 2 + (t / N) * L;
-          const xBack = -L / 2 + ((t + 0.5) / N) * L;
+          const xFront = -L / 2 + ((t + 0.25) / N) * L;
+          const xBack = -L / 2 + ((t + 0.75) / N) * L;
           addPiercingHole(xFront, R, 0.095);
           addPiercingHole(xBack, -R, 0.095);
         }
-        addPiercingHole(L / 2, R, 0.095);
 
         // Animated current arrow cones along helix (strictly matching Biot-Savart dirSign!)
         const numArrows = Math.min(12, N + 2);
