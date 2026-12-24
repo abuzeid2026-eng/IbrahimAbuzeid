@@ -155,17 +155,17 @@
     </button>
   </div>
 
-  <!-- Bottom-Left Floating Camera Presets & Compass Hint (Lifted cleanly so never clipped!) -->
-  <div class="fixed bottom-4 left-3 z-20 flex flex-col gap-1.5 max-w-[calc(100vw-24px)]">
-    <div class="ui-float px-3 py-1.5 rounded-xl border text-[11px] font-bold opacity-95 backdrop-blur-md inline-flex items-center gap-1.5 w-fit shadow">
-      <span>🧭</span>
-      <span>اسحب زالق الريوستات لتغيير التيار • اضغط على المفتاح K • اضغط على الورقة لتحريك البوصلة</span>
-    </div>
+  <!-- Bottom-Left Floating Camera Presets & Compass Hint (Positioned cleanly above bottom edge & iframe offset) -->
+  <div class="fixed bottom-14 left-3 z-20 flex flex-col gap-1.5 max-w-[calc(100vw-24px)]">
     <div class="flex flex-wrap items-center gap-1.5">
       <button data-cam="iso" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md bg-blue-600 text-white transition">منظور 3D</button>
       <button data-cam="top" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md transition">منظور علوي (Top)</button>
       <button data-cam="side" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md transition">منظور جانبي</button>
       <button data-cam="reset" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md transition">↺ إعادة ضبط</button>
+    </div>
+    <div class="ui-float px-2.5 py-1 rounded-xl border text-[10px] sm:text-[11px] font-bold opacity-90 backdrop-blur-md inline-flex items-center gap-1.5 w-fit shadow">
+      <span>🧭</span>
+      <span>اسحب الزالق لتغيير التيار • اضغط المفتاح K • اضغط على الورقة لتحريك البوصلة</span>
     </div>
   </div>
 
@@ -363,6 +363,10 @@
           <span>الأقطاب المغناطيسية (<span class="ltr-num">N / S</span>)</span>
           <input id="chk-poles" type="checkbox" checked class="w-4 h-4 accent-blue-500" />
         </label>
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+          <span>أسماء مكونات الدائرة (بطارية / مفتاح / ريوستات)</span>
+          <input id="chk-comp-labels" type="checkbox" class="w-4 h-4 accent-amber-500" />
+        </label>
       </section>
 
     </div>
@@ -415,6 +419,7 @@
       showCompass: true,
       showCompArray: false,
       showPoles: true,
+      showCompLabels: false,
       isLightTheme: false,
       // Main compass position on cardboard (x, z)
       compX: 2.0,
@@ -579,8 +584,9 @@
     battTermL.position.set(-0.32, 0.46, 0);
     const battTermR = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.22, 14), battMatR);
     battTermR.position.set(0.32, 0.46, 0);
-    const battLbl = createLabelSprite('بطارية DC', 'rgba(15,23,42,0.9)', '#93c5fd', 32, 220, 76, 0.72);
-    battLbl.position.set(0, 0.92, 0);
+    const battLbl = createLabelSprite('بطارية', 'rgba(15,23,42,0.88)', '#93c5fd', 30, 150, 64, 0.56);
+    battLbl.position.set(0, -0.08, 0.52);
+    battLbl.visible = state.showCompLabels;
     battGroup.add(battBody, battTop, battTermL, battTermR, battLbl);
     circuitBenchGroup.add(battGroup);
 
@@ -607,8 +613,9 @@
     swHandle.position.set(1.02, 0.05, 0);
     swPivot.add(swBlade, swHandle);
 
-    const swLbl = createLabelSprite('مفتاح K (اضغط)', 'rgba(15,23,42,0.92)', '#fde047', 30, 270, 76, 0.78);
-    swLbl.position.set(0, 0.88, 0);
+    const swLbl = createLabelSprite('مفتاح K', 'rgba(15,23,42,0.88)', '#fde047', 30, 165, 64, 0.58);
+    swLbl.position.set(0, 0.14, 0.52);
+    swLbl.visible = state.showCompLabels;
 
     // Generous invisible hitbox for effortless mobile tapping
     const swHitbox = new THREE.Mesh(
@@ -766,14 +773,15 @@
     rheoTrackHitbox.position.set(0, RHEO_CYL_Y + 0.28, 0);
     rheoGroup.add(rheoTrackHitbox);
 
-    // Dynamic Live Floating Label above Rheostat (shows R_v & I right in 3D!)
+    // Compact low-profile 1-line readout in FRONT of Rheostat base (hidden by default; toggleable in panel!)
     const rheoLblCanvas = document.createElement('canvas');
-    rheoLblCanvas.width = 440; rheoLblCanvas.height = 88;
+    rheoLblCanvas.width = 440; rheoLblCanvas.height = 76;
     const rheoLblCtx = rheoLblCanvas.getContext('2d');
     const rheoLblTex = new THREE.CanvasTexture(rheoLblCanvas);
     const rheoLblSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: rheoLblTex, transparent: true, depthTest: false }));
-    rheoLblSprite.scale.set(2.45, 0.49, 1);
-    rheoLblSprite.position.set(0, RHEO_ROD_Y + 0.82, 0);
+    rheoLblSprite.scale.set(1.90, 0.33, 1);
+    rheoLblSprite.position.set(0, BOARD_TOP_Y + 0.12, 0.52);
+    rheoLblSprite.visible = state.showCompLabels;
     rheoGroup.add(rheoLblSprite);
 
     function updateRheostat3DVisuals() {
@@ -790,22 +798,24 @@
         ring.material = isActive ? matRheoActive : matRheoInactive;
       }
 
-      // Redraw crisp floating label
+      // Redraw compact 1-line R & I pill (zero clutter, zero clipping)
       const ctx = rheoLblCtx;
-      ctx.clearRect(0, 0, 440, 88);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.clearRect(0, 0, 440, 76);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
       ctx.beginPath();
-      ctx.roundRect(8, 8, 424, 72, 22);
+      ctx.roundRect(8, 8, 424, 60, 20);
       ctx.fill();
       ctx.strokeStyle = isFlowing ? 'rgba(245, 158, 11, 0.85)' : 'rgba(148, 163, 184, 0.5)';
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 3.5;
       ctx.stroke();
-      ctx.fillStyle = '#fde047';
-      ctx.font = '800 30px Cairo, sans-serif';
+
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      ctx.direction = 'ltr';
+      ctx.fillStyle = isFlowing ? '#fde047' : '#cbd5e1';
+      ctx.font = '800 28px Cairo, sans-serif';
       const iShow = getEffectiveI().toFixed(1);
-      ctx.fillText(`ريوستات (اسحب): R = ${state.rheoRv.toFixed(1)}Ω | I = ${iShow}A`, 220, 46);
+      ctx.fillText(`R = ${state.rheoRv.toFixed(1)} Ω  |  I = ${iShow} A`, 220, 40);
       rheoLblTex.needsUpdate = true;
     }
 
@@ -1636,7 +1646,7 @@
         // Place main compass cleanly in a prime viewing position for each tab
         if (state.tab === 'wire') { state.compX = state.wireD / 5.0; state.compZ = 0; }
         else if (state.tab === 'coil') { state.compX = 1.65; state.compZ = 1.65; }
-        else { state.compX = 0; state.compZ = 2.28; }
+        else { state.compX = 2.45; state.compZ = 1.95; }
         mainCompass.group.position.set(state.compX, BOARD_TOP_Y + 0.07, state.compZ);
 
         fullRebuild(true);
@@ -1727,6 +1737,12 @@
     document.getElementById('chk-compass').addEventListener('change', e => { state.showCompass = e.target.checked; mainCompass.group.visible = state.showCompass; });
     document.getElementById('chk-comp-array').addEventListener('change', e => { state.showCompArray = e.target.checked; compArrayGroup.visible = state.showCompArray; });
     document.getElementById('chk-poles').addEventListener('change', e => { state.showPoles = e.target.checked; rebuildConductorsAndFlux(); });
+    document.getElementById('chk-comp-labels').addEventListener('change', e => {
+      state.showCompLabels = e.target.checked;
+      battLbl.visible = state.showCompLabels;
+      swLbl.visible = state.showCompLabels;
+      rheoLblSprite.visible = state.showCompLabels;
+    });
 
     // Direct 3D Raycasting: Drag 3D Rheostat Knob + Tap Knife Switch K + Tap Cardboard for Compass!
     const raycaster = new THREE.Raycaster();
