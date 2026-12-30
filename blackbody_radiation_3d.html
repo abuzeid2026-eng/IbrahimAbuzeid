@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>محاكاة إشعاع الجسم الأسود 3D — Physics Fuel</title>
+  <title>إشعاع الجسم الأسود وكارثة UV 3D — Physics Fuel</title>
 
   <!-- Google Fonts: Cairo -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -67,7 +67,7 @@
       border-radius: 50%;
       background: #f59e0b;
       border: 3px solid #ffffff;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
       cursor: pointer;
     }
     .ltr-num {
@@ -76,7 +76,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Theme-adaptive UI classes (Identical to Physics Fuel identity!) */
+    /* Theme-adaptive UI classes (Physics Fuel Identity) */
     .theme-dark .ui-panel {
       background: rgba(15, 23, 42, 0.92);
       color: #f8fafc;
@@ -98,7 +98,7 @@
     }
 
     .theme-light .ui-panel {
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.95);
       color: #0f172a;
       border-color: rgba(15, 23, 42, 0.14);
     }
@@ -116,6 +116,14 @@
       color: #0f172a;
       border-color: rgba(15, 23, 42, 0.16);
     }
+
+    @keyframes pulseDanger {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.55); }
+      50% { box-shadow: 0 0 18px 3px rgba(244, 63, 94, 0.85); }
+    }
+    .uv-alert {
+      animation: pulseDanger 1.1s infinite;
+    }
   </style>
 </head>
 <body class="theme-dark bg-slate-950 text-slate-100">
@@ -128,18 +136,23 @@
     تم حفظ اللقطة بنجاح!
   </div>
 
-  <!-- Top-Center Stage Switcher Tabs (Pedagogical Flow: Unclear Object -> Blackbody Cavity Furnace) -->
+  <!-- UV Catastrophe Floating Alert Banner (Shown ONLY in Classical Mode when T is hot!) -->
+  <div id="uv-banner" class="hidden fixed top-16 sm:top-16 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-2xl bg-rose-600/95 text-white border border-rose-300 text-xs sm:text-sm font-extrabold shadow-2xl backdrop-blur-md uv-alert text-center max-w-[92vw]">
+    ⚠️ كارثة الأشعة فوق البنفسجية (الكلاسيكية): الترددات العالية UV تتكاثر بلا حدود والشدة تؤول إلى ∞!
+  </div>
+
+  <!-- Top-Center Stage Switcher -->
   <div class="fixed top-3 left-1/2 -translate-x-1/2 z-30 ui-float p-1 rounded-2xl border shadow-xl backdrop-blur-xl flex items-center gap-1 max-w-[94vw]">
-    <button data-stage="ordinary" class="stage-tab px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition opacity-80 hover:opacity-100">
-      1. جسم عادي (إشعاع غير واضح)
+    <button data-stage="ordinary" class="stage-tab px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition opacity-80 hover:opacity-100">
+      1. جسم عادي (إشعاع مختلط)
     </button>
-    <button data-stage="furnace" class="stage-tab px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-blue-600 text-white shadow">
-      2. فرن الجسم الأسود (ثقب صغير)
+    <button data-stage="furnace" class="stage-tab px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-blue-600 text-white shadow">
+      2. فرن الجسم الأسود (الشحنات والموجات)
     </button>
   </div>
 
   <!-- Top-Left Floating Action Toolbar -->
-  <div class="fixed top-16 sm:top-3 left-3 z-30 flex flex-wrap items-center gap-1.5">
+  <div class="fixed top-14 sm:top-3 left-3 z-30 flex flex-wrap items-center gap-1.5">
     <button id="btn-toggle-panel" class="ui-float px-3 py-2 rounded-xl font-bold text-xs shadow-lg backdrop-blur-md border transition flex items-center gap-1.5">
       <span>☰</span>
       <span id="toggle-panel-text" class="hidden sm:inline">إخفاء اللوحة</span>
@@ -148,7 +161,7 @@
       ☀️ وضع المذكرة
     </button>
     <button id="btn-float-graph" class="ui-float px-3 py-2 rounded-xl font-bold text-xs shadow-lg backdrop-blur-md border transition">
-      📊 منحنى بلانك
+      📊 المنحنى
     </button>
     <button id="btn-screenshot" class="px-3 py-2 rounded-xl font-bold text-xs shadow-lg backdrop-blur-md bg-emerald-600 text-white hover:bg-emerald-500 transition flex items-center gap-1">
       <span>📸</span>
@@ -156,38 +169,38 @@
     </button>
   </div>
 
-  <!-- Optional Floating Planck Curve Card (When user toggles 📊 منحنى بلانك while panel is hidden!) -->
-  <div id="floating-graph-card" class="hidden fixed top-28 sm:top-16 left-3 z-20 ui-panel p-2.5 rounded-2xl border shadow-2xl backdrop-blur-xl w-[310px] sm:w-[350px] max-w-[92vw]">
+  <!-- Optional Floating Planck vs Classical Graph Card -->
+  <div id="floating-graph-card" class="hidden fixed top-28 sm:top-16 left-3 z-20 ui-panel p-2.5 rounded-2xl border shadow-2xl backdrop-blur-xl w-[320px] sm:w-[360px] max-w-[92vw]">
     <div class="flex items-center justify-between mb-1.5">
-      <span class="text-xs font-extrabold">📈 منحنى بلانك (الشدة مقابل الطول الموجي)</span>
+      <span class="text-xs font-extrabold">📈 منحنى بلانك مقابل الفيزياء الكلاسيكية</span>
       <button id="btn-close-float-graph" class="text-xs px-2 py-0.5 rounded-lg ui-btn font-bold">✕</button>
     </div>
-    <canvas id="planck-canvas-float" width="330" height="175" class="w-full rounded-xl"></canvas>
+    <canvas id="planck-canvas-float" width="340" height="185" class="w-full rounded-xl"></canvas>
   </div>
 
-  <!-- Bottom-Left Floating Camera Presets & Interactive Hint -->
+  <!-- Bottom-Left Floating Camera Presets & Hands-on Hint -->
   <div class="fixed bottom-12 sm:bottom-4 left-3 z-20 flex flex-col gap-1.5 max-w-[calc(100vw-24px)]">
     <div class="flex flex-wrap items-center gap-1.5">
       <button data-cam="iso" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md bg-blue-600 text-white transition">منظور 3D</button>
-      <button data-cam="hole" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md transition">أمام الثقب</button>
-      <button data-cam="inside" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md transition">داخل التجويف</button>
+      <button data-cam="inside" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md transition">داخل الفرن (الشحنات)</button>
+      <button data-cam="hole" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md transition">الثقب والمطياف</button>
       <button data-cam="reset" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md transition">↺ إعادة ضبط</button>
     </div>
-    <div id="hint-pill" class="ui-float px-2.5 py-1 rounded-xl border text-[10px] sm:text-[11px] font-bold opacity-90 backdrop-blur-md inline-flex items-center gap-1.5 w-fit shadow">
+    <div id="hint-pill" class="ui-float px-2.5 py-1 rounded-xl border text-[10px] sm:text-[11px] font-bold opacity-95 backdrop-blur-md inline-flex items-center gap-1.5 w-fit shadow">
       <span>🔥</span>
-      <span>اسحب منظم الحرارة على الفرن • اضغط الكشاف لاختبار امتصاص الثقب</span>
+      <span>اسحب ذراع التسخين 3D • اضغط مفتاح (كلاسيكي ⇄ بلانك) • اضغط باب الفرن لفتحه/غلقه</span>
     </div>
   </div>
 
   <!-- Collapsible Right Control Panel (RTL) -->
   <aside id="control-panel"
-    class="ui-panel fixed top-0 right-0 h-full w-80 sm:w-[360px] max-w-[92vw] z-20 transition-transform duration-300 ease-in-out flex flex-col backdrop-blur-xl border-l shadow-2xl">
+    class="ui-panel fixed top-0 right-0 h-full w-80 sm:w-[365px] max-w-[92vw] z-20 transition-transform duration-300 ease-in-out flex flex-col backdrop-blur-xl border-l shadow-2xl">
 
     <!-- Panel Header -->
     <div class="p-3.5 border-b border-slate-500/20 flex items-center justify-between">
       <div>
         <h1 class="text-base font-extrabold leading-tight">إشعاع الجسم الأسود 3D</h1>
-        <p class="text-[11px] opacity-70">Physics Fuel — الفيزياء الحديثة</p>
+        <p class="text-[11px] opacity-70">Physics Fuel — اهتزاز الشحنات وكارثة UV</p>
       </div>
       <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/35">الفصل 5</span>
     </div>
@@ -195,136 +208,155 @@
     <!-- Scrollable Controls -->
     <div class="flex-1 overflow-y-auto panel-scroll p-3.5 space-y-3">
 
-      <!-- 1. Temperature Control (Core Interactive Parameter) -->
+      <!-- 1. CORE PHYSICS MODEL SWITCH: CLASSICAL (UV CATASTROPHE) vs PLANCK (QUANTUM REALITY) -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-extrabold">⚛️ نموذج التفسير داخل الفرن</h2>
+          <span id="model-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">تفسير بلانك (الواقع)</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950/35 border border-slate-500/20">
+          <button id="btn-mode-planck" class="py-2 px-2 rounded-lg text-xs font-extrabold transition bg-emerald-600 text-white shadow">
+            ✅ بلانك (الكم / الواقع)
+          </button>
+          <button id="btn-mode-classical" class="py-2 px-2 rounded-lg text-xs font-extrabold transition opacity-80 hover:opacity-100">
+            ⚠️ كلاسيكي (كارثة UV)
+          </button>
+        </div>
+
+        <p id="model-explain" class="text-[11px] leading-relaxed opacity-90 p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+          <strong>تفسير بلانك (<span class="ltr-num">E = n·h·ν</span>):</strong> الشحنات المهتزة تبعث طاقة في كمّات. الترددات العالية (UV) تتطلب كمّاً ضخماً تعجز الحرارة عن توفيره فتقل موجاتها وتؤول للصفر!
+        </p>
+      </section>
+
+      <!-- 2. TEMPERATURE / HEATER POWER CONTROL (Synced with 3D Furnace Slider!) -->
       <section class="ui-card p-3 rounded-2xl border space-y-2.5">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-extrabold">🌡️ درجة حرارة الجسم / الفرن (<span class="ltr-num">T</span>)</span>
+          <span class="text-xs font-extrabold">🔥 سخونة الفرن واهتزاز الشحنات (<span class="ltr-num">T</span>)</span>
           <span id="val-temp" class="ltr-num px-2.5 py-0.5 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-xs">3000 K</span>
         </div>
 
-        <input id="sl-temp" type="range" min="300" max="9000" step="50" value="3000"
+        <input id="sl-temp" type="range" min="500" max="8500" step="50" value="3000"
           class="w-full" style="background: linear-gradient(to left, #93c5fd, #ffffff, #fde047, #f97316, #dc2626, #334155);" />
 
-        <!-- Real-world Presets (Egyptian Curriculum!) -->
         <div class="grid grid-cols-2 gap-1.5">
-          <button data-t="300" class="t-preset ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">🌍 الأرض/الغرفة (300 K)</button>
-          <button data-t="1200" class="t-preset ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">🔥 حديد محمّر (1200 K)</button>
-          <button data-t="3000" class="t-preset ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">💡 مصباح تنجستن (3000 K)</button>
+          <button data-t="800"  class="t-preset ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">🌡️ تسخين أولي (800 K)</button>
+          <button data-t="2000" class="t-preset ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">🔥 حديد متوهج (2000 K)</button>
+          <button data-t="3500" class="t-preset ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">💡 مصباح تنجستن (3500 K)</button>
           <button data-t="6000" class="t-preset ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">☀️ سطح الشمس (6000 K)</button>
-        </div>
-
-        <div id="color-status" class="text-[11px] font-bold text-center py-1 px-2 rounded-xl bg-slate-950/25 border border-slate-500/15">
-          اللون الظاهري: برتقالي مصفر متوهج (أغلب الإشعاع حراري IR)
         </div>
       </section>
 
-      <!-- 2A. STAGE 1 CONTROLS: Ordinary Hot Object (Unclear / Mixed Radiation) -->
-      <section id="ctrl-ordinary" class="hidden ui-card p-3 rounded-2xl border space-y-2.5">
-        <h2 class="text-xs font-extrabold text-amber-400">🔍 لماذا إشعاع الجسم العادي غير واضح/غير نقي؟</h2>
+      <!-- 3. LIVE OSCILLATOR & WAVE BAND ANALYZER (Why Low-ν is few, Thermal IR/Mid peaks, and UV drops!) -->
+      <section class="ui-card p-3 rounded-2xl border space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-extrabold">🌊 نشاط الشحنات والموجات داخل الفرن</h2>
+          <span class="text-[10px] opacity-75">اضغط أي صف للتركيز</span>
+        </div>
 
-        <div class="space-y-1">
-          <div class="text-[11px] font-bold opacity-85">نوع مادة السطح (الابتعاثية <span class="ltr-num">ε</span>):</div>
-          <div class="grid grid-cols-3 gap-1.5">
-            <button data-mat="silver" class="mat-btn ui-btn py-1.5 rounded-xl text-[11px] font-bold transition">فضة مصقولة</button>
-            <button data-mat="iron" class="mat-btn py-1.5 rounded-xl text-[11px] font-bold transition bg-blue-600 text-white">حديد خام</button>
-            <button data-mat="carbon" class="mat-btn ui-btn py-1.5 rounded-xl text-[11px] font-bold transition">كربون معتم</button>
+        <!-- Band 1: High Freq UV -->
+        <div class="space-y-1 p-1.5 rounded-xl bg-slate-950/25 border border-purple-500/25">
+          <div class="flex justify-between text-[11px] font-bold">
+            <span class="text-purple-400">الصف العلوي: UV (تردد عالٍ / λ قصير)</span>
+            <span id="band-uv-txt" class="ltr-num font-extrabold text-purple-300">0% (مجمدة!)</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+            <div id="band-uv-bar" class="h-full bg-purple-500 transition-all duration-200" style="width: 2%"></div>
           </div>
         </div>
 
-        <label class="flex items-center justify-between cursor-pointer text-xs font-bold pt-1">
-          <span>إضاءة مصباح الغرفة (تداخل الضوء المنعكس)</span>
-          <input id="chk-room-lamp" type="checkbox" checked class="w-4 h-4 accent-amber-500" />
-        </label>
-
-        <label class="flex items-center justify-between cursor-pointer text-xs font-bold">
-          <span>رؤية الإشعاع الحراري غير المرئي (كاميرا IR)</span>
-          <input id="chk-ir-ord" type="checkbox" class="w-4 h-4 accent-rose-500" />
-        </label>
-
-        <p class="text-[11px] leading-relaxed opacity-85 p-2 rounded-xl bg-amber-500/10 border border-amber-500/30">
-          السطح العادي <strong>يعكس جزءاً من ضوء الغرفة</strong> ويشع حسب نوع مادته، وعند الحرارة المنخفضة يكون إشعاعه تحت أحمر غير مرئي؛ لذلك ابتكر الفيزيائيون <strong>فرن التجويف ذو الثقب الصغير</strong>!
-        </p>
-
-        <button id="btn-go-furnace" class="w-full py-2 rounded-xl text-xs font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow transition">
-          ← انتقل الآن إلى فرن الجسم الأسود (التجويف)
-        </button>
-      </section>
-
-      <!-- 2B. STAGE 2 CONTROLS: Blackbody Cavity Furnace with Small Pinhole -->
-      <section id="ctrl-furnace" class="ui-card p-3 rounded-2xl border space-y-2.5">
-        <h2 class="text-xs font-extrabold text-sky-400">🏭 أدوات فرن التجويف ذو الثقب الصغير</h2>
-
-        <!-- Cutaway & Light Trap Test -->
-        <div class="grid grid-cols-2 gap-2">
-          <button id="btn-cutaway" class="py-2 px-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white shadow transition active:scale-95">
-            🔪 مقطع عرضي: مفتوح
-          </button>
-          <button id="btn-fire-ray" class="py-2 px-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition active:scale-95">
-            🔦 أطلق شعاع للثقب
-          </button>
+        <!-- Band 2: Medium Freq Visible -->
+        <div class="space-y-1 p-1.5 rounded-xl bg-slate-950/25 border border-emerald-500/25">
+          <div class="flex justify-between text-[11px] font-bold">
+            <span class="text-emerald-400">الصف الأوسط: ضوء مرئي (تردد متوسط)</span>
+            <span id="band-vis-txt" class="ltr-num font-extrabold text-emerald-300">8%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+            <div id="band-vis-bar" class="h-full bg-gradient-to-r from-blue-400 via-emerald-400 to-amber-400 transition-all duration-200" style="width: 8%"></div>
+          </div>
         </div>
 
-        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold pt-1">
-          <span>كاميرا حرارية (كشف الإشعاع غير المرئي IR)</span>
-          <input id="chk-ir-cam" type="checkbox" class="w-4 h-4 accent-rose-500" />
-        </label>
+        <!-- Band 3: Thermal IR -->
+        <div class="space-y-1 p-1.5 rounded-xl bg-slate-950/25 border border-rose-500/25">
+          <div class="flex justify-between text-[11px] font-bold">
+            <span class="text-rose-400">الصف السفلي: حرارية IR (أكبر نسبة حرارية)</span>
+            <span id="band-ir-txt" class="ltr-num font-extrabold text-rose-300">92%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+            <div id="band-ir-bar" class="h-full bg-rose-500 transition-all duration-200" style="width: 92%"></div>
+          </div>
+        </div>
 
+        <div class="text-[10.5px] leading-relaxed opacity-80 pt-0.5">
+          • <strong>الترددات الصغيرة جداً</strong> (λ طويل جداً): عدد أنماطها الممكنة داخل الفرن قليل فتكون نسبتها قليلة.<br/>
+          • <strong>الترددات العالية جداً (UV)</strong>: في <span class="text-rose-400 font-bold">الكلاسيكية</span> تتضاعف بلا حدود، وفي <span class="text-emerald-400 font-bold">بلانك</span> تنخفض للصفر لأن <span class="ltr-num">hν ≫ kT</span>.
+        </div>
+      </section>
+
+      <!-- 4. HANDS-ON FURNACE TOOLS / STAGE 1 TOOLS -->
+      <section id="ctrl-furnace" class="ui-card p-3 rounded-2xl border space-y-2.5">
+        <h2 class="text-xs font-extrabold text-sky-400">🏭 تحكم عملي في الفرن 3D</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-door" class="py-2 px-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white shadow transition active:scale-95">
+            🚪 باب المقطع: مفتوح
+          </button>
+          <button id="btn-laser" class="py-2 px-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition active:scale-95">
+            🔦 اختبار امتصاص الثقب
+          </button>
+        </div>
         <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
-          <span>مطياف المنشور الزجاجي (تحليل الشعاع الخارج)</span>
-          <input id="chk-prism" type="checkbox" checked class="w-4 h-4 accent-sky-500" />
+          <span>إظهار الشحنات المهتزة في جدار الفرن</span>
+          <input id="chk-charges" type="checkbox" checked class="w-4 h-4 accent-amber-500" />
         </label>
-
+        <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+          <span>إظهار الموجات الكهرومغناطيسية 3D</span>
+          <input id="chk-waves" type="checkbox" checked class="w-4 h-4 accent-sky-500" />
+        </label>
         <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
           <span>أسماء المكونات داخل المشهد 3D</span>
           <input id="chk-labels" type="checkbox" class="w-4 h-4 accent-amber-500" />
         </label>
-
-        <div id="trap-info" class="hidden text-[11px] leading-relaxed p-2 rounded-xl bg-emerald-500/15 border border-emerald-500/35 font-bold">
-          💡 لاحظ داخل التجويف: الشعاع الداخل من الثقب الصغير يعاني انعكاسات متتالية ويمتص جزء منه في كل انعكاس حتى <strong>يُمتص تماماً ولا يخرج</strong> (ممتص مثالي)!
-        </div>
       </section>
 
-      <!-- 3. Live Planck Curve + Wien's Law + UV Catastrophe -->
+      <section id="ctrl-ordinary" class="hidden ui-card p-3 rounded-2xl border space-y-2.5">
+        <h2 class="text-xs font-extrabold text-amber-400">🔍 لماذا نستخدم فرناً بثقب صغير بدل جسم عادي؟</h2>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-mat="silver" class="mat-btn ui-btn py-1.5 rounded-xl text-[11px] font-bold transition">فضة لامعة</button>
+          <button data-mat="iron" class="mat-btn py-1.5 rounded-xl text-[11px] font-bold transition bg-blue-600 text-white">حديد خام</button>
+          <button data-mat="carbon" class="mat-btn ui-btn py-1.5 rounded-xl text-[11px] font-bold transition">كربون معتم</button>
+        </div>
+        <label class="flex items-center justify-between cursor-pointer text-xs font-bold">
+          <span>مصباح الغرفة (ضوء منعكس يشوّش الإشعاع)</span>
+          <input id="chk-room-lamp" type="checkbox" checked class="w-4 h-4 accent-amber-500" />
+        </label>
+        <p class="text-[11px] leading-relaxed opacity-85 p-2 rounded-xl bg-amber-500/10 border border-amber-500/30">
+          الجسم العادي يعكس ضوء الغرفة ويشع إشعاعاً غير نقي يعتمد على سطح المادة؛ أما <strong>الثقب الصغير في الفرن</strong> فيعطينا إشعاعاً حرارياً نقياً يعتمد فقط على <span class="ltr-num">T</span>.
+        </p>
+        <button id="btn-go-furnace" class="w-full py-2 rounded-xl text-xs font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow transition">
+          ← افتح فرن الجسم الأسود الآن
+        </button>
+      </section>
+
+      <!-- 5. LIVE PLANCK vs CLASSICAL GRAPH & WIEN'S LAW -->
       <section class="ui-card p-3 rounded-2xl border space-y-2">
         <div class="flex items-center justify-between">
-          <h2 class="text-xs font-extrabold">📈 منحنى بلانك وقانون فين</h2>
-          <button id="btn-pin-curve" class="ui-btn px-2 py-0.5 rounded-lg text-[10px] font-bold transition">📌 تثبيت للمقارنة</button>
+          <h2 class="text-xs font-extrabold">📈 منحنى بلانك مقابل الكلاسيكية</h2>
+          <div class="flex items-center gap-1">
+            <button id="btn-pin-curve" class="ui-btn px-2 py-0.5 rounded-lg text-[10px] font-bold transition">📌 تثبيت</button>
+            <button id="btn-clear-pin" class="hidden px-2 py-0.5 rounded-lg text-[10px] bg-rose-600/30 text-rose-300 font-bold">مسح</button>
+          </div>
         </div>
 
-        <canvas id="planck-canvas" width="320" height="170" class="w-full rounded-xl"></canvas>
+        <canvas id="planck-canvas" width="325" height="175" class="w-full rounded-xl"></canvas>
 
-        <!-- Classical vs Quantum & Scale Options -->
-        <div class="flex items-center justify-between gap-2 pt-1">
-          <label class="flex items-center gap-1.5 cursor-pointer text-[11px] font-bold">
-            <input id="chk-classical" type="checkbox" class="w-3.5 h-3.5 accent-rose-500" />
-            <span class="text-rose-400">منحنى الكلاسيكية (كارثة UV)</span>
-          </label>
-          <button id="btn-clear-pin" class="hidden text-[10px] px-2 py-0.5 rounded bg-rose-600/30 text-rose-300 font-bold">مسح المثبّت</button>
-        </div>
-
-        <!-- Wien's Law & Band Breakdown -->
         <div class="grid grid-cols-2 gap-1.5 text-center pt-1">
           <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
             <div class="text-[10px] opacity-75">قمة الإشعاع (<span class="ltr-num">λ_m</span>)</div>
             <div id="val-lambda" class="text-sm font-extrabold text-amber-400 ltr-num">966 nm</div>
           </div>
           <div class="p-1.5 rounded-xl bg-slate-950/25 border border-slate-500/15">
-            <div class="text-[10px] opacity-75">ثابت فين (<span class="ltr-num">λ_m · T</span>)</div>
+            <div class="text-[10px] opacity-75">قانون فين (<span class="ltr-num">λ_m · T</span>)</div>
             <div class="text-xs font-extrabold text-emerald-400 ltr-num">2.898×10⁻³ m·K</div>
-          </div>
-        </div>
-
-        <!-- Spectral Energy Distribution Bar (UV / Visible / IR) -->
-        <div class="space-y-1 pt-1">
-          <div class="flex justify-between text-[10px] font-bold">
-            <span class="text-purple-400">فوق بنفسجية: <span id="pct-uv" class="ltr-num">0%</span></span>
-            <span class="text-emerald-400">ضوء مرئي: <span id="pct-vis" class="ltr-num">8%</span></span>
-            <span class="text-rose-400">تحت حمراء: <span id="pct-ir" class="ltr-num">92%</span></span>
-          </div>
-          <div class="w-full h-2.5 rounded-full overflow-hidden flex bg-slate-900 border border-slate-500/30">
-            <div id="bar-uv" class="bg-purple-500 transition-all duration-200" style="width: 1%"></div>
-            <div id="bar-vis" class="bg-gradient-to-r from-blue-500 via-emerald-400 to-amber-400 transition-all duration-200" style="width: 8%"></div>
-            <div id="bar-ir" class="bg-rose-600 transition-all duration-200" style="width: 91%"></div>
           </div>
         </div>
       </section>
@@ -334,42 +366,30 @@
 
   <script>
     // =========================================================================
-    // 1. PHYSICAL CONSTANTS & EXACT BLACKBODY MATH (PLANCK + WIEN + RGB)
+    // 1. EXACT BLACKBODY PHYSICS ENGINE (PLANCK + RAYLEIGH-JEANS + WIEN)
     // =========================================================================
-    const H_PLANCK = 6.62607015e-34;
-    const C_LIGHT  = 2.99792458e8;
-    const K_BOLTZ  = 1.380649e-23;
-    const B_WIEN   = 2.897771955e-3; // m·K
+    const H_P = 6.62607015e-34;
+    const C_L = 2.99792458e8;
+    const K_B = 1.380649e-23;
+    const B_WIEN = 2.897771955e-3; // m·K
 
-    function planckIntensity(lambdaNm, T) {
-      const lam = lambdaNm * 1e-9;
-      const x = (H_PLANCK * C_LIGHT) / (lam * K_BOLTZ * T);
+    function planckB(lamNm, T) {
+      const lam = lamNm * 1e-9;
+      const x = (H_P * C_L) / (lam * K_B * T);
       if (x > 650) return 0;
-      return (2 * H_PLANCK * C_LIGHT * C_LIGHT) / (Math.pow(lam, 5) * (Math.exp(x) - 1));
+      return (2 * H_P * C_L * C_L) / (Math.pow(lam, 5) * (Math.exp(x) - 1));
     }
 
-    function rayleighJeansIntensity(lambdaNm, T) {
-      const lam = lambdaNm * 1e-9;
-      return (2 * C_LIGHT * K_BOLTZ * T) / Math.pow(lam, 4);
+    function classicalRJ(lamNm, T) {
+      const lam = lamNm * 1e-9;
+      return (2 * C_L * K_B * T) / Math.pow(lam, 4);
     }
 
-    // Approximate perceived blackbody RGB color from temperature T (K)
-    // Physically dark below ~750 K (pure invisible IR!), deep red ~900-1400 K, orange ~2000-3200 K, white ~5800 K, blue-white >7500 K
-    function tempToGlowColor(T, irVision = false) {
-      if (irVision && T < 1800) {
-        // Thermal camera false-color mapping for invisible infrared radiation
-        const u = Math.max(0, Math.min(1, (T - 300) / 1500));
-        return {
-          r: Math.round(90 + u * 165),
-          g: Math.round(15 + u * 160),
-          b: Math.round(145 * (1 - u * 0.75)),
-          intensity: 0.45 + u * 1.1
-        };
-      }
+    function tempToRGB(T) {
       if (T < 750) {
-        return { r: 10, g: 8, b: 10, intensity: 0.0 };
+        const f = Math.max(0, (T - 450) / 300);
+        return { r: Math.round(90 * f), g: Math.round(14 * f), b: Math.round(10 * f), glow: f * 0.25 };
       }
-      // Tanner Helland blackbody approximation + smooth low-T onset
       const t = Math.max(1000, Math.min(12000, T)) / 100;
       let r, g, b;
       if (t <= 66) {
@@ -384,78 +404,83 @@
       r = Math.max(0, Math.min(255, r));
       g = Math.max(0, Math.min(255, g));
       b = Math.max(0, Math.min(255, b));
-
-      // Smooth fade-in between 750 K (barely visible dull cherry red) and 1400 K
-      const visFade = T < 1450 ? Math.pow((T - 750) / 700, 1.45) : 1.0;
-      const intensity = visFade * (0.25 + Math.min(2.2, Math.pow(T / 3000, 0.95)));
+      const onset = T < 1400 ? Math.pow((T - 750) / 650, 1.35) : 1.0;
       return {
-        r: Math.round(r * visFade),
-        g: Math.round(g * visFade),
-        b: Math.round(b * visFade),
-        intensity
+        r: Math.round(r * onset),
+        g: Math.round(g * onset),
+        b: Math.round(b * onset),
+        glow: onset * (0.32 + Math.min(2.2, Math.pow(T / 3000, 0.92)))
       };
     }
 
-    function computeBandPercentages(T) {
+    function computeBandShares(T) {
       let uv = 0, vis = 0, ir = 0;
-      // Log-spaced wavelength integration from 60 nm to 40,000 nm
-      const N = 220;
-      const logMin = Math.log(60), logMax = Math.log(40000);
+      const N = 200, logMin = Math.log(60), logMax = Math.log(35000);
       for (let i = 0; i < N; i++) {
         const l0 = Math.exp(logMin + (i / N) * (logMax - logMin));
         const l1 = Math.exp(logMin + ((i + 1) / N) * (logMax - logMin));
         const lm = 0.5 * (l0 + l1);
-        const area = planckIntensity(lm, T) * (l1 - l0);
-        if (lm < 400) uv += area;
-        else if (lm <= 700) vis += area;
-        else ir += area;
+        const a = planckB(lm, T) * (l1 - l0);
+        if (lm < 400) uv += a;
+        else if (lm <= 700) vis += a;
+        else ir += a;
       }
       const tot = uv + vis + ir + 1e-30;
-      return {
-        uv: (uv / tot) * 100,
-        vis: (vis / tot) * 100,
-        ir: (ir / tot) * 100
-      };
+      return { uv: (uv / tot) * 100, vis: (vis / tot) * 100, ir: (ir / tot) * 100 };
+    }
+
+    // Relative excitation [0..1] for each oscillator/wave wavelength in Planck vs Classical!
+    function waveExcitation(lamNm, T, isClassical) {
+      if (isClassical) {
+        // Classical equipartition + mode density ~ 1/lam^4 -> SHORT wavelengths (UV) explode violently!
+        const tNorm = Math.min(1.0, (T - 350) / 4200);
+        const modeBoost = Math.pow(620 / lamNm, 1.65);
+        return Math.min(1.85, Math.max(0.08, tNorm * modeBoost * 0.85));
+      } else {
+        // Planck Quantum Reality: exact normalized Planck spectrum B(lam, T) / B_peak(T) * thermal scale
+        const lamPeak = (B_WIEN / T) * 1e9;
+        const peakVal = Math.max(1e-25, planckB(lamPeak, T));
+        const rel = planckB(lamNm, T) / peakVal;
+        const tScale = 0.35 + 0.65 * Math.min(1.0, (T - 400) / 5500);
+        return Math.min(1.0, rel * tScale);
+      }
     }
 
     // =========================================================================
-    // 2. APPLICATION STATE
+    // 2. STATE
     // =========================================================================
     const MATERIALS = {
-      silver: { name: 'فضة مصقولة', eps: 0.15, color: 0xe2e8f0, metalness: 0.96, roughness: 0.08 },
-      iron:   { name: 'حديد خام',   eps: 0.55, color: 0x475569, metalness: 0.72, roughness: 0.48 },
-      carbon: { name: 'كربون معتم', eps: 0.92, color: 0x1e293b, metalness: 0.12, roughness: 0.88 }
+      silver: { eps: 0.16, color: 0xe2e8f0, metalness: 0.95, roughness: 0.10 },
+      iron:   { eps: 0.56, color: 0x475569, metalness: 0.72, roughness: 0.48 },
+      carbon: { eps: 0.92, color: 0x1e293b, metalness: 0.12, roughness: 0.88 }
     };
 
     const state = {
-      stage: 'furnace',     // 'ordinary' | 'furnace'
-      T: 3000,              // Kelvin (300..9000)
-      // Stage 1: Ordinary Object
+      stage: 'furnace',       // 'ordinary' | 'furnace'
+      classicalMode: false,   // false = Planck (Quantum Reality), true = Classical (UV Catastrophe!)
+      T: 3000,                // 500..8500 K
+      doorOpen: true,         // Sliding cutaway door on furnace
+      laserActive: false,
+      laserProg: 0,
+      showCharges: true,
+      showWaves: true,
+      showLabels: false,
       ordMat: 'iron',
       roomLampOn: true,
-      // Stage 2: Blackbody Furnace
-      cutaway: true,
-      rayActive: false,
-      rayProgress: 0,
-      irCamera: false,
-      showPrism: true,
-      showLabels: false,
-      // Planck Graph
-      showClassical: false,
       pinnedT: null,
       showFloatGraph: false,
       isLightTheme: false
     };
 
     // =========================================================================
-    // 3. THREE.JS SCENE, CAMERA, RENDERER & STUDIO LIGHTING
+    // 3. THREE.JS SCENE, RENDERER & STUDIO LAB ENVIRONMENT
     // =========================================================================
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b1120);
+    scene.background = new THREE.Color(0x090f1d);
 
-    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 120);
-    camera.position.set(5.4, 3.8, 8.2);
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 140);
+    camera.position.set(4.8, 3.6, 8.8);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -469,56 +494,48 @@
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
-    controls.target.set(0.5, 0.2, 0);
+    controls.target.set(0.5, 0.15, 0);
     controls.minDistance = 3.2;
     controls.maxDistance = 22.0;
     controls.maxPolarAngle = Math.PI / 2 + 0.12;
 
-    // Ambient + Studio Lights
-    const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 0.72);
-    scene.add(hemiLight);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
-    keyLight.position.set(6, 12, 8);
+    scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 0.78));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.0);
+    keyLight.position.set(7, 13, 9);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
     scene.add(keyLight);
-    const fillLight = new THREE.DirectionalLight(0x94a3b8, 0.42);
-    fillLight.position.set(-7, 5, -5);
+    const fillLight = new THREE.DirectionalLight(0x94a3b8, 0.45);
+    fillLight.position.set(-8, 6, -5);
     scene.add(fillLight);
 
-    // Lab Bench Surface
-    const benchMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(14, 0.3, 9),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78, metalness: 0.12 })
+    // Lab Bench Table
+    const benchTop = new THREE.Mesh(
+      new THREE.BoxGeometry(14.6, 0.28, 8.8),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78, metalness: 0.14 })
     );
-    benchMesh.position.set(0.6, -2.15, 0);
-    benchMesh.receiveShadow = true;
-    scene.add(benchMesh);
+    benchTop.position.set(0.6, -2.04, 0.2);
+    benchTop.receiveShadow = true;
+    scene.add(benchTop);
 
-    const gridFloor = new THREE.GridHelper(14, 14, 0x334155, 0x1e293b);
-    gridFloor.position.set(0.6, -1.99, 0);
+    const gridFloor = new THREE.GridHelper(14.4, 16, 0x334155, 0x1e293b);
+    gridFloor.position.set(0.6, -1.89, 0.2);
     scene.add(gridFloor);
 
-    // Helper: Crisp 3D Label Sprite (hidden by default for clean visuals)
+    // Helper: Crisp Optional 3D Labels (OFF by default!)
     const sceneLabels = [];
-    function createSceneLabel(text, bgColor = 'rgba(15,23,42,0.9)', textColor = '#fde047', w = 320, h = 76, sx = 1.65) {
+    function createLabel3D(text, color = '#fde047', w = 310, h = 72, sx = 1.65) {
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = bgColor;
-      ctx.beginPath();
-      ctx.roundRect(8, 8, w - 16, h - 16, 20);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(148,163,184,0.45)';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.fillStyle = textColor;
-      ctx.font = '800 30px Cairo, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.beginPath(); ctx.roundRect(8, 8, w - 16, h - 16, 18); ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.font = '800 28px Cairo, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(text, w / 2, h / 2 + 2);
-      const tex = new THREE.CanvasTexture(c);
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
       sp.scale.set(sx, sx * (h / w), 1);
       sp.visible = state.showLabels;
       sceneLabels.push(sp);
@@ -526,794 +543,802 @@
     }
 
     // Shared Materials
-    const matDarkMetal = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.42, metalness: 0.72 });
-    const matCeramicOuter = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.75, metalness: 0.25 });
-    const matBrass = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.88 });
-    const matRefractoryWall = new THREE.MeshStandardMaterial({
-      color: 0x111827, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.92, metalness: 0.08, side: THREE.DoubleSide
+    const matSteel = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.36, metalness: 0.78 });
+    const matDarkIron = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.50, metalness: 0.65 });
+    const matBrass = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.24, metalness: 0.90 });
+    const matCopper = new THREE.MeshStandardMaterial({ color: 0xc86420, roughness: 0.26, metalness: 0.85 });
+    const matBrick = new THREE.MeshStandardMaterial({ color: 0x151b26, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.92, metalness: 0.08 });
+    const matHeaterCoil = new THREE.MeshStandardMaterial({ color: 0x475569, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.32, metalness: 0.75 });
+
+    // =========================================================================
+    // 4. STAGE 2 (MAIN HERO): HIGH-DETAIL INDUSTRIAL BLACKBODY CAVITY FURNACE
+    // =========================================================================
+    const furnaceGroup = new THREE.Group();
+    scene.add(furnaceGroup);
+
+    const FX = -1.75;           // Furnace Center X
+    const FY = 0.22;            // Cavity Center Y
+    const CAV_W = 3.20;         // Inner cavity width
+    const CAV_H = 2.45;         // Inner cavity height
+    const CAV_D = 2.45;         // Inner cavity depth
+    const WALL_T = 0.36;        // Thick insulated furnace wall
+    const PINHOLE_R = 0.23;
+    const PINHOLE_X = FX + CAV_W / 2 + WALL_T; // Right outer wall face (+X)
+
+    // 4.1 Heavy Industrial Steel Outer Housing (4 sturdy insulated walls + cooling fins + feet!)
+    const furnaceHousing = new THREE.Group();
+    furnaceHousing.position.set(FX, FY, 0);
+    furnaceGroup.add(furnaceHousing);
+
+    // 4 Rubber/steel support feet resting on bench
+    [[-1.55, -1.05], [1.55, -1.05], [-1.55, 1.05], [1.55, 1.05]].forEach(([x, z]) => {
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.24, 0.56, 16), matDarkIron);
+      foot.position.set(x, -(CAV_H / 2 + WALL_T + 0.28), z);
+      foot.castShadow = true;
+      furnaceHousing.add(foot);
     });
-    const matHeaterCoil = new THREE.MeshStandardMaterial({
-      color: 0x334155, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.35, metalness: 0.75
+
+    // Back insulated wall
+    const backOuter = new THREE.Mesh(new THREE.BoxGeometry(CAV_W + WALL_T * 2, CAV_H + WALL_T * 2, WALL_T), matSteel);
+    backOuter.position.set(0, 0, -(CAV_D / 2 + WALL_T / 2));
+    backOuter.castShadow = true;
+    const backInner = new THREE.Mesh(new THREE.BoxGeometry(CAV_W, CAV_H, 0.08), matBrick);
+    backInner.position.set(0, 0, -CAV_D / 2 + 0.04);
+
+    // Left insulated wall
+    const leftOuter = new THREE.Mesh(new THREE.BoxGeometry(WALL_T, CAV_H + WALL_T * 2, CAV_D + WALL_T * 2), matSteel);
+    leftOuter.position.set(-(CAV_W / 2 + WALL_T / 2), 0, 0);
+    leftOuter.castShadow = true;
+    const leftInner = new THREE.Mesh(new THREE.BoxGeometry(0.08, CAV_H, CAV_D), matBrick);
+    leftInner.position.set(-CAV_W / 2 + 0.04, 0, 0);
+
+    // Top & Bottom insulated walls
+    const topOuter = new THREE.Mesh(new THREE.BoxGeometry(CAV_W + WALL_T * 2, WALL_T, CAV_D + WALL_T * 2), matSteel);
+    topOuter.position.set(0, CAV_H / 2 + WALL_T / 2, 0);
+    topOuter.castShadow = true;
+    const topInner = new THREE.Mesh(new THREE.BoxGeometry(CAV_W, 0.08, CAV_D), matBrick);
+    topInner.position.set(0, CAV_H / 2 - 0.04, 0);
+
+    const botOuter = new THREE.Mesh(new THREE.BoxGeometry(CAV_W + WALL_T * 2, WALL_T, CAV_D + WALL_T * 2), matSteel);
+    botOuter.position.set(0, -(CAV_H / 2 + WALL_T / 2), 0);
+    botOuter.castShadow = true;
+    const botInner = new THREE.Mesh(new THREE.BoxGeometry(CAV_W, 0.08, CAV_D), matBrick);
+    botInner.position.set(0, -(CAV_H / 2 - 0.04), 0);
+
+    furnaceHousing.add(backOuter, backInner, leftOuter, leftInner, topOuter, topInner, botOuter, botInner);
+
+    // Right wall (+X) WITH AN ACTUAL PRECISION CIRCULAR PINHOLE PUNCHED THROUGH IT (ExtrudeGeometry!)
+    const rWallShape = new THREE.Shape();
+    const rW = CAV_D + WALL_T * 2, rH = CAV_H + WALL_T * 2;
+    rWallShape.moveTo(-rW / 2, -rH / 2);
+    rWallShape.lineTo( rW / 2, -rH / 2);
+    rWallShape.lineTo( rW / 2,  rH / 2);
+    rWallShape.lineTo(-rW / 2,  rH / 2);
+    rWallShape.closePath();
+
+    const pinholePath = new THREE.Path();
+    pinholePath.absarc(0, 0, PINHOLE_R, 0, Math.PI * 2, true);
+    rWallShape.holes.push(pinholePath);
+
+    const rightWallGeo = new THREE.ExtrudeGeometry(rWallShape, { depth: WALL_T, bevelEnabled: false, curveSegments: 32 });
+    const rightWallMesh = new THREE.Mesh(rightWallGeo, matSteel);
+    rightWallMesh.rotation.y = Math.PI / 2;
+    rightWallMesh.position.set(CAV_W / 2, 0, 0);
+    rightWallMesh.castShadow = true;
+    furnaceHousing.add(rightWallMesh);
+
+    // Brass machined aperture nozzle right around the small pinhole
+    const nozzleRing = new THREE.Mesh(new THREE.TorusGeometry(PINHOLE_R + 0.04, 0.055, 14, 32), matBrass);
+    nozzleRing.rotation.y = Math.PI / 2;
+    nozzleRing.position.set(CAV_W / 2 + WALL_T + 0.02, 0, 0);
+    const pinholeGlowMat = new THREE.MeshBasicMaterial({ color: 0x05070c });
+    const pinholeGlowDisk = new THREE.Mesh(new THREE.CircleGeometry(PINHOLE_R * 0.96, 28), pinholeGlowMat);
+    pinholeGlowDisk.rotation.y = Math.PI / 2;
+    pinholeGlowDisk.position.set(CAV_W / 2 + WALL_T - 0.01, 0, 0);
+    furnaceHousing.add(nozzleRing, pinholeGlowDisk);
+
+    // Industrial Cooling Fins on top of the furnace + Chimney Cap
+    for (let i = -3; i <= 3; i++) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.16, CAV_D + 0.2), matDarkIron);
+      fin.position.set(i * 0.48, CAV_H / 2 + WALL_T + 0.08, 0);
+      furnaceHousing.add(fin);
+    }
+
+    // Glowing Nichrome Heating Coils along inside roof & floor of cavity
+    for (const ySign of [-1, 1]) {
+      const pts = [];
+      for (let i = 0; i <= 40; i++) {
+        const u = i / 40;
+        const x = -CAV_W * 0.42 + u * (CAV_W * 0.84);
+        const z = Math.sin(u * Math.PI * 10) * 0.42;
+        pts.push(new THREE.Vector3(x, ySign * (CAV_H / 2 - 0.16), z));
+      }
+      const coil = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.048, 8, false), matHeaterCoil);
+      furnaceHousing.add(coil);
+    }
+
+    // Cavity Inner Glow PointLight
+    const cavityLight = new THREE.PointLight(0xff8833, 1.2, 6.0);
+    cavityLight.position.set(FX, FY, 0.2);
+    furnaceGroup.add(cavityLight);
+
+    // 4.2 Interactive 3D Sliding Cutaway Door on Brass Rails (Click directly in 3D to slide open/closed!)
+    const railTop = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, CAV_W + 1.4, 12), matBrass);
+    railTop.rotation.z = Math.PI / 2;
+    railTop.position.set(-0.4, CAV_H / 2 + WALL_T * 0.65, CAV_D / 2 + WALL_T + 0.08);
+    const railBot = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, CAV_W + 1.4, 12), matBrass);
+    railBot.rotation.z = Math.PI / 2;
+    railBot.position.set(-0.4, -(CAV_H / 2 + WALL_T * 0.65), CAV_D / 2 + WALL_T + 0.08);
+    furnaceHousing.add(railTop, railBot);
+
+    const doorGroup = new THREE.Group();
+    doorGroup.position.set(-CAV_W - 0.25, 0, CAV_D / 2 + WALL_T * 0.55); // Starts slid open!
+    const doorPanel = new THREE.Mesh(
+      new THREE.BoxGeometry(CAV_W + WALL_T * 1.4, CAV_H + WALL_T * 1.4, 0.18),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.42, metalness: 0.72, transparent: true, opacity: 0.94 })
+    );
+    const doorWindowFrame = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.9, 0.22), matDarkIron);
+    const doorGlass = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.2, 0.7),
+      new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+    );
+    doorGlass.position.z = 0.12;
+    const doorHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.75, 12), matBrass);
+    doorHandle.position.set(CAV_W * 0.46, 0, 0.18);
+    const doorHitbox = new THREE.Mesh(new THREE.BoxGeometry(CAV_W + 0.8, CAV_H + 0.6, 0.7), new THREE.MeshBasicMaterial({ visible: false }));
+    doorGroup.add(doorPanel, doorWindowFrame, doorGlass, doorHandle, doorHitbox);
+    furnaceHousing.add(doorGroup);
+
+    // =========================================================================
+    // 5. VIBRATING WALL CHARGES (12 OSCILLATORS ON SPRINGS INSIDE THE CAVITY!)
+    // =========================================================================
+    // 3 Horizontal Rows on the inner back wall (z = -CAV_D/2 + 0.25):
+    //   Row 0 (Bottom, y = -0.68): Low frequency  (IR  ~ 1500 nm) — Loose springs (Red/Orange)
+    //   Row 1 (Middle, y =  0.00): Mid frequency  (Vis ~  540 nm) — Medium springs (Emerald/Gold)
+    //   Row 2 (Top,    y = +0.68): High frequency (UV  ~  260 nm) — Stiff springs (Violet/Purple)
+    const oscillatorsGroup = new THREE.Group();
+    furnaceHousing.add(oscillatorsGroup);
+
+    const BAND_DEFS = [
+      { id: 'ir',  y: -0.66, lamNm: 1500, baseFreq: 4.5,  color: 0xf43f5e, springCol: 0xfb7185 },
+      { id: 'vis', y:  0.00, lamNm:  540, baseFreq: 9.5,  color: 0x10b981, springCol: 0x34d399 },
+      { id: 'uv',  y:  0.66, lamNm:  260, baseFreq: 18.0, color: 0xa855f7, springCol: 0xc084fc }
+    ];
+
+    const wallOscillators = [];
+    const springGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.34, 8);
+    const chargeGeo = new THREE.SphereGeometry(0.115, 16, 16);
+
+    BAND_DEFS.forEach(band => {
+      for (let col = 0; col < 4; col++) {
+        const bx = -1.08 + col * 0.72;
+        const bz = -CAV_D / 2 + 0.22;
+
+        // Anchor socket on wall
+        const anchor = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.08, 12), matBrass);
+        anchor.rotation.x = Math.PI / 2;
+        anchor.position.set(bx, band.y, bz - 0.14);
+        oscillatorsGroup.add(anchor);
+
+        // Coiled spring rod (scales dynamically as charge vibrates!)
+        const spring = new THREE.Mesh(springGeo, new THREE.MeshStandardMaterial({ color: band.springCol, roughness: 0.35, metalness: 0.6 }));
+        spring.position.set(bx, band.y, bz);
+        oscillatorsGroup.add(spring);
+
+        // Glowing Charged Dipole Sphere
+        const matCh = new THREE.MeshStandardMaterial({
+          color: band.color,
+          emissive: band.color,
+          emissiveIntensity: 0.4,
+          roughness: 0.2,
+          metalness: 0.3
+        });
+        const sphere = new THREE.Mesh(chargeGeo, matCh);
+        sphere.position.set(bx, band.y, bz + 0.14);
+        oscillatorsGroup.add(sphere);
+
+        wallOscillators.push({
+          band, bx, by: band.y, bz: bz + 0.14,
+          phase: col * 1.55 + band.y * 2.1,
+          sphere, spring, mat: matCh
+        });
+      }
     });
 
     // =========================================================================
-    // 4. STAGE 1 SCENE: ORDINARY HOT OBJECT (UNCLEAR / MIXED RADIATION)
+    // 6. REAL 3D ANIMATED ELECTROMAGNETIC WAVES (INSIDE CAVITY + OUT PINHOLE!)
+    // =========================================================================
+    // 15 dynamic sinusoidal wave strands (varying wavelength: Long IR -> Medium Visible -> Ultra-short UV!)
+    // Each strand has an interior segment inside the cavity AND an escaping segment exiting through the pinhole!
+    const wavesGroup = new THREE.Group();
+    furnaceGroup.add(wavesGroup);
+
+    const WAVE_SPECS = [
+      // Long-wavelength IR (low freq)
+      { lamNm: 2200, cycles: 2.2, color: 0x991b1b, yOff: -0.68, zOff: -0.20, band: 'ir'  },
+      { lamNm: 1550, cycles: 3.0, color: 0xdc2626, yOff: -0.52, zOff:  0.18, band: 'ir'  },
+      { lamNm: 1150, cycles: 3.8, color: 0xef4444, yOff: -0.36, zOff: -0.06, band: 'ir'  },
+      // Visible spectrum (medium freq: Red -> Orange -> Yellow -> Green -> Blue)
+      { lamNm:  680, cycles: 5.0, color: 0xf97316, yOff: -0.18, zOff:  0.22, band: 'vis' },
+      { lamNm:  600, cycles: 5.8, color: 0xfacc15, yOff: -0.04, zOff: -0.18, band: 'vis' },
+      { lamNm:  530, cycles: 6.6, color: 0x22c55e, yOff:  0.10, zOff:  0.14, band: 'vis' },
+      { lamNm:  460, cycles: 7.5, color: 0x38bdf8, yOff:  0.24, zOff: -0.12, band: 'vis' },
+      // Short-wavelength UV (high freq — explodes in Classical, freezes out in Planck!)
+      { lamNm:  360, cycles:  9.5, color: 0x818cf8, yOff: 0.42, zOff:  0.16, band: 'uv'  },
+      { lamNm:  300, cycles: 11.5, color: 0xa855f7, yOff: 0.56, zOff: -0.16, band: 'uv'  },
+      { lamNm:  250, cycles: 13.5, color: 0xc084fc, yOff: 0.68, zOff:  0.08, band: 'uv'  },
+      { lamNm:  210, cycles: 15.5, color: 0xe879f9, yOff: 0.78, zOff: -0.05, band: 'uv'  },
+      // Extra UV catastrophe swarm waves (ONLY turn on in Classical Mode!)
+      { lamNm:  230, cycles: 14.5, color: 0xd946ef, yOff: 0.30, zOff:  0.28, band: 'uv', classicalOnly: true },
+      { lamNm:  195, cycles: 17.0, color: 0xf0abfc, yOff: 0.50, zOff: -0.28, band: 'uv', classicalOnly: true },
+      { lamNm:  180, cycles: 18.5, color: 0xffffff, yOff: 0.64, zOff:  0.24, band: 'uv', classicalOnly: true }
+    ];
+
+    const WAVE_PTS_IN = 64;
+    const WAVE_PTS_OUT = 54;
+    const waveObjects = [];
+
+    WAVE_SPECS.forEach((spec, idx) => {
+      // Interior standing/travelling wave inside cavity
+      const geoIn = new THREE.BufferGeometry();
+      const posIn = new Float32Array(WAVE_PTS_IN * 3);
+      geoIn.setAttribute('position', new THREE.BufferAttribute(posIn, 3));
+      const matIn = new THREE.LineBasicMaterial({ color: spec.color, transparent: true, opacity: 0.8 });
+      const lineIn = new THREE.Line(geoIn, matIn);
+      wavesGroup.add(lineIn);
+
+      // Exterior escaping wave exiting cleanly through the small pinhole (+X -> Spectrometer!)
+      const geoOut = new THREE.BufferGeometry();
+      const posOut = new Float32Array(WAVE_PTS_OUT * 3);
+      geoOut.setAttribute('position', new THREE.BufferAttribute(posOut, 3));
+      const matOut = new THREE.LineBasicMaterial({ color: spec.color, transparent: true, opacity: 0.85 });
+      const lineOut = new THREE.Line(geoOut, matOut);
+      wavesGroup.add(lineOut);
+
+      // Discrete Quantum Photon Packet (E = hν) riding along escaping wave in Planck Mode!
+      const pSize = spec.band === 'uv' ? 0.088 : (spec.band === 'vis' ? 0.070 : 0.055); // Higher ν -> bigger energy packet hν!
+      const packet = new THREE.Mesh(
+        new THREE.SphereGeometry(pSize, 10, 10),
+        new THREE.MeshBasicMaterial({ color: spec.color })
+      );
+      wavesGroup.add(packet);
+
+      waveObjects.push({
+        spec, idx, posIn, geoIn, matIn, lineIn,
+        posOut, geoOut, matOut, lineOut, packet,
+        uPacket: (idx * 0.17) % 1
+      });
+    });
+
+    // =========================================================================
+    // 7. INTERACTIVE 3D BENCH CONTROLS (HEATER SLIDER + CLASSICAL/PLANCK SWITCH + LASER)
+    // =========================================================================
+    // 7.1 3D Sliding Heater Power Rheostat in front of furnace (Drag horizontally in 3D!)
+    const SLIDE_X = -1.75, SLIDE_Z = 2.65, SLIDE_HALF = 1.18;
+    const heaterSliderGroup = new THREE.Group();
+    heaterSliderGroup.position.set(SLIDE_X, -1.86, SLIDE_Z);
+    furnaceGroup.add(heaterSliderGroup);
+
+    const hBase = new THREE.Mesh(new THREE.BoxGeometry(3.10, 0.18, 0.72), matDarkIron);
+    const hRail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.60, 14), matBrass);
+    hRail.rotation.z = Math.PI / 2;
+    hRail.position.set(0, 0.24, 0);
+
+    // Thermal color gradient bar on the 3D heater base
+    const gradCanvas = document.createElement('canvas');
+    gradCanvas.width = 256; gradCanvas.height = 32;
+    const gCtx = gradCanvas.getContext('2d');
+    const gr = gCtx.createLinearGradient(0, 0, 256, 0);
+    gr.addColorStop(0.0, '#334155'); gr.addColorStop(0.22, '#dc2626');
+    gr.addColorStop(0.48, '#f97316'); gr.addColorStop(0.75, '#fde047'); gr.addColorStop(1.0, '#93c5fd');
+    gCtx.fillStyle = gr; gCtx.fillRect(0, 0, 256, 32);
+    const hGradStrip = new THREE.Mesh(new THREE.PlaneGeometry(2.45, 0.18), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gradCanvas) }));
+    hGradStrip.rotation.x = -Math.PI / 2;
+    hGradStrip.position.set(0, 0.095, 0.16);
+
+    // Movable yellow/orange heater knob
+    const hKnobPivot = new THREE.Group();
+    const hKnob = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.28, 0.42), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 }));
+    hKnob.position.set(0, 0.26, 0);
+    hKnob.castShadow = true;
+    const hKnobHitbox = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), new THREE.MeshBasicMaterial({ visible: false }));
+    hKnobHitbox.position.set(0, 0.28, 0);
+    hKnobPivot.add(hKnob, hKnobHitbox);
+
+    const hTrackHitbox = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.85, 1.0), new THREE.MeshBasicMaterial({ visible: false }));
+    hTrackHitbox.position.set(0, 0.25, 0);
+    heaterSliderGroup.add(hBase, hRail, hGradStrip, hKnobPivot, hTrackHitbox);
+
+    // Insulated power cables from 3D Heater Slider into furnace bottom!
+    const cableCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(SLIDE_X - 1.35, -1.78, SLIDE_Z),
+      new THREE.Vector3(SLIDE_X - 1.55, -1.82, 1.85),
+      new THREE.Vector3(FX - 1.20, -1.55, 0.95)
+    ]);
+    furnaceGroup.add(new THREE.Mesh(new THREE.TubeGeometry(cableCurve, 24, 0.042, 8, false), new THREE.MeshStandardMaterial({ color: 0xef4444 })));
+
+    // 7.2 3D Digital LED Temperature Display mounted on top-front fascia of furnace
+    const ledCanvas = document.createElement('canvas');
+    ledCanvas.width = 256; ledCanvas.height = 96;
+    const ledCtx = ledCanvas.getContext('2d');
+    const ledTex = new THREE.CanvasTexture(ledCanvas);
+    const ledPanel = new THREE.Mesh(new THREE.PlaneGeometry(1.22, 0.42), new THREE.MeshBasicMaterial({ map: ledTex }));
+    ledPanel.position.set(FX, FY + CAV_H / 2 + WALL_T * 0.52, CAV_D / 2 + WALL_T + 0.02);
+    furnaceGroup.add(ledPanel);
+
+    // 7.3 Physical 3D Switch Box on Bench: CLASSICAL (UV CATASTROPHE) <-> PLANCK (QUANTUM)
+    const SW_X = 1.65, SW_Z = 2.65;
+    const modeSwitchGroup = new THREE.Group();
+    modeSwitchGroup.position.set(SW_X, -1.86, SW_Z);
+    furnaceGroup.add(modeSwitchGroup);
+
+    const msBox = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.24, 0.78), matDarkIron);
+    const msLedMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+    const msLed = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 12), msLedMat);
+    msLed.position.set(0.55, 0.16, 0.22);
+
+    const msLeverPivot = new THREE.Group();
+    msLeverPivot.position.set(-0.15, 0.14, 0);
+    const msRod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.44, 12), matBrass);
+    msRod.position.y = 0.22;
+    const msTip = new THREE.Mesh(new THREE.SphereGeometry(0.10, 14, 14), new THREE.MeshStandardMaterial({ color: 0x10b981 }));
+    msTip.position.y = 0.45;
+    msLeverPivot.add(msRod, msTip);
+    msLeverPivot.rotation.z = 0.45; // Tilted left = Planck, right = Classical
+
+    // Crisp flat faceplate label on top of switch box (never blocks anything!)
+    const msFaceCanvas = document.createElement('canvas');
+    msFaceCanvas.width = 256; msFaceCanvas.height = 96;
+    const msFaceCtx = msFaceCanvas.getContext('2d');
+    const msFaceTex = new THREE.CanvasTexture(msFaceCanvas);
+    const msFace = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 0.65), new THREE.MeshBasicMaterial({ map: msFaceTex }));
+    msFace.rotation.x = -Math.PI / 2;
+    msFace.position.set(0, 0.125, 0.04);
+
+    const msHitbox = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.2, 1.2), new THREE.MeshBasicMaterial({ visible: false }));
+    msHitbox.position.set(0, 0.35, 0);
+    modeSwitchGroup.add(msBox, msLed, msLeverPivot, msFace, msHitbox);
+
+    function redrawModeSwitchFace() {
+      const ctx = msFaceCtx;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, 256, 96);
+      ctx.strokeStyle = state.classicalMode ? '#f43f5e' : '#10b981';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(4, 4, 248, 88);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '800 26px Cairo, sans-serif';
+      ctx.fillStyle = state.classicalMode ? '#fda4af' : '#6ee7b7';
+      ctx.fillText(state.classicalMode ? '⚠️ كلاسيكي (اضغط)' : '✅ بلانك (اضغط)', 128, 72);
+      msFaceTex.needsUpdate = true;
+      msLedMat.color.setHex(state.classicalMode ? 0xf43f5e : 0x10b981);
+      msTip.material.color.setHex(state.classicalMode ? 0xf43f5e : 0x10b981);
+    }
+
+    // 7.4 Interactive 3D Wave & Spectrum Analyzer Monitor (Positioned right in front of Pinhole at +X!)
+    const DET_X = PINHOLE_X + 3.25;
+    const detectorGroup = new THREE.Group();
+    detectorGroup.position.set(DET_X, FY, 0);
+    furnaceGroup.add(detectorGroup);
+
+    const detStand = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.42, 1.15, 18), matDarkIron);
+    detStand.position.set(0.18, -1.55, 0);
+    const detHousing = new THREE.Mesh(new THREE.BoxGeometry(0.32, 2.35, 2.35), matSteel);
+    detHousing.position.set(0.18, 0, 0);
+    detHousing.castShadow = true;
+
+    const detCanvas = document.createElement('canvas');
+    detCanvas.width = 360; detCanvas.height = 360;
+    const detCtx = detCanvas.getContext('2d');
+    const detTex = new THREE.CanvasTexture(detCanvas);
+    const detScreen = new THREE.Mesh(new THREE.PlaneGeometry(2.12, 2.12), new THREE.MeshBasicMaterial({ map: detTex }));
+    detScreen.rotation.y = -Math.PI / 2;
+    detScreen.position.set(0.01, 0, 0);
+    detectorGroup.add(detStand, detHousing, detScreen);
+
+    function updateDetectorMonitor(pct) {
+      const ctx = detCtx;
+      ctx.fillStyle = '#080e1a';
+      ctx.fillRect(0, 0, 360, 360);
+      ctx.strokeStyle = state.classicalMode ? '#f43f5e' : '#38bdf8';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, 352, 352);
+
+      ctx.textAlign = 'center';
+      ctx.font = '800 24px Cairo, sans-serif';
+      ctx.fillStyle = state.classicalMode ? '#fda4af' : '#6ee7b7';
+      ctx.fillText(state.classicalMode ? '⚠️ النموذج الكلاسيكي' : '✅ مطياف بلانك (الواقع)', 180, 38);
+
+      const lamNm = (B_WIEN / state.T) * 1e9;
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '800 22px Cairo, sans-serif';
+      const lamStr = lamNm >= 1000 ? `${(lamNm / 1000).toFixed(2)} μm` : `${Math.round(lamNm)} nm`;
+      ctx.fillText(state.classicalMode ? 'التوقع: I → ∞ عند UV!' : `T = ${state.T} K  |  λm = ${lamStr}`, 180, 74);
+
+      // 3 Vertical Bar Columns: UV (high ν) | Visible (mid ν) | IR (thermal)
+      const bars = state.classicalMode
+        ? [
+            { label: 'UV', pct: 100, txt: '∞!', col: '#c084fc' },
+            { label: 'مرئي', pct: 72,  txt: 'عالي', col: '#34d399' },
+            { label: 'IR', pct: 32,  txt: 'متوسط', col: '#fb7185' }
+          ]
+        : [
+            { label: 'UV', pct: Math.min(100, pct.uv),  txt: `${pct.uv.toFixed(0)}%`,  col: '#a855f7' },
+            { label: 'مرئي', pct: Math.min(100, pct.vis), txt: `${pct.vis.toFixed(0)}%`, col: '#22c55e' },
+            { label: 'IR', pct: Math.min(100, pct.ir),  txt: `${pct.ir.toFixed(0)}%`,  col: '#f43f5e' }
+          ];
+
+      const baseY = 278, maxH = 152;
+      bars.forEach((b, i) => {
+        const bx = 56 + i * 100;
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(bx, baseY - maxH, 52, maxH);
+        const h = Math.max(6, (b.pct / 100) * maxH);
+        ctx.fillStyle = b.col;
+        ctx.fillRect(bx, baseY - h, 52, h);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 20px Cairo, sans-serif';
+        ctx.fillText(b.txt, bx + 26, baseY - h - 14);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '700 20px Cairo, sans-serif';
+        ctx.fillText(b.label, bx + 26, baseY + 26);
+      });
+
+      ctx.fillStyle = state.classicalMode ? '#fb7185' : '#94a3b8';
+      ctx.font = '800 18px Cairo, sans-serif';
+      ctx.fillText(state.classicalMode ? 'كارثة الأشعة فوق البنفسجية!' : 'طيف مستمر حقيقي خارج الثقب', 180, 338);
+      detTex.needsUpdate = true;
+    }
+
+    // 7.5 Light-Trap Absorption Laser Test (Proves Pinhole = Perfect Absorber!)
+    const trapPts = [
+      new THREE.Vector3(PINHOLE_X + 1.05, FY - 0.65, 0.75),
+      new THREE.Vector3(PINHOLE_X + 0.02, FY, 0.0),
+      new THREE.Vector3(FX - 1.38, FY + 0.68, -0.35),
+      new THREE.Vector3(FX + 0.65, FY - 1.06, -0.55),
+      new THREE.Vector3(FX - 1.15, FY - 0.52, -0.95),
+      new THREE.Vector3(FX + 0.52, FY + 0.96, -0.78),
+      new THREE.Vector3(FX - 0.55, FY + 0.12, -1.05)
+    ];
+    const trapSegMeshes = [];
+    for (let i = 0; i < trapPts.length - 1; i++) {
+      const atten = Math.pow(0.66, i);
+      const m = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.LineCurve3(trapPts[i], trapPts[i + 1]), 10, 0.032 * Math.max(0.35, atten), 8, false),
+        new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: Math.max(0.2, atten) })
+      );
+      m.visible = false;
+      trapSegMeshes.push(m);
+      furnaceGroup.add(m);
+    }
+    const trapDot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), new THREE.MeshBasicMaterial({ color: 0x6ee7b7 }));
+    trapDot.visible = false;
+    furnaceGroup.add(trapDot);
+
+    // Optional 3D Scene Labels (Hidden by default!)
+    const lFurnace = createLabel3D('فرن التجويف (شحنات مهتزة)', '#fde047', 350, 72, 1.85);
+    lFurnace.position.set(FX, FY + CAV_H / 2 + WALL_T + 0.65, 0);
+    const lHole = createLabel3D('ثقب صغير (الجسم الأسود)', '#38bdf8', 310, 72, 1.65);
+    lHole.position.set(PINHOLE_X + 0.35, FY + 0.85, 0.25);
+    const lHeater = createLabel3D('ذراع تسخين الفرن (اسحب)', '#fbbf24', 320, 68, 1.65);
+    lHeater.position.set(SLIDE_X, -1.10, SLIDE_Z + 0.25);
+    const lDet = createLabel3D('مطياف وعداد الموجات', '#6ee7b7', 290, 68, 1.55);
+    lDet.position.set(DET_X, FY + 1.52, 0);
+    furnaceGroup.add(lFurnace, lHole, lHeater, lDet);
+
+    // =========================================================================
+    // 8. STAGE 1 SCENE: ORDINARY HOT OBJECT (UNCLEAR / MIXED RADIATION)
     // =========================================================================
     const ordinaryGroup = new THREE.Group();
     scene.add(ordinaryGroup);
     ordinaryGroup.visible = false;
 
-    // Heated ceramic pedestal
-    const ordStand = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, 0.55, 32), matDarkMetal);
-    ordStand.position.set(0, -1.72, 0);
-    const ordHeaterPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.14, 32), matHeaterCoil);
-    ordHeaterPlate.position.set(0, -1.38, 0);
-    ordinaryGroup.add(ordStand, ordHeaterPlate);
+    const ordPedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, 0.55, 32), matSteel);
+    ordPedestal.position.set(0, -1.62, 0);
+    const ordPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.14, 32), matHeaterCoil);
+    ordPlate.position.set(0, -1.28, 0);
+    const ordMat = new THREE.MeshStandardMaterial({ color: MATERIALS.iron.color, metalness: 0.72, roughness: 0.48, emissive: 0x000000, emissiveIntensity: 0 });
+    const ordCube = new THREE.Mesh(new THREE.SphereGeometry(1.02, 42, 42), ordMat);
+    ordCube.position.set(0, -0.18, 0);
+    ordCube.castShadow = true;
+    ordinaryGroup.add(ordPedestal, ordPlate, ordCube);
 
-    // Ordinary metal/carbon sample block
-    const ordObjMat = new THREE.MeshStandardMaterial({
-      color: MATERIALS.iron.color,
-      metalness: MATERIALS.iron.metalness,
-      roughness: MATERIALS.iron.roughness,
-      emissive: 0x000000,
-      emissiveIntensity: 0
-    });
-    const ordSphere = new THREE.Mesh(new THREE.SphereGeometry(1.05, 42, 42), ordObjMat);
-    ordSphere.position.set(0, -0.25, 0);
-    ordSphere.castShadow = true;
-    ordinaryGroup.add(ordSphere);
-
-    // Overhead Room Lamp (Demonstrates reflected ambient light mixing with thermal emission!)
+    // Overhead Room Lamp showing reflected ambient light interfering with thermal emission
     const roomLampGroup = new THREE.Group();
     ordinaryGroup.add(roomLampGroup);
-    const lampArm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.6, 12), matDarkMetal);
-    lampArm.position.set(-2.3, 0.0, -1.2);
-    const lampTopBar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.5, 12), matDarkMetal);
-    lampTopBar.rotation.z = Math.PI / 2;
-    lampTopBar.position.set(-1.1, 1.8, -0.6);
-    const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.52, 0.58, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0x334155, side: THREE.DoubleSide }));
-    lampShade.position.set(-0.2, 1.65, 0);
-    lampShade.rotation.z = -0.15;
-    const lampBulbMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-    const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), lampBulbMat);
-    lampBulb.position.set(-0.15, 1.48, 0);
-    const roomSpotLight = new THREE.PointLight(0xfffbeb, 2.2, 10);
-    roomSpotLight.position.set(-0.15, 1.35, 0.25);
-    roomLampGroup.add(lampArm, lampTopBar, lampShade, lampBulb, roomSpotLight);
-
-    // Visual incoming & reflected stray light arrows (shows "mixed/unclear" radiation!)
-    const strayRaysGroup = new THREE.Group();
-    ordinaryGroup.add(strayRaysGroup);
-    const incRay = new THREE.ArrowHelper(new THREE.Vector3(0.15, -1, 0).normalize(), new THREE.Vector3(-0.18, 1.3, 0.1), 0.72, 0xfef08a, 0.18, 0.10);
-    const refRay1 = new THREE.ArrowHelper(new THREE.Vector3(0.85, 0.65, 0.4).normalize(), new THREE.Vector3(0.15, 0.70, 0.2), 1.35, 0xfef08a, 0.22, 0.12);
-    const refRay2 = new THREE.ArrowHelper(new THREE.Vector3(-0.7, 0.5, 0.7).normalize(), new THREE.Vector3(-0.25, 0.68, 0.25), 1.25, 0xfef08a, 0.22, 0.12);
-    strayRaysGroup.add(incRay, refRay1, refRay2);
-
-    // Subtle diffuse thermal glow particles radiating outward in all directions
-    const ordParticles = [];
-    const ordPartMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.75 });
-    for (let i = 0; i < 24; i++) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), ordPartMat);
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-      m.userData = {
-        dir: new THREE.Vector3(Math.sin(phi) * Math.cos(theta), Math.cos(phi), Math.sin(phi) * Math.sin(theta)),
-        u: Math.random()
-      };
-      ordParticles.push(m);
-      ordinaryGroup.add(m);
-    }
+    const lBulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+    lBulb.position.set(-0.2, 1.55, 0.1);
+    const lCone = new THREE.Mesh(new THREE.ConeGeometry(0.50, 0.52, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0x334155, side: THREE.DoubleSide }));
+    lCone.position.set(-0.2, 1.72, 0.1);
+    const lSpot = new THREE.PointLight(0xfffbeb, 2.2, 10);
+    lSpot.position.set(-0.2, 1.35, 0.2);
+    const rInc = new THREE.ArrowHelper(new THREE.Vector3(0.15, -1, 0).normalize(), new THREE.Vector3(-0.2, 1.30, 0.1), 0.70, 0xfef08a, 0.18, 0.10);
+    const rRef1 = new THREE.ArrowHelper(new THREE.Vector3(0.85, 0.65, 0.35).normalize(), new THREE.Vector3(0.18, 0.75, 0.2), 1.30, 0xfef08a, 0.22, 0.12);
+    const rRef2 = new THREE.ArrowHelper(new THREE.Vector3(-0.75, 0.55, 0.65).normalize(), new THREE.Vector3(-0.25, 0.72, 0.25), 1.25, 0xfef08a, 0.22, 0.12);
+    roomLampGroup.add(lBulb, lCone, lSpot, rInc, rRef1, rRef2);
 
     // =========================================================================
-    // 5. STAGE 2 SCENE: BLACKBODY CAVITY FURNACE WITH SMALL PINHOLE
-    // =========================================================================
-    const furnaceGroup = new THREE.Group();
-    scene.add(furnaceGroup);
-
-    const FURNACE_X = -1.65;
-    const CAVITY_Y = 0.20;
-    const CAVITY_R_IN = 1.22;
-    const CAVITY_R_OUT = 1.62;
-    const PINHOLE_R = 0.22;
-    const PINHOLE_X = FURNACE_X + CAVITY_R_OUT; // Small hole faces +X toward the Prism Spectrometer!
-
-    // Furnace heavy support chassis + front digital temperature controller box
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.62, 3.2), matDarkMetal);
-    chassis.position.set(FURNACE_X, -1.68, 0);
-    chassis.castShadow = true;
-    chassis.receiveShadow = true;
-    furnaceGroup.add(chassis);
-
-    // Control console panel on front face (+Z) of chassis with 3D Interactive Temp Knob & Live Screen!
-    const consoleBox = new THREE.Mesh(
-      new THREE.BoxGeometry(2.8, 0.50, 0.42),
-      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.5 })
-    );
-    consoleBox.position.set(FURNACE_X, -1.64, 1.72);
-    furnaceGroup.add(consoleBox);
-
-    // Digital Temperature LED Display on the 3D furnace
-    const ledCanvas = document.createElement('canvas');
-    ledCanvas.width = 256; ledCanvas.height = 96;
-    const ledCtx = ledCanvas.getContext('2d');
-    const ledTex = new THREE.CanvasTexture(ledCanvas);
-    const ledScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.18, 0.36),
-      new THREE.MeshBasicMaterial({ map: ledTex })
-    );
-    ledScreen.position.set(FURNACE_X - 0.58, -1.63, 1.94);
-    furnaceGroup.add(ledScreen);
-
-    function updateFurnaceDigitalLED() {
-      const ctx = ledCtx;
-      ctx.fillStyle = '#090d16';
-      ctx.fillRect(0, 0, 256, 96);
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 6;
-      ctx.strokeRect(3, 3, 250, 90);
-      const glow = tempToGlowColor(state.T, state.irCamera);
-      ctx.fillStyle = state.T < 900 ? '#f87171' : `rgb(${Math.max(180, glow.r)}, ${Math.max(140, glow.g)}, ${Math.max(100, glow.b)})`;
-      ctx.font = '800 44px Cairo, monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(`${state.T} K`, 128, 52);
-      ledTex.needsUpdate = true;
-    }
-
-    // 3D Interactive Rotary Temperature Dial on right side of console (drag horizontally to change T!)
-    const dialPivot = new THREE.Group();
-    dialPivot.position.set(FURNACE_X + 0.72, -1.63, 1.96);
-    const dialRing = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.14, 24), matBrass);
-    dialRing.rotation.x = Math.PI / 2;
-    const dialCap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.18, 24), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 }));
-    dialCap.rotation.x = Math.PI / 2;
-    const dialPointer = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.20), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
-    dialPointer.position.set(0, 0.07, 0.02);
-    const dialHitbox = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.95), new THREE.MeshBasicMaterial({ visible: false }));
-    dialPivot.add(dialRing, dialCap, dialPointer, dialHitbox);
-    furnaceGroup.add(dialPivot);
-
-    // --- CAVITY FURNACE SHELL (Cutaway vs Closed!) ---
-    // Spherical hollow insulated cavity centered at (FURNACE_X, CAVITY_Y, 0) with precision circular pinhole facing +X!
-    const cavityCenter = new THREE.Vector3(FURNACE_X, CAVITY_Y, 0);
-    const furnaceShellClosed = new THREE.Group();
-    const furnaceShellCutaway = new THREE.Group();
-    furnaceGroup.add(furnaceShellClosed, furnaceShellCutaway);
-
-    // Helper: Sphere with a real circular pinhole facing +X!
-    // In Three.js SphereGeometry: polar axis is +Y; rotateZ(-PI/2) puts the North Pole (theta=0) right at +X!
-    // Starting thetaStart = asin(PINHOLE_R / R) cleanly punches an exact circular pinhole along +X!
-    function buildPinholeSphereShell(radius, mat, phiLen = Math.PI * 2, phiStart = 0) {
-      const thStart = Math.asin(Math.min(0.95, PINHOLE_R / radius));
-      const geo = new THREE.SphereGeometry(radius, 42, 32, phiStart, phiLen, thStart, Math.PI - thStart);
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.rotation.z = -Math.PI / 2;
-      mesh.position.copy(cavityCenter);
-      return mesh;
-    }
-
-    // Closed full furnace outer + inner cavity wall
-    const outerFull = buildPinholeSphereShell(CAVITY_R_OUT, matCeramicOuter, Math.PI * 2, 0);
-    outerFull.castShadow = true;
-    const innerFull = buildPinholeSphereShell(CAVITY_R_IN, matRefractoryWall, Math.PI * 2, 0);
-    furnaceShellClosed.add(outerFull, innerFull);
-
-    // Cutaway furnace: slice open the front (+Z) hemisphere so students see inside the cavity & pinhole!
-    // After rotation.z = -PI/2: local +Z remains world +Z; in SphereGeometry phi in [0, PI] covers z >= 0 (front)
-    // Wait: let's verify! In Three.js SphereGeometry:
-    // x = -r * cos(phi) * sin(theta), y = r * cos(theta), z = r * sin(phi) * sin(theta).
-    // After rotation.z = -PI/2: world_x = y, world_y = -x, world_z = z!
-    // So phi in [0, PI] => sin(phi) >= 0 => world_z >= 0 (FRONT half)!
-    // Therefore phi in [PI, 2*PI] => sin(phi) <= 0 => world_z <= 0 (BACK half)!
-    const outerBack = buildPinholeSphereShell(CAVITY_R_OUT, matCeramicOuter, Math.PI, Math.PI);
-    outerBack.castShadow = true;
-    const innerBack = buildPinholeSphereShell(CAVITY_R_IN, matRefractoryWall, Math.PI, Math.PI);
-
-    // Cut-face insulation ring (flat cross-section rim at z = 0 showing thick furnace walls!)
-    const cutRimGeo = new THREE.RingGeometry(CAVITY_R_IN, CAVITY_R_OUT, 48);
-    // Punch small notch at +X (angle around 0) for the pinhole tunnel!
-    const holeHalfAng = Math.asin(PINHOLE_R / CAVITY_R_IN);
-    const cutRimGeoNotched = new THREE.RingGeometry(CAVITY_R_IN, CAVITY_R_OUT, 48, 1, holeHalfAng, Math.PI * 2 - 2 * holeHalfAng);
-    const cutRimMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.72, metalness: 0.2, side: THREE.DoubleSide });
-    const cutRim = new THREE.Mesh(cutRimGeoNotched, cutRimMat);
-    cutRim.position.copy(cavityCenter);
-    furnaceShellCutaway.add(outerBack, innerBack, cutRim);
-
-    // Precision Pinhole Tunnel Collar at +X (connecting inner cavity wall to outer wall!)
-    const tunnelLen = CAVITY_R_OUT - CAVITY_R_IN + 0.08;
-    const pinholeTunnel = new THREE.Mesh(
-      new THREE.CylinderGeometry(PINHOLE_R, PINHOLE_R, tunnelLen, 24, 1, true),
-      matRefractoryWall
-    );
-    pinholeTunnel.rotation.z = Math.PI / 2;
-    pinholeTunnel.position.set(FURNACE_X + (CAVITY_R_IN + CAVITY_R_OUT) / 2, CAVITY_Y, 0);
-
-    // Outer brass aperture bezel around the small hole
-    const apertureBezel = new THREE.Mesh(
-      new THREE.TorusGeometry(PINHOLE_R + 0.03, 0.045, 12, 32),
-      matBrass
-    );
-    apertureBezel.rotation.y = Math.PI / 2;
-    apertureBezel.position.set(PINHOLE_X, CAVITY_Y, 0);
-    furnaceGroup.add(pinholeTunnel, apertureBezel);
-
-    // Glowing Pinhole Emission Core Disk (looks pitch black when cold, glows pure Planck color when hot!)
-    const pinholeGlowMat = new THREE.MeshBasicMaterial({ color: 0x050505 });
-    const pinholeGlowDisk = new THREE.Mesh(new THREE.CircleGeometry(PINHOLE_R * 0.96, 28), pinholeGlowMat);
-    pinholeGlowDisk.rotation.y = Math.PI / 2;
-    pinholeGlowDisk.position.set(PINHOLE_X - 0.02, CAVITY_Y, 0);
-    furnaceGroup.add(pinholeGlowDisk);
-
-    // Embedded Glowing Heating Coils inside the refractory wall (visible in cutaway!)
-    const heaterCoilsGroup = new THREE.Group();
-    furnaceShellCutaway.add(heaterCoilsGroup);
-    for (let k = -2; k <= 2; k++) {
-      const a = k * 0.36;
-      const rRing = (CAVITY_R_IN + CAVITY_R_OUT) * 0.5;
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(rRing * Math.cos(a), 0.042, 8, 28, Math.PI), matHeaterCoil);
-      ring.rotation.x = Math.PI / 2;
-      ring.rotation.z = Math.PI; // Back half (z <= 0)
-      ring.position.set(FURNACE_X, CAVITY_Y + rRing * Math.sin(a), 0);
-      heaterCoilsGroup.add(ring);
-    }
-
-    // Internal Cavity PointLight (illuminates inside of furnace with real blackbody color!)
-    const cavityLight = new THREE.PointLight(0xff8833, 0, 5.5);
-    cavityLight.position.copy(cavityCenter);
-    furnaceGroup.add(cavityLight);
-
-    // --- THERMAL EQUILIBRIUM PHOTONS BOUNCING INSIDE CAVITY + STREAMING OUT PINHOLE ---
-    const insidePhotons = [];
-    const photonMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.9 });
-    for (let i = 0; i < 28; i++) {
-      const p = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), photonMat);
-      const pos = new THREE.Vector3(
-        (Math.random() - 0.5) * 1.4,
-        (Math.random() - 0.5) * 1.4,
-        -Math.random() * 0.85 // Mostly inside back cutaway half so visible cleanly
-      );
-      const vel = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(1.8 + Math.random() * 1.2);
-      p.userData = { pos, vel };
-      insidePhotons.push(p);
-      furnaceShellCutaway.add(p);
-    }
-
-    // Escaping Thermal Radiation Beam out of the small pinhole (+X direction)
-    const beamMat = new THREE.MeshBasicMaterial({ color: 0xffaa44, transparent: true, opacity: 0.45, depthWrite: false });
-    const escapingBeam = new THREE.Mesh(new THREE.CylinderGeometry(PINHOLE_R * 0.65, PINHOLE_R * 0.85, 2.25, 16, 1, true), beamMat);
-    escapingBeam.rotation.z = Math.PI / 2;
-    escapingBeam.position.set(PINHOLE_X + 1.12, CAVITY_Y, 0);
-    furnaceGroup.add(escapingBeam);
-
-    // Escaping photon pulses travelling along the beam from pinhole to prism
-    const beamPhotons = [];
-    for (let i = 0; i < 8; i++) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), photonMat);
-      m.userData.u = i / 8;
-      beamPhotons.push(m);
-      furnaceGroup.add(m);
-    }
-
-    // --- INTERACTIVE 3D FLASHLIGHT / LASER (PERFECT ABSORBER LIGHT-TRAP TEST!) ---
-    const flashlightGroup = new THREE.Group();
-    flashlightGroup.position.set(PINHOLE_X + 1.25, CAVITY_Y - 0.58, 0.72);
-    flashlightGroup.lookAt(PINHOLE_X - 0.15, CAVITY_Y + 0.05, -0.05);
-    const flBody = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.72, 18), matDarkMetal);
-    flBody.rotation.x = Math.PI / 2;
-    const flHead = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.18, 18), matBrass);
-    flHead.rotation.x = Math.PI / 2;
-    flHead.position.z = 0.42;
-    const flLens = new THREE.Mesh(new THREE.CircleGeometry(0.14, 18), new THREE.MeshBasicMaterial({ color: 0x34d399 }));
-    flLens.position.z = 0.515;
-    const flHitbox = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 1.2), new THREE.MeshBasicMaterial({ visible: false }));
-    flashlightGroup.add(flBody, flHead, flLens, flHitbox);
-    furnaceGroup.add(flashlightGroup);
-
-    // Precomputed realistic multi-bounce absorption path inside the dark cavity!
-    const trapPts = [
-      new THREE.Vector3(PINHOLE_X + 0.95, CAVITY_Y - 0.42, 0.52), // Flashlight nozzle
-      new THREE.Vector3(PINHOLE_X + 0.02, CAVITY_Y, 0.0),         // Enters tiny pinhole!
-      new THREE.Vector3(FURNACE_X - 0.95, CAVITY_Y + 0.58, -0.35),// Bounce 1 (back-top wall)
-      new THREE.Vector3(FURNACE_X + 0.35, CAVITY_Y - 1.02, -0.45),// Bounce 2 (bottom wall)
-      new THREE.Vector3(FURNACE_X - 0.75, CAVITY_Y - 0.45, -0.78),// Bounce 3 (deep rear wall)
-      new THREE.Vector3(FURNACE_X + 0.48, CAVITY_Y + 0.88, -0.58),// Bounce 4 (upper wall)
-      new THREE.Vector3(FURNACE_X - 0.42, CAVITY_Y + 0.10, -1.06),// Bounce 5 (absorbed!)
-      new THREE.Vector3(FURNACE_X + 0.10, CAVITY_Y - 0.65, -0.95) // Bounce 6 (completely dead!)
-    ];
-
-    const trapRayGroup = new THREE.Group();
-    furnaceGroup.add(trapRayGroup);
-    const trapSegMeshes = [];
-    for (let i = 0; i < trapPts.length - 1; i++) {
-      const atten = Math.pow(0.68, i); // Energy absorbed at every bounce!
-      const curve = new THREE.LineCurve3(trapPts[i], trapPts[i + 1]);
-      const radius = 0.036 * Math.max(0.32, atten);
-      const segMat = new THREE.MeshBasicMaterial({
-        color: 0x34d399,
-        transparent: true,
-        opacity: Math.max(0.18, atten)
-      });
-      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, radius, 8, false), segMat);
-      mesh.visible = false;
-      trapSegMeshes.push(mesh);
-      trapRayGroup.add(mesh);
-    }
-    const trapPulseDot = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), new THREE.MeshBasicMaterial({ color: 0x6ee7b7 }));
-    trapPulseDot.visible = false;
-    trapRayGroup.add(trapPulseDot);
-
-    // --- 3D GLASS PRISM & LIVE CONTINUOUS SPECTRUM SCREEN ---
-    const prismGroup = new THREE.Group();
-    furnaceGroup.add(prismGroup);
-
-    const PRISM_X = PINHOLE_X + 2.25;
-    const prismStand = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.36, 1.55, 18), matDarkMetal);
-    prismStand.position.set(PRISM_X, -1.22, 0);
-    const prismMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.68, 0.68, 1.05, 3),
-      new THREE.MeshPhysicalMaterial({
-        color: 0xe0f2fe, transparent: true, opacity: 0.42, roughness: 0.06, metalness: 0.1, transmission: 0.55
-      })
-    );
-    prismMesh.position.set(PRISM_X, CAVITY_Y, 0);
-    prismMesh.rotation.y = Math.PI / 6;
-    prismGroup.add(prismStand, prismMesh);
-
-    // Continuous Spectrum Projection Screen behind/right of prism
-    const SCREEN_X = PRISM_X + 1.85;
-    const screenFrame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.05, 1.85), matDarkMetal);
-    screenFrame.position.set(SCREEN_X + 0.06, CAVITY_Y, -0.25);
-    const screenStand = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.32, 1.25, 16), matDarkMetal);
-    screenStand.position.set(SCREEN_X + 0.06, -1.38, -0.25);
-
-    const specCanvas = document.createElement('canvas');
-    specCanvas.width = 256; specCanvas.height = 256;
-    const specCtx = specCanvas.getContext('2d');
-    const specTex = new THREE.CanvasTexture(specCanvas);
-    const specScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.65, 1.85),
-      new THREE.MeshBasicMaterial({ map: specTex })
-    );
-    specScreen.rotation.y = -Math.PI / 2;
-    specScreen.position.set(SCREEN_X - 0.01, CAVITY_Y, -0.25);
-    prismGroup.add(screenFrame, screenStand, specScreen);
-
-    // Subtle colored dispersed fan rays from prism to screen
-    const fanColors = [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x3b82f6, 0x8b5cf6];
-    const fanBeams = [];
-    fanColors.forEach((col, idx) => {
-      const targetZ = -0.25 + (idx - 2.5) * 0.24;
-      const targetY = CAVITY_Y + (2.5 - idx) * 0.14;
-      const c = new THREE.LineCurve3(new THREE.Vector3(PRISM_X + 0.32, CAVITY_Y, 0), new THREE.Vector3(SCREEN_X - 0.02, targetY, targetZ));
-      const m = new THREE.Mesh(new THREE.TubeGeometry(c, 8, 0.022, 6, false), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.4 }));
-      fanBeams.push({ mesh: m, lam: 660 - idx * 48 }); // Red 660 nm -> Violet 420 nm
-      prismGroup.add(m);
-    });
-
-    function updateSpectrumScreen() {
-      const ctx = specCtx;
-      ctx.fillStyle = '#090d16';
-      ctx.fillRect(0, 0, 256, 256);
-
-      // Compute relative Planck intensity across visible wavelengths (400..700 nm)
-      const peakAtT = Math.max(1e-20, planckIntensity(Math.max(400, Math.min(700, (B_WIEN / state.T) * 1e9)), state.T));
-      const visGlow = tempToGlowColor(state.T, false);
-      const visScale = Math.min(1.0, visGlow.intensity * 0.85);
-
-      const bands = [
-        { lam: 660, r: 239, g: 68,  b: 68 },
-        { lam: 605, r: 249, g: 115, b: 22 },
-        { lam: 575, r: 250, g: 204, b: 21 },
-        { lam: 525, r: 34,  g: 197, b: 94 },
-        { lam: 465, r: 59,  g: 130, b: 246 },
-        { lam: 415, r: 139, g: 92,  b: 246 }
-      ];
-
-      // Draw continuous vertical spectrum gradient modulated by real Planck brightness!
-      for (let x = 22; x < 234; x++) {
-        const u = (x - 22) / 212; // 0 = Red (700 nm) -> 1 = Violet (400 nm)
-        const lam = 700 - u * 300;
-        const rel = Math.min(1.0, (planckIntensity(lam, state.T) / peakAtT) * visScale);
-        // Spectral RGB
-        let rr = 0, gg = 0, bb = 0;
-        if (lam >= 620) { rr = 255; gg = (700 - lam) / 80 * 90; }
-        else if (lam >= 580) { rr = 255; gg = 90 + (620 - lam) / 40 * 165; }
-        else if (lam >= 510) { rr = (lam - 510) / 70 * 255; gg = 255; }
-        else if (lam >= 470) { gg = 255; bb = (510 - lam) / 40 * 255; }
-        else { rr = (470 - lam) / 70 * 160; gg = (lam - 400) / 70 * 120; bb = 255; }
-
-        ctx.fillStyle = `rgb(${Math.round(rr * rel)}, ${Math.round(gg * rel)}, ${Math.round(bb * rel)})`;
-        ctx.fillRect(x, 58, 2, 138);
-      }
-
-      // Header on screen
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '800 20px Cairo, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('طيف مستمر (مطياف)', 128, 30);
-
-      if (state.T < 800) {
-        ctx.fillStyle = state.irCamera ? '#fb7185' : '#94a3b8';
-        ctx.font = '700 18px Cairo, sans-serif';
-        ctx.fillText(state.irCamera ? 'إشعاع تحت أحمر (IR)' : 'لا يوجد ضوء مرئي', 128, 132);
-      }
-
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '700 16px Cairo, sans-serif';
-      ctx.fillText('أحمر 700nm          بنفسجي 400nm', 128, 228);
-      specTex.needsUpdate = true;
-
-      // Update prism fan beam opacities
-      fanBeams.forEach(fb => {
-        const rel = Math.min(1.0, (planckIntensity(fb.lam, state.T) / peakAtT) * visScale);
-        fb.mesh.material.opacity = rel * 0.65;
-        fb.mesh.visible = rel > 0.03;
-      });
-    }
-
-    // Optional 3D Scene Labels (OFF by default — toggleable from panel!)
-    const lblCavity = createSceneLabel('تجويف الفرن (جدران عازلة)', 'rgba(15,23,42,0.9)', '#fde047', 340, 74, 1.85);
-    lblCavity.position.set(FURNACE_X, CAVITY_Y + 2.02, 0);
-    const lblHole = createSceneLabel('ثقب صغير (الجسم الأسود)', 'rgba(15,23,42,0.9)', '#38bdf8', 320, 74, 1.75);
-    lblHole.position.set(PINHOLE_X + 0.15, CAVITY_Y + 0.85, 0.3);
-    const lblDial = createSceneLabel('منظم الحرارة (اسحب)', 'rgba(15,23,42,0.9)', '#fbbf24', 280, 70, 1.55);
-    lblDial.position.set(FURNACE_X + 0.72, -1.02, 2.05);
-    const lblPrism = createSceneLabel('منشور زجاجي ومطياف', 'rgba(15,23,42,0.9)', '#93c5fd', 290, 70, 1.65);
-    lblPrism.position.set(PRISM_X + 0.6, CAVITY_Y + 1.35, 0);
-    furnaceGroup.add(lblCavity, lblHole, lblDial);
-    prismGroup.add(lblPrism);
-
-    // =========================================================================
-    // 6. REAL-TIME 2D PLANCK CURVE & WIEN DISPLACEMENT PLOTTER
+    // 9. REAL-TIME PLANCK vs CLASSICAL UV CATASTROPHE GRAPH PLOTTER
     // =========================================================================
     const planckCanvasMain = document.getElementById('planck-canvas');
     const planckCanvasFloat = document.getElementById('planck-canvas-float');
 
-    function drawPlanckGraphOn(canvas) {
+    function drawPlanckGraph(canvas) {
       const ctx = canvas.getContext('2d');
       const W = canvas.width, H = canvas.height;
       const light = state.isLightTheme;
 
       ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = light ? '#f8fafc' : '#090f1d';
-      ctx.beginPath();
-      ctx.roundRect(0, 0, W, H, 12);
-      ctx.fill();
-      ctx.strokeStyle = light ? 'rgba(15,23,42,0.15)' : 'rgba(148,163,184,0.22)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+      ctx.fillStyle = light ? '#f8fafc' : '#080e1a';
+      ctx.beginPath(); ctx.roundRect(0, 0, W, H, 12); ctx.fill();
+      ctx.strokeStyle = light ? 'rgba(15,23,42,0.16)' : 'rgba(148,163,184,0.24)';
+      ctx.lineWidth = 1.5; ctx.stroke();
 
       const padL = 28, padR = 12, padT = 18, padB = 26;
-      const plotW = W - padL - padR;
-      const plotH = H - padT - padB;
-
-      // Dynamic wavelength axis max so peak is always clearly visible:
-      // Normally 0..3000 nm; if T < 1100 K expand smoothly up to 12000 nm so IR peak stays in frame!
-      const lamMax = state.T < 1100 ? Math.min(14000, Math.max(3000, Math.round((B_WIEN / state.T) * 1e9 * 1.45 / 500) * 500)) : 3000;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const lamMax = state.T < 1100 ? Math.min(9000, Math.max(3000, Math.round((B_WIEN / state.T) * 1e9 * 1.4 / 500) * 500)) : 3000;
       const xOf = lam => padL + (lam / lamMax) * plotW;
 
-      // 1. Visible Spectrum Rainbow Band (400..700 nm)
+      // Visible rainbow band (400..700 nm)
       const x400 = xOf(400), x700 = xOf(700);
-      const visGrad = ctx.createLinearGradient(x400, 0, x700, 0);
-      visGrad.addColorStop(0.00, 'rgba(139, 92, 246, 0.36)');
-      visGrad.addColorStop(0.22, 'rgba(59, 130, 246, 0.36)');
-      visGrad.addColorStop(0.45, 'rgba(34, 197, 94, 0.36)');
-      visGrad.addColorStop(0.70, 'rgba(250, 204, 21, 0.38)');
-      visGrad.addColorStop(0.88, 'rgba(249, 115, 22, 0.38)');
-      visGrad.addColorStop(1.00, 'rgba(239, 68, 68, 0.36)');
-      ctx.fillStyle = visGrad;
+      const vg = ctx.createLinearGradient(x400, 0, x700, 0);
+      vg.addColorStop(0.00, 'rgba(139, 92, 246, 0.36)');
+      vg.addColorStop(0.25, 'rgba(59, 130, 246, 0.36)');
+      vg.addColorStop(0.50, 'rgba(34, 197, 94, 0.36)');
+      vg.addColorStop(0.75, 'rgba(250, 204, 21, 0.38)');
+      vg.addColorStop(1.00, 'rgba(239, 68, 68, 0.36)');
+      ctx.fillStyle = vg;
       ctx.fillRect(x400, padT, Math.max(3, x700 - x400), plotH);
 
       // Axes
-      ctx.strokeStyle = light ? 'rgba(51,65,85,0.45)' : 'rgba(148,163,184,0.4)';
+      ctx.strokeStyle = light ? 'rgba(51,65,85,0.45)' : 'rgba(148,163,184,0.42)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(padL, padT);
-      ctx.lineTo(padL, padT + plotH);
-      ctx.lineTo(padL + plotW, padT + plotH);
+      ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH);
       ctx.stroke();
 
-      // Determine vertical normalization (use max of current T and pinned T so area comparison T^4 is real!)
-      const lamPeakCur = (B_WIEN / state.T) * 1e9;
-      let yMax = planckIntensity(lamPeakCur, state.T);
+      const lamPeak = (B_WIEN / state.T) * 1e9;
+      let yMax = planckB(lamPeak, state.T);
       if (state.pinnedT) {
-        const lamPeakPin = (B_WIEN / state.pinnedT) * 1e9;
-        yMax = Math.max(yMax, planckIntensity(lamPeakPin, state.pinnedT));
+        yMax = Math.max(yMax, planckB((B_WIEN / state.pinnedT) * 1e9, state.pinnedT));
       }
-      yMax = Math.max(yMax * 1.14, 1e-12);
+      yMax = Math.max(yMax * 1.18, 1e-12);
 
-      // Effective emissivity factor (in Ordinary Object stage, non-blackbody surface emits less!)
-      const epsFactor = state.stage === 'ordinary' ? MATERIALS[state.ordMat].eps : 1.0;
-
-      // 2. Optional Pinned Reference Curve for Comparison
+      // Pinned comparison curve
       if (state.pinnedT) {
         ctx.beginPath();
         for (let px = 0; px <= plotW; px += 2) {
           const lam = Math.max(30, (px / plotW) * lamMax);
-          const val = planckIntensity(lam, state.pinnedT);
-          const y = padT + plotH - Math.min(1, val / yMax) * plotH;
+          const y = padT + plotH - Math.min(1, planckB(lam, state.pinnedT) / yMax) * plotH;
           if (px === 0) ctx.moveTo(padL + px, y); else ctx.lineTo(padL + px, y);
         }
-        ctx.strokeStyle = light ? 'rgba(100,116,139,0.65)' : 'rgba(148,163,184,0.65)';
-        ctx.setLineDash([4, 4]);
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        ctx.fillStyle = light ? '#475569' : '#94a3b8';
-        ctx.font = '700 10px Cairo, sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillText(`المثبّت: ${state.pinnedT} K`, padL + plotW - 4, padT + 11);
+        ctx.strokeStyle = light ? 'rgba(100,116,139,0.7)' : 'rgba(148,163,184,0.65)';
+        ctx.setLineDash([4, 4]); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
       }
 
-      // 3. Optional Classical Rayleigh-Jeans Curve (UV Catastrophe!)
-      if (state.showClassical) {
-        ctx.beginPath();
-        let started = false;
-        for (let px = 2; px <= plotW; px += 2) {
-          const lam = Math.max(40, (px / plotW) * lamMax);
-          const val = rayleighJeansIntensity(lam, state.T);
-          const norm = val / yMax;
-          if (norm > 1.05) { started = false; continue; }
-          const y = padT + plotH - norm * plotH;
-          if (!started) { ctx.moveTo(padL + px, y); started = true; } else { ctx.lineTo(padL + px, y); }
-        }
-        ctx.strokeStyle = '#f43f5e';
-        ctx.setLineDash([5, 3]);
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
-
-      // 4. Main Planck Curve (Filled + Glowing Stroke)
+      // Classical Rayleigh-Jeans Curve (Always visible faintly when in Planck, bold glowing red in Classical Mode!)
       ctx.beginPath();
-      ctx.moveTo(padL, padT + plotH);
-      for (let px = 0; px <= plotW; px += 2) {
-        const lam = Math.max(30, (px / plotW) * lamMax);
-        const val = planckIntensity(lam, state.T) * epsFactor;
-        const y = padT + plotH - Math.min(1, val / yMax) * plotH;
-        ctx.lineTo(padL + px, y);
+      let started = false;
+      for (let px = 2; px <= plotW; px += 2) {
+        const lam = Math.max(40, (px / plotW) * lamMax);
+        const norm = classicalRJ(lam, state.T) / yMax;
+        if (norm > 1.06) { started = false; continue; }
+        const y = padT + plotH - norm * plotH;
+        if (!started) { ctx.moveTo(padL + px, y); started = true; } else ctx.lineTo(padL + px, y);
       }
-      ctx.lineTo(padL + plotW, padT + plotH);
-      ctx.closePath();
-
-      const glow = tempToGlowColor(state.T, state.irCamera);
-      const curveStroke = state.T < 850 ? '#fb7185' : `rgb(${Math.max(120, glow.r)}, ${Math.max(110, glow.g)}, ${Math.max(90, glow.b)})`;
-      ctx.fillStyle = state.T < 850 ? 'rgba(244, 63, 94, 0.20)' : `rgba(${Math.max(120, glow.r)}, ${Math.max(110, glow.g)}, ${Math.max(90, glow.b)}, 0.22)`;
-      ctx.fill();
-
-      ctx.beginPath();
-      for (let px = 0; px <= plotW; px += 2) {
-        const lam = Math.max(30, (px / plotW) * lamMax);
-        const val = planckIntensity(lam, state.T) * epsFactor;
-        const y = padT + plotH - Math.min(1, val / yMax) * plotH;
-        if (px === 0) ctx.moveTo(padL + px, y); else ctx.lineTo(padL + px, y);
-      }
-      ctx.strokeStyle = curveStroke;
-      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = state.classicalMode ? '#f43f5e' : 'rgba(244, 63, 94, 0.55)';
+      ctx.setLineDash(state.classicalMode ? [] : [5, 3]);
+      ctx.lineWidth = state.classicalMode ? 3.0 : 1.7;
       ctx.stroke();
+      ctx.setLineDash([]);
 
-      // 5. Wien Peak Vertical Marker (λ_m)
-      if (lamPeakCur <= lamMax) {
-        const xPeak = xOf(lamPeakCur);
-        const yPeak = padT + plotH - Math.min(1, (planckIntensity(lamPeakCur, state.T) * epsFactor) / yMax) * plotH;
-        ctx.strokeStyle = '#fbbf24';
-        ctx.setLineDash([3, 3]);
-        ctx.lineWidth = 1.5;
+      // Planck Quantum Curve (Bold glowing in Planck Mode, dashed reference in Classical Mode)
+      const rgb = tempToRGB(state.T);
+      const pStroke = state.T < 850 ? '#fb923c' : `rgb(${Math.max(130, rgb.r)}, ${Math.max(120, rgb.g)}, ${Math.max(95, rgb.b)})`;
+      if (!state.classicalMode) {
         ctx.beginPath();
-        ctx.moveTo(xPeak, yPeak);
-        ctx.lineTo(xPeak, padT + plotH);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        ctx.fillStyle = '#fbbf24';
-        ctx.beginPath();
-        ctx.arc(xPeak, yPeak, 4.2, 0, Math.PI * 2);
+        ctx.moveTo(padL, padT + plotH);
+        for (let px = 0; px <= plotW; px += 2) {
+          const lam = Math.max(30, (px / plotW) * lamMax);
+          const y = padT + plotH - Math.min(1, planckB(lam, state.T) / yMax) * plotH;
+          ctx.lineTo(padL + px, y);
+        }
+        ctx.lineTo(padL + plotW, padT + plotH);
+        ctx.closePath();
+        ctx.fillStyle = state.T < 850 ? 'rgba(251, 146, 60, 0.22)' : `rgba(${Math.max(130, rgb.r)}, ${Math.max(120, rgb.g)}, ${Math.max(95, rgb.b)}, 0.24)`;
         ctx.fill();
       }
 
-      // Labels on axes
+      ctx.beginPath();
+      for (let px = 0; px <= plotW; px += 2) {
+        const lam = Math.max(30, (px / plotW) * lamMax);
+        const y = padT + plotH - Math.min(1, planckB(lam, state.T) / yMax) * plotH;
+        if (px === 0) ctx.moveTo(padL + px, y); else ctx.lineTo(padL + px, y);
+      }
+      ctx.strokeStyle = state.classicalMode ? 'rgba(16, 185, 129, 0.65)' : pStroke;
+      ctx.setLineDash(state.classicalMode ? [4, 3] : []);
+      ctx.lineWidth = state.classicalMode ? 2.0 : 2.8;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Wien Peak Dot
+      if (!state.classicalMode && lamPeak <= lamMax) {
+        const xP = xOf(lamPeak);
+        const yP = padT + plotH - (planckB(lamPeak, state.T) / yMax) * plotH;
+        ctx.strokeStyle = '#fbbf24'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(xP, yP); ctx.lineTo(xP, padT + plotH); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(xP, yP, 4.2, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Labels
       ctx.fillStyle = light ? '#334155' : '#94a3b8';
       ctx.font = '700 9.5px Cairo, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('UV', Math.max(padL + 12, x400 * 0.55), padT + 10);
-      ctx.fillText('IR (تحت حمراء)', Math.min(padL + plotW - 34, x700 + (padL + plotW - x700) * 0.5), padT + 10);
-      ctx.fillText(`λ (nm) — حتى ${lamMax} nm`, padL + plotW * 0.5, H - 6);
-
-      ctx.save();
-      ctx.translate(10, padT + plotH * 0.5);
-      ctx.rotate(-Math.PI / 2);
-      ctx.fillText('الشدة I', 0, 0);
-      ctx.restore();
+      ctx.fillText(state.classicalMode ? '⚠️ كارثة UV (→∞)' : 'UV', Math.max(padL + 34, x400 * 0.65), padT + 11);
+      ctx.fillText('IR (حرارية)', Math.min(padL + plotW - 32, x700 + (padL + plotW - x700) * 0.5), padT + 11);
+      ctx.fillText(`الطول الموجي λ (حتى ${lamMax} nm)`, padL + plotW * 0.5, H - 6);
     }
 
     // =========================================================================
-    // 7. MASTER STATE SYNC (3D VISUALS + TELEMETRY + PLANCK GRAPH)
+    // 10. MASTER SYNC FUNCTION
     // =========================================================================
     function syncAll() {
       const T = state.T;
-      const glow = tempToGlowColor(T, state.irCamera);
-      const glowHex = new THREE.Color(glow.r / 255, glow.g / 255, glow.b / 255);
+      const rgb = tempToRGB(T);
+      const glowCol = new THREE.Color(rgb.r / 255, rgb.g / 255, rgb.b / 255);
 
-      // Update Stage visibility
-      ordinaryGroup.visible = state.stage === 'ordinary';
+      // Stage visibility
       furnaceGroup.visible = state.stage === 'furnace';
-      document.getElementById('ctrl-ordinary').classList.toggle('hidden', state.stage !== 'ordinary');
+      ordinaryGroup.visible = state.stage === 'ordinary';
       document.getElementById('ctrl-furnace').classList.toggle('hidden', state.stage !== 'furnace');
-
-      // Update Top Tabs styling
+      document.getElementById('ctrl-ordinary').classList.toggle('hidden', state.stage !== 'ordinary');
       document.querySelectorAll('.stage-tab').forEach(b => {
         const active = b.dataset.stage === state.stage;
         b.className = active
-          ? 'stage-tab px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-blue-600 text-white shadow'
-          : 'stage-tab px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition opacity-80 hover:opacity-100';
+          ? 'stage-tab px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-blue-600 text-white shadow'
+          : 'stage-tab px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition opacity-80 hover:opacity-100';
       });
 
-      // Hint text
-      document.getElementById('hint-pill').innerHTML = state.stage === 'ordinary'
-        ? '<span>🔍</span><span>جرّب تغيير نوع المادة وإطفاء مصباح الغرفة لترى لماذا الإشعاع غير واضح</span>'
-        : '<span>🔥</span><span>اسحب منظم الحرارة على الفرن • اضغط الكشاف لاختبار امتصاص الثقب</span>';
+      // Classical vs Planck UI
+      const btnP = document.getElementById('btn-mode-planck');
+      const btnC = document.getElementById('btn-mode-classical');
+      const mBadge = document.getElementById('model-badge');
+      const mExp = document.getElementById('model-explain');
+      const uvBanner = document.getElementById('uv-banner');
 
-      // --- STAGE 1 VISUALS ---
-      const matCfg = MATERIALS[state.ordMat];
-      ordObjMat.color.setHex(matCfg.color);
-      ordObjMat.metalness = matCfg.metalness;
-      ordObjMat.roughness = matCfg.roughness;
-      ordObjMat.emissive.copy(glowHex);
-      ordObjMat.emissiveIntensity = glow.intensity * matCfg.eps * 0.85;
-
-      roomLampGroup.visible = state.roomLampOn;
-      strayRaysGroup.visible = state.roomLampOn;
-      ordPartMat.color.copy(glowHex);
-      ordPartMat.opacity = Math.min(0.85, glow.intensity * 0.45 * matCfg.eps);
-
-      // --- STAGE 2 VISUALS (FURNACE) ---
-      furnaceShellClosed.visible = !state.cutaway;
-      furnaceShellCutaway.visible = state.cutaway;
-      prismGroup.visible = state.showPrism;
-
-      // Inner refractory wall & heating coils glow with true Planck temperature color!
-      matRefractoryWall.emissive.copy(glowHex);
-      matRefractoryWall.emissiveIntensity = glow.intensity * 0.95;
-      matHeaterCoil.emissive.copy(glowHex);
-      matHeaterCoil.emissiveIntensity = Math.min(2.2, glow.intensity * 1.25);
-
-      // Small pinhole disk: pitch black when cold, pure radiant glow when hot!
-      if (glow.intensity < 0.02) {
-        pinholeGlowMat.color.setHex(0x04060c);
+      if (state.classicalMode) {
+        btnC.className = 'py-2 px-2 rounded-lg text-xs font-extrabold transition bg-rose-600 text-white shadow';
+        btnP.className = 'py-2 px-2 rounded-lg text-xs font-extrabold transition opacity-80 hover:opacity-100';
+        mBadge.textContent = 'كلاسيكي (كارثة UV!)';
+        mBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600 text-white';
+        mExp.className = 'text-[11px] leading-relaxed opacity-95 p-2 rounded-xl bg-rose-500/15 border border-rose-500/40';
+        mExp.innerHTML = '<strong>الفيزياء الكلاسيكية (رايلي-جينز):</strong> تفترض أن الطاقة متصلة فتتوزع بالتساوي على كل الترددات؛ وبما أن الترددات العالية (UV) أكثر عدداً فتتضاعف موجاتها بلا حدود وتنفجر الشدة إلى <span class="ltr-num font-extrabold">∞</span>!';
+        uvBanner.classList.toggle('hidden', state.stage !== 'furnace' || T < 1200);
       } else {
-        pinholeGlowMat.color.copy(glowHex).multiplyScalar(Math.min(1.6, 0.75 + glow.intensity * 0.45));
+        btnP.className = 'py-2 px-2 rounded-lg text-xs font-extrabold transition bg-emerald-600 text-white shadow';
+        btnC.className = 'py-2 px-2 rounded-lg text-xs font-extrabold transition opacity-80 hover:opacity-100';
+        mBadge.textContent = 'تفسير بلانك (الواقع)';
+        mBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white';
+        mExp.className = 'text-[11px] leading-relaxed opacity-90 p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30';
+        mExp.innerHTML = '<strong>تفسير بلانك (<span class="ltr-num">E = n·h·ν</span>):</strong> الشحنات المهتزة تبعث طاقة في كمّات. الترددات العالية (UV) تتطلب كمّاً ضخماً تعجز الحرارة عن توفيره فتقل موجاتها وتؤول للصفر!';
+        uvBanner.classList.add('hidden');
       }
+      redrawModeSwitchFace();
 
-      cavityLight.color.copy(glowHex);
-      cavityLight.intensity = Math.min(4.2, glow.intensity * 1.8);
+      // Furnace Materials & LED
+      const cavCol = state.classicalMode && T > 1400 ? new THREE.Color(0.68, 0.35, 1.0) : glowCol;
+      matBrick.emissive.copy(cavCol);
+      matBrick.emissiveIntensity = state.classicalMode ? Math.min(2.2, 0.45 + (T / 3500)) : rgb.glow * 0.72;
+      matHeaterCoil.emissive.copy(glowCol);
+      matHeaterCoil.emissiveIntensity = Math.min(2.4, rgb.glow * 1.3);
 
-      // Escaping beam & photons
-      const beamVisible = glow.intensity > 0.02;
-      escapingBeam.visible = beamVisible;
-      beamMat.color.copy(glowHex);
-      beamMat.opacity = Math.min(0.58, glow.intensity * 0.28);
-      photonMat.color.copy(glowHex);
-      photonMat.opacity = Math.min(0.95, glow.intensity * 0.75);
-      beamPhotons.forEach(p => { p.visible = beamVisible; });
-      insidePhotons.forEach(p => { p.visible = beamVisible; });
+      pinholeGlowMat.color.copy(cavCol).multiplyScalar(state.classicalMode ? 1.6 : Math.max(0.15, Math.min(1.5, rgb.glow * 0.9)));
+      cavityLight.color.copy(cavCol);
+      cavityLight.intensity = state.classicalMode ? Math.min(4.8, 1.5 + T / 2200) : Math.min(3.8, rgb.glow * 1.6);
 
-      // Rotate 3D Temperature Dial knob smoothly with T
-      const uT = (T - 300) / (9000 - 300);
-      dialPivot.rotation.z = (0.75 - uT * 1.5) * Math.PI * 0.75;
-      updateFurnaceDigitalLED();
-      updateSpectrumScreen();
+      // Update 3D Heater Slider Knob Position
+      const uT = (T - 500) / (8500 - 500);
+      hKnobPivot.position.x = -SLIDE_HALF + uT * (2 * SLIDE_HALF);
 
-      // --- UI TELEMETRY ---
+      // Update Furnace Top LED Screen
+      ledCtx.fillStyle = '#070b14'; ledCtx.fillRect(0, 0, 256, 96);
+      ledCtx.strokeStyle = state.classicalMode ? '#f43f5e' : '#334155';
+      ledCtx.lineWidth = 6; ledCtx.strokeRect(3, 3, 250, 90);
+      ledCtx.fillStyle = state.classicalMode ? '#e879f9' : (T < 900 ? '#f87171' : `rgb(${Math.max(190, rgb.r)}, ${Math.max(150, rgb.g)}, ${Math.max(110, rgb.b)})`);
+      ledCtx.font = '800 44px Cairo, monospace';
+      ledCtx.textAlign = 'center'; ledCtx.textBaseline = 'middle';
+      ledCtx.fillText(`${T} K`, 128, 52);
+      ledTex.needsUpdate = true;
+
+      // Stage 1 Ordinary Object sync
+      const mc = MATERIALS[state.ordMat];
+      ordMat.color.setHex(mc.color);
+      ordMat.metalness = mc.metalness;
+      ordMat.roughness = mc.roughness;
+      ordMat.emissive.copy(glowCol);
+      ordMat.emissiveIntensity = rgb.glow * mc.eps * 0.85;
+      roomLampGroup.visible = state.roomLampOn;
+
+      // UI Readouts & Band Bars
       document.getElementById('val-temp').textContent = `${T} K`;
       document.getElementById('sl-temp').value = T;
-
       const lamNm = (B_WIEN / T) * 1e9;
-      document.getElementById('val-lambda').textContent = lamNm >= 1000
-        ? `${(lamNm / 1000).toFixed(2)} μm`
-        : `${Math.round(lamNm)} nm`;
+      document.getElementById('val-lambda').textContent = lamNm >= 1000 ? `${(lamNm / 1000).toFixed(2)} μm` : `${Math.round(lamNm)} nm`;
 
-      const pct = computeBandPercentages(T);
-      document.getElementById('pct-uv').textContent = `${pct.uv.toFixed(0)}%`;
-      document.getElementById('pct-vis').textContent = `${pct.vis.toFixed(0)}%`;
-      document.getElementById('pct-ir').textContent = `${pct.ir.toFixed(0)}%`;
-      document.getElementById('bar-uv').style.width = `${pct.uv}%`;
-      document.getElementById('bar-vis').style.width = `${pct.vis}%`;
-      document.getElementById('bar-ir').style.width = `${pct.ir}%`;
-
-      // Color description
-      const cStatus = document.getElementById('color-status');
-      if (T < 800) {
-        cStatus.textContent = state.irCamera
-          ? 'كاميرا حرارية: إشعاع تحت أحمر (IR) غير مرئي للعين المجردة'
-          : 'اللون الظاهري: معتم تماماً للعين (100% إشعاع تحت أحمر غير مرئي)';
-      } else if (T < 1600) {
-        cStatus.textContent = 'اللون الظاهري: أحمر قاني / متوهج خافت (بداية الطيف المرئي)';
-      } else if (T < 3500) {
-        cStatus.textContent = 'اللون الظاهري: برتقالي مصفر دافئ (مثل فتيلة المصباح المتوهج)';
-      } else if (T < 6600) {
-        cStatus.textContent = 'اللون الظاهري: أبيض ساطع متكامل (قمة الإشعاع في قلب الطيف المرئي)';
+      const pct = computeBandShares(T);
+      if (state.classicalMode) {
+        document.getElementById('band-uv-txt').textContent = 'تؤول إلى ∞! (انفجار UV)';
+        document.getElementById('band-vis-txt').textContent = 'مرتفع جداً';
+        document.getElementById('band-ir-txt').textContent = 'مرتفع';
+        document.getElementById('band-uv-bar').style.width = '100%';
+        document.getElementById('band-vis-bar').style.width = '78%';
+        document.getElementById('band-ir-bar').style.width = '42%';
       } else {
-        cStatus.textContent = 'اللون الظاهري: أبيض مزرق شديد السخونة (غني بالأشعة فوق البنفسجية)';
+        document.getElementById('band-uv-txt').textContent = pct.uv < 1 ? '0% (شحنات UV مجمدة!)' : `${pct.uv.toFixed(0)}% (محدود بالكم)`;
+        document.getElementById('band-vis-txt').textContent = `${pct.vis.toFixed(0)}%`;
+        document.getElementById('band-ir-txt').textContent = `${pct.ir.toFixed(0)}%`;
+        document.getElementById('band-uv-bar').style.width = `${Math.max(1.5, pct.uv)}%`;
+        document.getElementById('band-vis-bar').style.width = `${Math.max(1.5, pct.vis)}%`;
+        document.getElementById('band-ir-bar').style.width = `${Math.max(1.5, pct.ir)}%`;
       }
 
-      // Update Planck Graphs
-      drawPlanckGraphOn(planckCanvasMain);
-      if (state.showFloatGraph) drawPlanckGraphOn(planckCanvasFloat);
+      oscillatorsGroup.visible = state.showCharges;
+      wavesGroup.visible = state.showWaves;
+      updateDetectorMonitor(pct);
+      drawPlanckGraph(planckCanvasMain);
+      if (state.showFloatGraph) drawPlanckGraph(planckCanvasFloat);
     }
 
     // =========================================================================
-    // 8. EVENT LISTENERS (UI + DIRECT 3D INTERACTION: DIAL & FLASHLIGHT)
+    // 11. EVENT LISTENERS (UI + DIRECT 3D INTERACTION: HEATER, SWITCH, DOOR!)
     // =========================================================================
-    function setStage(st) {
-      state.stage = st;
-      syncAll();
-    }
-    document.querySelectorAll('.stage-tab').forEach(b => b.addEventListener('click', () => setStage(b.dataset.stage)));
-    document.getElementById('btn-go-furnace').addEventListener('click', () => setStage('furnace'));
+    function setClassicalMode(isCl) { state.classicalMode = isCl; syncAll(); }
+    document.getElementById('btn-mode-planck').addEventListener('click', () => setClassicalMode(false));
+    document.getElementById('btn-mode-classical').addEventListener('click', () => setClassicalMode(true));
 
-    document.getElementById('sl-temp').addEventListener('input', e => {
-      state.T = parseInt(e.target.value, 10);
-      syncAll();
+    document.querySelectorAll('.stage-tab').forEach(b => b.addEventListener('click', () => { state.stage = b.dataset.stage; syncAll(); }));
+    document.getElementById('btn-go-furnace').addEventListener('click', () => { state.stage = 'furnace'; syncAll(); });
+
+    document.getElementById('sl-temp').addEventListener('input', e => { state.T = parseInt(e.target.value, 10); syncAll(); });
+    document.querySelectorAll('.t-preset').forEach(b => b.addEventListener('click', () => { state.T = parseInt(b.dataset.t, 10); syncAll(); }));
+
+    const btnDoor = document.getElementById('btn-door');
+    function toggleDoor() {
+      state.doorOpen = !state.doorOpen;
+      btnDoor.textContent = state.doorOpen ? '🚪 باب المقطع: مفتوح' : '🔒 باب المقطع: مغلق';
+      btnDoor.className = state.doorOpen
+        ? 'py-2 px-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white shadow transition active:scale-95'
+        : 'py-2 px-2 rounded-xl text-xs font-extrabold ui-btn shadow transition active:scale-95';
+    }
+    btnDoor.addEventListener('click', toggleDoor);
+
+    document.getElementById('btn-laser').addEventListener('click', () => {
+      if (!state.doorOpen) toggleDoor();
+      state.laserActive = true;
+      state.laserProg = 0;
+      trapSegMeshes.forEach(m => { m.visible = false; });
+      trapDot.visible = true;
     });
-    document.querySelectorAll('.t-preset').forEach(b => b.addEventListener('click', () => {
-      state.T = parseInt(b.dataset.t, 10);
-      syncAll();
-    }));
 
-    // Stage 1 controls
+    document.getElementById('chk-charges').addEventListener('change', e => { state.showCharges = e.target.checked; syncAll(); });
+    document.getElementById('chk-waves').addEventListener('change', e => { state.showWaves = e.target.checked; syncAll(); });
+    document.getElementById('chk-labels').addEventListener('change', e => {
+      state.showLabels = e.target.checked;
+      sceneLabels.forEach(s => { s.visible = state.showLabels; });
+    });
+
     document.querySelectorAll('.mat-btn').forEach(b => b.addEventListener('click', () => {
       state.ordMat = b.dataset.mat;
       document.querySelectorAll('.mat-btn').forEach(x => {
-        const active = x.dataset.mat === state.ordMat;
-        x.classList.toggle('bg-blue-600', active);
-        x.classList.toggle('text-white', active);
-        x.classList.toggle('ui-btn', !active);
+        const a = x.dataset.mat === state.ordMat;
+        x.classList.toggle('bg-blue-600', a); x.classList.toggle('text-white', a); x.classList.toggle('ui-btn', !a);
       });
       syncAll();
     }));
     document.getElementById('chk-room-lamp').addEventListener('change', e => { state.roomLampOn = e.target.checked; syncAll(); });
-    document.getElementById('chk-ir-ord').addEventListener('change', e => {
-      state.irCamera = e.target.checked;
-      document.getElementById('chk-ir-cam').checked = state.irCamera;
-      syncAll();
-    });
 
-    // Stage 2 controls
-    const btnCut = document.getElementById('btn-cutaway');
-    function toggleCutaway() {
-      state.cutaway = !state.cutaway;
-      btnCut.textContent = state.cutaway ? '🔪 مقطع عرضي: مفتوح' : '🧱 مقطع عرضي: مغلق';
-      btnCut.className = state.cutaway
-        ? 'py-2 px-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white shadow transition active:scale-95'
-        : 'py-2 px-2 rounded-xl text-xs font-extrabold ui-btn shadow transition active:scale-95';
-      syncAll();
-    }
-    btnCut.addEventListener('click', toggleCutaway);
-
-    function fireLightTrapRay() {
-      if (!state.cutaway) toggleCutaway(); // Open cutaway automatically so student sees the internal bounces!
-      state.rayActive = true;
-      state.rayProgress = 0;
-      document.getElementById('trap-info').classList.remove('hidden');
-      trapSegMeshes.forEach(m => { m.visible = false; });
-      trapPulseDot.visible = true;
-    }
-    document.getElementById('btn-fire-ray').addEventListener('click', fireLightTrapRay);
-
-    document.getElementById('chk-ir-cam').addEventListener('change', e => {
-      state.irCamera = e.target.checked;
-      document.getElementById('chk-ir-ord').checked = state.irCamera;
-      syncAll();
-    });
-    document.getElementById('chk-prism').addEventListener('change', e => { state.showPrism = e.target.checked; syncAll(); });
-    document.getElementById('chk-labels').addEventListener('change', e => {
-      state.showLabels = e.target.checked;
-      sceneLabels.forEach(sp => { sp.visible = state.showLabels; });
-    });
-
-    // Planck graph controls
-    document.getElementById('chk-classical').addEventListener('change', e => { state.showClassical = e.target.checked; syncAll(); });
     document.getElementById('btn-pin-curve').addEventListener('click', () => {
       state.pinnedT = state.T;
       document.getElementById('btn-clear-pin').classList.remove('hidden');
@@ -1325,91 +1350,91 @@
       syncAll();
     });
 
-    // Floating graph toggle
     const floatCard = document.getElementById('floating-graph-card');
     function setFloatGraph(show) {
       state.showFloatGraph = show;
       floatCard.classList.toggle('hidden', !show);
-      if (show) drawPlanckGraphOn(planckCanvasFloat);
+      if (show) drawPlanckGraph(planckCanvasFloat);
     }
     document.getElementById('btn-float-graph').addEventListener('click', () => setFloatGraph(!state.showFloatGraph));
     document.getElementById('btn-close-float-graph').addEventListener('click', () => setFloatGraph(false));
 
-    // Direct 3D Interaction: Drag Furnace Temperature Dial OR Tap 3D Flashlight!
+    // Direct 3D Raycasting: Drag 3D Heater Slider + Tap Classical/Planck 3D Switch + Tap Sliding Door!
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2();
-    let draggingDial = false;
-    let dialStartX = 0, dialStartT = 3000;
+    const dragPlane = new THREE.Plane();
+    const hitPt = new THREE.Vector3();
+    let draggingHeater = false;
     let downX = 0, downY = 0;
 
     function setRay(e) {
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      const r = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - r.top) / r.height) * 2 + 1;
       raycaster.setFromCamera(pointerNDC, camera);
+    }
+
+    function updateHeaterFromRay() {
+      const ny = camera.position.y - (-1.60), nz = camera.position.z - SLIDE_Z;
+      const n = new THREE.Vector3(0, ny, nz);
+      if (n.lengthSq() < 1e-4) n.set(0, 1, 0);
+      dragPlane.setFromNormalAndCoplanarPoint(n.normalize(), new THREE.Vector3(SLIDE_X, -1.60, SLIDE_Z));
+      if (raycaster.ray.intersectPlane(dragPlane, hitPt)) {
+        const cx = Math.max(-SLIDE_HALF, Math.min(SLIDE_HALF, hitPt.x - SLIDE_X));
+        const u = (cx + SLIDE_HALF) / (2 * SLIDE_HALF);
+        state.T = Math.round((500 + u * 8000) / 50) * 50;
+        syncAll();
+      }
     }
 
     renderer.domElement.addEventListener('pointerdown', e => {
       downX = e.clientX; downY = e.clientY;
       if (state.stage !== 'furnace') return;
       setRay(e);
-      if (raycaster.intersectObject(dialHitbox, false).length > 0) {
-        draggingDial = true;
-        dialStartX = e.clientX;
-        dialStartT = state.T;
+      if (raycaster.intersectObjects([hKnobHitbox, hTrackHitbox], false).length > 0) {
+        draggingHeater = true;
         controls.enabled = false;
         renderer.domElement.style.cursor = 'ew-resize';
-        if (renderer.domElement.setPointerCapture) {
-          try { renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
-        }
+        if (renderer.domElement.setPointerCapture) { try { renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {} }
+        updateHeaterFromRay();
       }
     });
 
-    renderer.domElement.addEventListener('pointermove', e => {
-      if (draggingDial) {
-        const deltaPx = e.clientX - dialStartX;
-        const rawT = Math.round((dialStartT + deltaPx * 28) / 50) * 50;
-        state.T = Math.max(300, Math.min(9000, rawT));
-        syncAll();
-        return;
-      }
-      if (state.stage === 'furnace') {
-        setRay(e);
-        if (raycaster.intersectObject(dialHitbox, false).length > 0) {
-          renderer.domElement.style.cursor = 'ew-resize';
-          return;
-        }
-        if (raycaster.intersectObject(flHitbox, false).length > 0) {
-          renderer.domElement.style.cursor = 'pointer';
-          return;
-        }
-      }
-      renderer.domElement.style.cursor = 'grab';
-    });
-
-    function endDialDrag(e) {
-      if (!draggingDial) return;
-      draggingDial = false;
+    function finishHeaterDrag(e) {
+      if (!draggingHeater) return;
+      draggingHeater = false;
       controls.enabled = true;
       renderer.domElement.style.cursor = 'grab';
-      if (e && renderer.domElement.releasePointerCapture) {
-        try { renderer.domElement.releasePointerCapture(e.pointerId); } catch (_) {}
-      }
+      if (e && renderer.domElement.releasePointerCapture) { try { renderer.domElement.releasePointerCapture(e.pointerId); } catch (_) {} }
     }
 
-    renderer.domElement.addEventListener('pointerup', e => {
-      if (draggingDial) { endDialDrag(e); return; }
-      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10) return;
+    renderer.domElement.addEventListener('pointermove', e => {
+      setRay(e);
+      if (draggingHeater) { updateHeaterFromRay(); return; }
       if (state.stage === 'furnace') {
-        setRay(e);
-        if (raycaster.intersectObject(flHitbox, false).length > 0) {
-          fireLightTrapRay();
-        }
+        if (raycaster.intersectObjects([hKnobHitbox, hTrackHitbox], false).length > 0) { renderer.domElement.style.cursor = 'ew-resize'; return; }
+        if (raycaster.intersectObjects([msHitbox, doorHitbox], false).length > 0) { renderer.domElement.style.cursor = 'pointer'; return; }
+      }
+      renderer.domElement.style.cursor = 'grab';
+    });
+
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (draggingHeater) { finishHeaterDrag(e); return; }
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10) return;
+      if (state.stage !== 'furnace') return;
+      setRay(e);
+      if (raycaster.intersectObject(msHitbox, false).length > 0) {
+        setClassicalMode(!state.classicalMode);
+        return;
+      }
+      if (raycaster.intersectObject(doorHitbox, false).length > 0) {
+        toggleDoor();
+        return;
       }
     });
-    renderer.domElement.addEventListener('pointercancel', endDialDrag);
+    renderer.domElement.addEventListener('pointercancel', finishHeaterDrag);
 
-    // Panel Toggle, Theme Toggle, PNG Capture, Camera Presets (Physics Fuel Standard!)
+    // Panel Toggle, Theme, PNG, Camera Presets
     let panelOpen = true;
     const panel = document.getElementById('control-panel');
     const toggleText = document.getElementById('toggle-panel-text');
@@ -1424,7 +1449,7 @@
       state.isLightTheme = !state.isLightTheme;
       document.body.classList.toggle('theme-light', state.isLightTheme);
       document.body.classList.toggle('theme-dark', !state.isLightTheme);
-      scene.background = new THREE.Color(state.isLightTheme ? 0xf8fafc : 0x0b1120);
+      scene.background = new THREE.Color(state.isLightTheme ? 0xf8fafc : 0x090f1d);
       btnTheme.textContent = state.isLightTheme ? '🌙 الوضع الداكن' : '☀️ وضع المذكرة';
       syncAll();
     });
@@ -1433,7 +1458,7 @@
     document.getElementById('btn-screenshot').addEventListener('click', () => {
       renderer.render(scene, camera);
       const a = document.createElement('a');
-      a.download = `blackbody_radiation_3d_${state.T}K_${Date.now()}.png`;
+      a.download = `blackbody_3d_${state.classicalMode ? 'classical' : 'planck'}_${state.T}K.png`;
       a.href = renderer.domElement.toDataURL('image/png');
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       toast.classList.remove('opacity-0');
@@ -1441,10 +1466,10 @@
     });
 
     const camPresets = {
-      iso:    { pos: new THREE.Vector3(5.4, 3.8, 8.2),  target: new THREE.Vector3(0.5, 0.2, 0) },
-      hole:   { pos: new THREE.Vector3(5.2, 0.8, 4.4),  target: new THREE.Vector3(0.3, 0.2, 0) },
-      inside: { pos: new THREE.Vector3(-1.5, 0.8, 5.2), target: new THREE.Vector3(-1.5, 0.1, 0) },
-      reset:  { pos: new THREE.Vector3(5.4, 3.8, 8.2),  target: new THREE.Vector3(0.5, 0.2, 0) }
+      iso:    { pos: new THREE.Vector3(4.8, 3.6, 8.8),   target: new THREE.Vector3(0.5, 0.15, 0) },
+      inside: { pos: new THREE.Vector3(-1.55, 0.6, 5.2), target: new THREE.Vector3(-1.75, 0.2, -0.3) },
+      hole:   { pos: new THREE.Vector3(2.8, 1.3, 6.2),   target: new THREE.Vector3(1.4, 0.2, 0) },
+      reset:  { pos: new THREE.Vector3(4.8, 3.6, 8.8),   target: new THREE.Vector3(0.5, 0.15, 0) }
     };
     let camAnim = null;
     document.querySelectorAll('.cam-btn').forEach(btn => {
@@ -1466,83 +1491,128 @@
     });
 
     // =========================================================================
-    // 9. MAIN 60FPS ANIMATION LOOP
+    // 12. 60 FPS REAL-TIME PHYSICS ANIMATION (VIBRATING CHARGES + 3D WAVES!)
     // =========================================================================
     let lastTime = performance.now();
     function animate(now) {
       requestAnimationFrame(animate);
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
+      const tSec = now * 0.001;
 
-      // Stage 1: Diffuse outward radiation particles
-      if (state.stage === 'ordinary') {
-        const spd = 0.25 + (state.T / 9000) * 0.65;
-        ordParticles.forEach(m => {
-          m.userData.u = (m.userData.u + dt * spd) % 1;
-          const r = 1.08 + m.userData.u * 1.45;
-          m.position.set(
-            m.userData.dir.x * r,
-            -0.25 + m.userData.dir.y * r,
-            m.userData.dir.z * r
-          );
-        });
-      }
-
-      // Stage 2: Thermal equilibrium photons inside cavity + pinhole stream + Light-Trap bounce!
       if (state.stage === 'furnace') {
-        const speedFactor = 0.55 + (state.T / 9000) * 1.45;
-        const maxR = CAVITY_R_IN - 0.12;
-        if (state.cutaway) {
-          for (let i = 0; i < insidePhotons.length; i++) {
-            const p = insidePhotons[i];
-            if (!p.visible) continue;
-            p.userData.pos.addScaledVector(p.userData.vel, dt * speedFactor);
-            if (p.userData.pos.z > -0.06) {
-              p.userData.pos.z = -0.06;
-              p.userData.vel.z = -Math.abs(p.userData.vel.z);
-            }
-            if (p.userData.pos.length() > maxR) {
-              const n = p.userData.pos.clone().normalize();
-              p.userData.vel.reflect(n);
-              p.userData.pos.copy(n.multiplyScalar(maxR - 0.02));
-            }
-            p.position.copy(cavityCenter).add(p.userData.pos);
+        // 1. Smooth sliding cutaway door & Classical/Planck lever animation
+        const targetDoorX = state.doorOpen ? (-CAV_W - 0.35) : 0.0;
+        doorGroup.position.x += (targetDoorX - doorGroup.position.x) * Math.min(1, dt * 8.5);
+        const targetLeverZ = state.classicalMode ? -0.48 : 0.48;
+        msLeverPivot.rotation.z += (targetLeverZ - msLeverPivot.rotation.z) * Math.min(1, dt * 14);
+
+        // 2. Animate 12 Wall Charge Oscillators on Springs!
+        if (state.showCharges) {
+          for (let i = 0; i < wallOscillators.length; i++) {
+            const osc = wallOscillators[i];
+            const exc = waveExcitation(osc.band.lamNm, state.T, state.classicalMode);
+            const amp = Math.min(0.24, exc * 0.16);
+            const freq = osc.band.baseFreq * (0.8 + (state.T / 8500) * 0.65);
+            const dy = Math.sin(tSec * freq + osc.phase) * amp;
+            const dz = Math.cos(tSec * freq * 0.7 + osc.phase) * amp * 0.35;
+
+            osc.sphere.position.set(osc.bx, osc.by + dy, osc.bz + dz);
+            osc.spring.position.set(osc.bx, osc.by + dy * 0.5, osc.bz - 0.14);
+            osc.spring.scale.set(1, Math.max(0.35, 1 + dy * 1.4), 1);
+            osc.mat.emissiveIntensity = 0.12 + exc * 1.45;
           }
         }
 
-        // Photons streaming out of the small pinhole toward the prism
-        const beamLen = state.showPrism ? 2.25 : 2.8;
-        escapingBeam.scale.y = beamLen / 2.25;
-        escapingBeam.position.x = PINHOLE_X + beamLen * 0.5;
-        for (let i = 0; i < beamPhotons.length; i++) {
-          const bp = beamPhotons[i];
-          if (!bp.visible) continue;
-          bp.userData.u = (bp.userData.u + dt * (0.45 + (state.T / 9000) * 0.7)) % 1;
-          bp.position.set(PINHOLE_X + bp.userData.u * beamLen, CAVITY_Y, 0);
+        // 3. Animate Real 3D Sinusoidal Electromagnetic Waves inside cavity & out through small pinhole!
+        if (state.showWaves) {
+          const xInStart = FX - CAV_W * 0.46;
+          const xInEnd   = FX + CAV_W * 0.48;
+          const xOutStart = PINHOLE_X + 0.02;
+          const xOutEnd   = DET_X - 0.06;
+
+          for (let w = 0; w < waveObjects.length; w++) {
+            const obj = waveObjects[w];
+            const sp = obj.spec;
+
+            if (sp.classicalOnly && !state.classicalMode) {
+              obj.lineIn.visible = false;
+              obj.lineOut.visible = false;
+              obj.packet.visible = false;
+              continue;
+            }
+
+            const exc = waveExcitation(sp.lamNm, state.T, state.classicalMode);
+            const active = exc > 0.045;
+            obj.lineIn.visible = active;
+            obj.lineOut.visible = active;
+            obj.packet.visible = active && !state.classicalMode; // Show discrete photons E=hν in Planck mode!
+
+            if (!active) continue;
+
+            const ampIn  = Math.min(0.28, 0.04 + exc * 0.17);
+            const ampOut = Math.min(0.22, 0.03 + exc * 0.13);
+            const omega  = 4.5 + sp.cycles * 0.85;
+            const op     = Math.min(1.0, 0.22 + exc * 0.78);
+            obj.matIn.opacity = op;
+            obj.matOut.opacity = op;
+
+            // Update Interior Standing/Travelling Wave vertices
+            const pIn = obj.posIn;
+            for (let i = 0; i < WAVE_PTS_IN; i++) {
+              const u = i / (WAVE_PTS_IN - 1);
+              const env = Math.sin(u * Math.PI); // Zero at cavity walls -> standing-wave boundary condition!
+              const x = xInStart + u * (xInEnd - xInStart);
+              const y = FY + sp.yOff + Math.sin(u * sp.cycles * Math.PI * 2 - tSec * omega + obj.idx) * ampIn * (0.35 + 0.65 * env);
+              const z = sp.zOff;
+              pIn[i * 3] = x; pIn[i * 3 + 1] = y; pIn[i * 3 + 2] = z;
+            }
+            obj.geoIn.attributes.position.needsUpdate = true;
+
+            // Update Escaping Wave exiting cleanly from the small pinhole -> Detector Screen!
+            const pOut = obj.posOut;
+            const outYSpread = (sp.yOff * 0.62); // Gently fans out onto detector screen
+            const outZSpread = (sp.zOff * 0.55);
+            for (let i = 0; i < WAVE_PTS_OUT; i++) {
+              const u = i / (WAVE_PTS_OUT - 1);
+              const x = xOutStart + u * (xOutEnd - xOutStart);
+              const taper = Math.min(1.0, u * 4.5); // Narrow right at the tiny pinhole, then expands cleanly!
+              const y = FY + outYSpread * u + Math.sin(u * sp.cycles * Math.PI * 1.65 - tSec * omega + obj.idx) * ampOut * taper;
+              const z = outZSpread * u;
+              pOut[i * 3] = x; pOut[i * 3 + 1] = y; pOut[i * 3 + 2] = z;
+            }
+            obj.geoOut.attributes.position.needsUpdate = true;
+
+            // Discrete Quantum Photon Packet moving along escaping wave in Planck Mode
+            if (obj.packet.visible) {
+              obj.uPacket = (obj.uPacket + dt * (0.45 + 0.25 * exc)) % 1;
+              const up = obj.uPacket;
+              obj.packet.position.set(
+                xOutStart + up * (xOutEnd - xOutStart),
+                FY + outYSpread * up,
+                outZSpread * up
+              );
+            }
+          }
         }
 
-        // Animated Light-Trap Absorption Ray
-        if (state.rayActive) {
-          state.rayProgress += dt * 1.65;
-          const totalSegs = trapSegMeshes.length;
-          const segIdx = Math.min(totalSegs - 1, Math.floor(state.rayProgress));
-          for (let i = 0; i < totalSegs; i++) {
-            trapSegMeshes[i].visible = i <= segIdx;
-          }
-          if (state.rayProgress < totalSegs) {
-            const frac = state.rayProgress - segIdx;
-            trapPulseDot.position.lerpVectors(trapPts[segIdx], trapPts[segIdx + 1], frac);
-            trapPulseDot.visible = true;
+        // 4. Light-trap Laser Absorption Animation
+        if (state.laserActive) {
+          state.laserProg += dt * 1.8;
+          const total = trapSegMeshes.length;
+          const idx = Math.min(total - 1, Math.floor(state.laserProg));
+          for (let i = 0; i < total; i++) trapSegMeshes[i].visible = i <= idx;
+          if (state.laserProg < total) {
+            trapDot.position.lerpVectors(trapPts[idx], trapPts[idx + 1], state.laserProg - idx);
+            trapDot.visible = true;
           } else {
-            trapPulseDot.visible = false; // Completely absorbed inside cavity!
-            if (state.rayProgress > totalSegs + 3.5) {
-              state.rayActive = false;
-            }
+            trapDot.visible = false;
+            if (state.laserProg > total + 3.0) state.laserActive = false;
           }
         }
       }
 
-      // Smooth camera preset animation
+      // Smooth Camera Preset Transition
       if (camAnim) {
         camAnim.t += dt * 2.2;
         const e = 1 - Math.pow(1 - Math.min(camAnim.t, 1), 3);
