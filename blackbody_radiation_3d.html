@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>إشعاع الجسم الأسود والمطياف 3D — Physics Fuel</title>
+  <title>إشعاع الجسم الأسود والمطياف والنجوم 3D — Physics Fuel</title>
 
   <!-- Google Fonts: Cairo -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -80,21 +80,21 @@
     .theme-dark .ui-panel {
       background: rgba(15, 23, 42, 0.92);
       color: #f8fafc;
-      border-color: rgba(148, 163, 184, 0.22);
+      border-color: rgba(148, 163, 184, 0.24);
     }
     .theme-dark .ui-card {
-      background: rgba(30, 41, 59, 0.76);
-      border-color: rgba(148, 163, 184, 0.18);
+      background: rgba(30, 41, 59, 0.78);
+      border-color: rgba(148, 163, 184, 0.20);
     }
     .theme-dark .ui-btn {
-      background: rgba(51, 65, 85, 0.85);
+      background: rgba(51, 65, 85, 0.88);
       color: #f1f5f9;
     }
-    .theme-dark .ui-btn:hover { background: rgba(71, 85, 105, 0.95); }
+    .theme-dark .ui-btn:hover { background: rgba(71, 85, 105, 0.96); }
     .theme-dark .ui-float {
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(15, 23, 42, 0.90);
       color: #f8fafc;
-      border-color: rgba(148, 163, 184, 0.28);
+      border-color: rgba(148, 163, 184, 0.30);
     }
 
     .theme-light .ui-panel {
@@ -104,24 +104,28 @@
     }
     .theme-light .ui-card {
       background: rgba(241, 245, 249, 0.92);
-      border-color: rgba(15, 23, 42, 0.10);
+      border-color: rgba(15, 23, 42, 0.12);
     }
     .theme-light .ui-btn {
-      background: rgba(226, 232, 240, 0.92);
+      background: rgba(226, 232, 240, 0.94);
       color: #0f172a;
     }
     .theme-light .ui-btn:hover { background: #cbd5e1; }
     .theme-light .ui-float {
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.95);
       color: #0f172a;
-      border-color: rgba(15, 23, 42, 0.16);
+      border-color: rgba(15, 23, 42, 0.18);
+    }
+    .theme-light .hud-subcell {
+      background: rgba(226, 232, 240, 0.72) !important;
+      border-color: rgba(15, 23, 42, 0.10) !important;
     }
 
     @keyframes pulseDanger {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.5); }
-      50% { box-shadow: 0 0 16px 3px rgba(244, 63, 94, 0.85); }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.48); }
+      50% { box-shadow: 0 0 14px 3px rgba(244, 63, 94, 0.85); }
     }
-    .uv-alert { animation: pulseDanger 1.1s infinite; }
+    .uv-alert { animation: pulseDanger 1.15s infinite; }
   </style>
 </head>
 <body class="theme-dark bg-slate-950 text-slate-100">
@@ -134,101 +138,103 @@
     تم حفظ اللقطة بنجاح!
   </div>
 
-  <!-- Top-Center Stage Switcher -->
-  <div class="fixed top-3 left-1/2 -translate-x-1/2 z-30 ui-float p-1 rounded-2xl border shadow-xl backdrop-blur-xl flex items-center gap-1 max-w-[94vw]">
-    <button data-stage="ordinary" class="stage-tab px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition opacity-80 hover:opacity-100">
-      1. جسم عادي (لهب + كشاف + مزدوج)
-    </button>
-    <button data-stage="furnace" class="stage-tab px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-blue-600 text-white shadow">
-      2. فرن الجسم الأسود (مطياف + جلفانومتر)
-    </button>
+  <!-- Top-Center Stacked Bar (Tabs + UV Alert Pill — clean vertical separation!) -->
+  <div class="fixed top-2.5 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1.5 max-w-[96vw] pointer-events-none">
+    <div class="ui-float p-1 rounded-2xl border shadow-xl backdrop-blur-xl flex items-center gap-1 pointer-events-auto overflow-x-auto max-w-full">
+      <button data-stage="ordinary" class="stage-tab whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition opacity-80 hover:opacity-100">
+        1. الجسم العادي
+      </button>
+      <button data-stage="furnace" class="stage-tab whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition bg-blue-600 text-white shadow">
+        2. فرن الجسم الأسود
+      </button>
+      <button data-stage="stars" class="stage-tab whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition opacity-80 hover:opacity-100">
+        3. الشمس والنجوم (فين)
+      </button>
+    </div>
+
+    <div id="uv-banner" class="hidden pointer-events-auto px-3.5 py-1 rounded-xl bg-rose-600/95 text-white border border-rose-300 text-[11px] font-extrabold shadow-xl backdrop-blur-md uv-alert text-center">
+      ⚠️ توقّع الكلاسيكية (كارثة UV): حتى عند حرارة الفرن، شدة UV تتضاعف بلا حدود إلى ∞!
+    </div>
   </div>
 
   <!-- Top-Left Floating Action Toolbar -->
-  <div class="fixed top-14 sm:top-3 left-3 z-30 flex flex-wrap items-center gap-1.5">
-    <button id="btn-toggle-panel" class="ui-float px-3 py-2 rounded-xl font-bold text-xs shadow-lg backdrop-blur-md border transition flex items-center gap-1.5">
+  <div class="fixed top-[54px] xl:top-2.5 left-2.5 z-30 flex flex-wrap items-center gap-1.5">
+    <button id="btn-toggle-panel" class="ui-float px-2.5 py-1.5 rounded-xl font-bold text-[11px] sm:text-xs shadow-lg backdrop-blur-md border transition flex items-center gap-1">
       <span>☰</span>
-      <span id="toggle-panel-text" class="hidden sm:inline">إظهار اللوحة</span>
+      <span id="toggle-panel-text">اللوحة</span>
     </button>
-    <button id="btn-theme" class="ui-float px-3 py-2 rounded-xl font-bold text-xs shadow-lg backdrop-blur-md border transition">
-      ☀️ وضع المذكرة
+    <button id="btn-theme" class="ui-float px-2.5 py-1.5 rounded-xl font-bold text-[11px] sm:text-xs shadow-lg backdrop-blur-md border transition">
+      ☀️ المذكرة
     </button>
-    <button id="btn-float-graph" class="ui-float px-3 py-2 rounded-xl font-bold text-xs shadow-lg backdrop-blur-md border transition">
+    <button id="btn-float-graph" class="ui-float px-2.5 py-1.5 rounded-xl font-bold text-[11px] sm:text-xs shadow-lg backdrop-blur-md border transition">
       📊 المنحنى
     </button>
-    <button id="btn-screenshot" class="px-3 py-2 rounded-xl font-bold text-xs shadow-lg backdrop-blur-md bg-emerald-600 text-white hover:bg-emerald-500 transition flex items-center gap-1">
+    <button id="btn-screenshot" class="px-2.5 py-1.5 rounded-xl font-bold text-[11px] sm:text-xs shadow-lg backdrop-blur-md bg-emerald-600 text-white hover:bg-emerald-500 transition flex items-center gap-1">
       <span>📸</span>
-      <span class="hidden md:inline">حفظ PNG</span>
+      <span class="hidden sm:inline">PNG</span>
     </button>
   </div>
 
-  <!-- Compact Always-Ready Floating Graph HUD (Open by default in Furnace Mode so student watches curve LIVE!) -->
-  <div id="floating-graph-card" class="fixed top-28 sm:top-16 left-3 z-20 ui-panel p-2.5 rounded-2xl border shadow-2xl backdrop-blur-xl w-[305px] sm:w-[345px] max-w-[92vw]">
+  <!-- Compact Floating Live Graph Card -->
+  <div id="floating-graph-card" class="fixed top-[98px] xl:top-[54px] left-2.5 z-20 ui-panel p-2.5 rounded-2xl border shadow-2xl backdrop-blur-xl w-[285px] sm:w-[325px] max-w-[92vw]">
     <div class="flex items-center justify-between gap-2 mb-1.5">
       <div class="flex items-center gap-1.5">
-        <span class="text-xs font-extrabold">📈 قياس المطياف ومنحنى بلانك</span>
-        <span id="hud-mode-pill" class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-600 text-white">بلانك</span>
+        <span id="hud-graph-title" class="text-[11px] font-extrabold">📈 منحنى المطياف</span>
+        <span id="hud-mode-pill" class="px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold bg-emerald-600 text-white">بلانك</span>
       </div>
       <div class="flex items-center gap-1">
-        <button id="btn-hud-scan" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500 text-slate-950 hover:bg-amber-400 transition" title="مسح تلقائي للطيف بالمزدوج الحراري">▶ مسح</button>
-        <button id="btn-close-float-graph" class="text-xs px-1.5 py-0.5 rounded-lg ui-btn font-bold">✕</button>
+        <button id="btn-hud-scan" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500 text-slate-950 hover:bg-amber-400 transition">▶ مسح</button>
+        <button id="btn-close-float-graph" class="text-[11px] px-1.5 py-0.5 rounded-lg ui-btn font-bold">✕</button>
       </div>
     </div>
 
-    <canvas id="planck-canvas-float" width="325" height="162" class="w-full rounded-xl"></canvas>
+    <canvas id="planck-canvas-float" width="310" height="154" class="w-full rounded-xl"></canvas>
 
     <div class="grid grid-cols-3 gap-1 mt-1.5 text-center text-[10px] font-bold">
-      <div class="py-1 px-1 rounded-lg bg-slate-950/25 border border-slate-500/15">
+      <div class="hud-subcell py-1 px-1 rounded-lg bg-slate-950/30 border border-slate-500/15">
         <div class="opacity-70">الكاشف λ</div>
-        <div id="hud-det-lam" class="ltr-num text-sky-400 font-extrabold">970 nm</div>
+        <div id="hud-det-lam" class="ltr-num text-sky-400 font-extrabold">1.45 μm</div>
       </div>
-      <div class="py-1 px-1 rounded-lg bg-slate-950/25 border border-slate-500/15">
+      <div class="hud-subcell py-1 px-1 rounded-lg bg-slate-950/30 border border-slate-500/15">
         <div class="opacity-70">الجلفانومتر</div>
-        <div id="hud-galv-val" class="ltr-num text-emerald-400 font-extrabold">98%</div>
+        <div id="hud-galv-val" class="ltr-num text-emerald-400 font-extrabold">100%</div>
       </div>
-      <div class="py-1 px-1 rounded-lg bg-slate-950/25 border border-slate-500/15">
+      <div class="hud-subcell py-1 px-1 rounded-lg bg-slate-950/30 border border-slate-500/15">
         <div class="opacity-70">قمة فين λm</div>
-        <div id="hud-wien-lam" class="ltr-num text-amber-400 font-extrabold">966 nm</div>
+        <div id="hud-wien-lam" class="ltr-num text-amber-400 font-extrabold">1.45 μm</div>
       </div>
     </div>
   </div>
 
-  <!-- UV Catastrophe Compact Alert Pill (Shown only in Classical Mode when detector enters UV or T is hot) -->
-  <div id="uv-banner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-20 px-3.5 py-1.5 rounded-2xl bg-rose-600/95 text-white border border-rose-300 text-xs font-extrabold shadow-2xl backdrop-blur-md uv-alert text-center max-w-[90vw]">
-    ⚠️ كارثة UV (الكلاسيكية): حتى عند هذه الحرارة، الشدة في UV تتضاعف بلا حدود إلى ∞!
-  </div>
-
-  <!-- Bottom-Left Camera Presets & Interactive Hint -->
-  <div class="fixed bottom-12 sm:bottom-4 left-3 z-20 flex flex-col gap-1.5 max-w-[calc(100vw-24px)]">
+  <!-- Bottom-Left Camera Presets & Hands-on Hint -->
+  <div class="fixed bottom-12 sm:bottom-3 left-2.5 z-20 flex flex-col gap-1.5 max-w-[calc(100vw-20px)]">
     <div class="flex flex-wrap items-center gap-1.5">
-      <button data-cam="iso" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md bg-blue-600 text-white transition">منظور 3D</button>
-      <button data-cam="inside" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md transition">الشحنات والفرن</button>
-      <button data-cam="spec" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md transition">المطياف والجلفانومتر</button>
-      <button data-cam="reset" class="cam-btn ui-float border px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-md transition">↺ إعادة ضبط</button>
+      <button data-cam="iso" class="cam-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold shadow-md backdrop-blur-md bg-blue-600 text-white transition">منظور 3D</button>
+      <button data-cam="source" class="cam-btn ui-float border px-2.5 py-1.5 rounded-xl text-[11px] font-bold shadow-md backdrop-blur-md transition">الفرن / النجم</button>
+      <button data-cam="spec" class="cam-btn ui-float border px-2.5 py-1.5 rounded-xl text-[11px] font-bold shadow-md backdrop-blur-md transition">المطياف والجلفانومتر</button>
+      <button data-cam="reset" class="cam-btn ui-float border px-2.5 py-1.5 rounded-xl text-[11px] font-bold shadow-md backdrop-blur-md transition">↺ ضبط</button>
     </div>
     <div id="hint-pill" class="ui-float px-2.5 py-1 rounded-xl border text-[10px] sm:text-[11px] font-bold opacity-95 backdrop-blur-md inline-flex items-center gap-1.5 w-fit shadow">
       <span>🧭</span>
-      <span>اسحب كاشف المزدوج على قوس المطياف • اسحب ذراع الحرارة • اضغط مفتاح (بلانك ⇄ كلاسيكي)</span>
+      <span>اضغط باب الفرن أو مصراع الثقب • اسحب كاشف المطياف • اسحب ذراع الحرارة • اضغط مفتاح (بلانك ⇄ كلاسيكي)</span>
     </div>
   </div>
 
-  <!-- Collapsible Right Control Panel (Starts collapsed on initial load so 3D lab + live graph shine immediately!) -->
+  <!-- Collapsible Right Control Panel -->
   <aside id="control-panel" style="transform: translateX(105%);"
-    class="ui-panel fixed top-0 right-0 h-full w-80 sm:w-[365px] max-w-[92vw] z-30 transition-transform duration-300 ease-in-out flex flex-col backdrop-blur-xl border-l shadow-2xl">
+    class="ui-panel fixed top-0 right-0 h-full w-80 sm:w-[365px] max-w-[92vw] z-40 transition-transform duration-300 ease-in-out flex flex-col backdrop-blur-xl border-l shadow-2xl">
 
-    <!-- Panel Header -->
     <div class="p-3.5 border-b border-slate-500/20 flex items-center justify-between">
       <div>
-        <h1 class="text-base font-extrabold leading-tight">معمل إشعاع الجسم الأسود 3D</h1>
-        <p class="text-[11px] opacity-70">Physics Fuel — مزدوج حراري ومطياف</p>
+        <h1 class="text-base font-extrabold leading-tight">إشعاع الجسم الأسود 3D</h1>
+        <p class="text-[11px] opacity-70">Physics Fuel — الفصل الخامس</p>
       </div>
-      <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/35">الفصل 5</span>
+      <button id="btn-close-panel" class="ui-btn px-2.5 py-1 rounded-lg text-xs font-extrabold">✕</button>
     </div>
 
-    <!-- Scrollable Panel Body -->
     <div class="flex-1 overflow-y-auto panel-scroll p-3.5 space-y-3">
 
-      <!-- ==================== STAGE 1 CONTROLS (ORDINARY OBJECT) ==================== -->
+      <!-- ==================== TAB 1: ORDINARY OBJECT ==================== -->
       <div id="ctrl-ordinary" class="hidden space-y-3">
         <section class="ui-card p-3 rounded-2xl border space-y-2.5">
           <div class="flex items-center justify-between">
@@ -249,14 +255,14 @@
 
         <section class="ui-card p-3 rounded-2xl border space-y-2.5">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold">🔦 اختبار الكشاف الجانبي (الامتصاص والانعكاس)</span>
+            <span class="text-xs font-extrabold">🔦 كشاف المعمل الجانبي</span>
             <span id="lamp-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-slate-950">مضاء</span>
           </div>
           <button id="btn-room-lamp" class="w-full py-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow transition">
-            💡 إطفاء كشاف المعمل (إظلام لرؤية التوهج الحقيقي)
+            🌑 إطفاء الكشاف (شاهد التوهج الحقيقي)
           </button>
           <p class="text-[11px] leading-relaxed opacity-90 p-2 rounded-xl bg-amber-500/10 border border-amber-500/30">
-            <strong>جرّب الآن:</strong> والكشاف مضاء تبدو <strong>الفضة</strong> لامعة جداً بسبب الانعكاس، لكن أول ما تطفي الكشاف فجأة الفضة تطفي وتصبح <strong>قطعة الفحم</strong> هي الأقوى توهجاً (الممتص الجيد باعث جيد)!
+            والكشاف مضاء تبدو <strong>الفضة</strong> لامعة بسبب الضوء المنعكس، لكن عند إطفائه تخفت الفضة وتظهر <strong>قطعة الفحم</strong> أقوى توهجاً لأن الممتص الجيد باعث جيد.
           </p>
         </section>
 
@@ -267,20 +273,19 @@
           </div>
           <input id="sl-ord-probe" type="range" min="-100" max="100" step="5" value="0" class="w-full bg-sky-500/40" />
           <p class="text-[11px] opacity-85">
-            حرّك المسبار (أو اضغط على العينة في الـ 3D) من <strong>المنتصف فوق اللهب</strong> إلى <strong>الأطراف</strong> لتكتشف أن درجة حرارة الجسم العادي <strong>غير متجانسة</strong>!
+            اسحب المسبار أو اضغط على العينة من المنتصف إلى الأطراف لتلاحظ <strong>عدم تجانس درجة الحرارة</strong> على الجسم العادي.
           </p>
           <button id="btn-go-furnace" class="w-full py-2 rounded-xl text-xs font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow transition">
-            ← انتقل الآن للحل الهندسي: فرن الجسم الأسود
+            ← الحل الهندسي: فرن الجسم الأسود
           </button>
         </section>
       </div>
 
-      <!-- ==================== STAGE 2 CONTROLS (BLACKBODY FURNACE) ==================== -->
+      <!-- ==================== TAB 2: BLACKBODY FURNACE ==================== -->
       <div id="ctrl-furnace" class="space-y-3">
-        <!-- 1. Physics Model Switch -->
         <section class="ui-card p-3 rounded-2xl border space-y-2">
           <div class="flex items-center justify-between">
-            <h2 class="text-xs font-extrabold">⚛️ التفسير داخل الفرن</h2>
+            <h2 class="text-xs font-extrabold">⚛️ نموذج التفسير داخل الفرن</h2>
             <span id="model-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">بلانك (الواقع)</span>
           </div>
           <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950/35 border border-slate-500/20">
@@ -292,86 +297,141 @@
             </button>
           </div>
           <p id="model-explain" class="text-[11px] leading-relaxed opacity-90 p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
-            <strong>بلانك (<span class="ltr-num">E = n·h·ν</span>):</strong> حتى عند <span class="ltr-num">500 K</span> تهتز شحنات الـ IR وتخرج موجات حرارية يقيسها المزدوج الحراري، بينما شحنات UV مجمدة لأن كمّها <span class="ltr-num">hν</span> أكبر من طاقة الحرارة!
+            <strong>تفسير بلانك (<span class="ltr-num">E = n·h·ν</span>):</strong> حتى عند <span class="ltr-num">500 K</span> تهتز شحنات الـ IR وتخرج موجات حرارية يقيسها المزدوج الحراري، بينما شحنات UV ضعيفة أو خامدة لأن كمّها <span class="ltr-num">hν</span> أكبر بكثير من طاقة الحرارة المتاحة.
           </p>
         </section>
 
-        <!-- 2. Furnace Temperature (Uniform Cavity Equilibrium T) -->
-        <section class="ui-card p-3 rounded-2xl border space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold">🔥 حرارة الفرن المتجانسة (المزدوج الداخلي)</span>
-            <span id="val-temp" class="ltr-num px-2.5 py-0.5 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-xs">3000 K</span>
-          </div>
-          <input id="sl-temp" type="range" min="500" max="8000" step="50" value="3000"
-            class="w-full" style="background: linear-gradient(to left, #93c5fd, #ffffff, #fde047, #f97316, #dc2626, #334155);" />
-          <div class="grid grid-cols-2 gap-1.5">
-            <button data-t="500"  class="t-preset ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">🌡️ فرن دافئ (500 K)</button>
-            <button data-t="1500" class="t-preset ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">🔥 حديد محمّر (1500 K)</button>
-            <button data-t="3000" class="t-preset ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">💡 تنجستن (3000 K)</button>
-            <button data-t="6000" class="t-preset ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">☀️ الشمس (6000 K)</button>
-          </div>
-        </section>
-
-        <!-- 3. Spectrometer Movable Thermocouple & Galvanometer Control -->
-        <section class="ui-card p-3 rounded-2xl border space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold text-sky-400">📡 كاشف المزدوج الحراري (على المطياف)</span>
-            <span id="val-det-lam" class="ltr-num px-2 py-0.5 rounded bg-sky-600 text-white text-xs font-extrabold">970 nm</span>
-          </div>
-
-          <input id="sl-det" type="range" min="0" max="100" step="0.5" value="52"
-            class="w-full" style="background: linear-gradient(to left, #7f1d1d 0%, #ef4444 48%, #facc15 62%, #22c55e 70%, #3b82f6 78%, #7e22ce 100%);" />
-
-          <div class="flex justify-between text-[10px] font-bold opacity-80">
-            <span class="text-purple-400">UV (150 nm)</span>
-            <span class="text-emerald-400">مرئي (400–700)</span>
-            <span class="text-rose-400">IR حرارية (6500 nm)</span>
-          </div>
-
-          <div class="grid grid-cols-2 gap-1.5">
-            <button id="btn-auto-scan" class="py-1.5 px-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow transition">
-              ▶ مسح تلقائي ورسم النقط
-            </button>
-            <button id="btn-clear-dots" class="ui-btn py-1.5 px-2 rounded-xl text-xs font-bold transition">
-              🧹 مسح نقط القياس
-            </button>
-          </div>
-
-          <div class="p-2 rounded-xl bg-slate-950/25 border border-slate-500/15 flex items-center justify-between text-xs font-bold">
-            <span>قراءة الجلفانومتر الحساس:</span>
-            <span id="val-galv-panel" class="ltr-num text-emerald-400 font-extrabold">98% (أقصى شدة!)</span>
-          </div>
-        </section>
-
-        <!-- 4. Graph & Furnace Display Tools -->
         <section class="ui-card p-3 rounded-2xl border space-y-2">
           <div class="flex items-center justify-between">
-            <h2 class="text-xs font-extrabold">🛠️ أدوات التجربة والمنحنى</h2>
+            <span class="text-xs font-extrabold">🔥 حرارة الفرن (المزدوج الداخلي)</span>
+            <span id="val-temp" class="ltr-num px-2.5 py-0.5 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-xs">2000 K</span>
+          </div>
+          <input id="sl-temp" type="range" min="500" max="3500" step="50" value="2000"
+            class="w-full" style="background: linear-gradient(to left, #fef08a, #f97316, #dc2626, #334155);" />
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-t="500"  class="t-preset ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">🌡️ دافئ (500 K)</button>
+            <button data-t="1200" class="t-preset ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">🔥 محمّر (1200 K)</button>
+            <button data-t="2000" class="t-preset ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">🟠 متوهج (2000 K)</button>
+            <button data-t="3000" class="t-preset ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">💡 تنجستن (3000 K)</button>
+          </div>
+          <div class="text-[10.5px] leading-relaxed opacity-85 p-2 rounded-xl bg-sky-500/10 border border-sky-500/25">
+            <strong>معلومة معملية:</strong> سقف الفرن المعملي هنا حتى <span class="ltr-num">3500 K</span> لأن التنجستن ينصهر قرب <span class="ltr-num">3695 K</span>؛ لدراسة <span class="ltr-num">5800 K</span> و<span class="ltr-num">12000 K</span> نستخدم المطياف مباشرة في تبويب:
+            <button id="btn-jump-stars" class="underline font-extrabold text-sky-400 mr-1">الشمس والنجوم ←</button>
+          </div>
+        </section>
+
+        <section class="ui-card p-3 rounded-2xl border space-y-2">
+          <h2 class="text-xs font-extrabold text-sky-400">🚪 أجزاء الفرن التفاعلية</h2>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-door" class="py-2 px-2 rounded-xl text-[11px] font-extrabold bg-blue-600 text-white shadow transition">
+              🚪 الباب المفصلي: مفتوح
+            </button>
+            <button id="btn-shutter" class="py-2 px-2 rounded-xl text-[11px] font-extrabold bg-emerald-600 text-white shadow transition">
+              🛡️ مصراع الثقب: مفتوح
+            </button>
+          </div>
+          <button id="btn-laser" class="w-full py-1.5 px-2 rounded-xl text-xs font-extrabold bg-teal-600 hover:bg-teal-500 text-white shadow transition">
+            🔦 اختبار امتصاص الثقب (ليزر مصيدة الضوء)
+          </button>
+        </section>
+
+        <section class="ui-card p-2.5 rounded-2xl border text-[10.5px] leading-relaxed space-y-1">
+          <div class="font-extrabold text-amber-400">⚡ كيف يقيس الجلفانومتر كل الأطوال (IR / مرئي / UV)؟</div>
+          <div class="opacity-90">
+            إشعاع خارج من الثقب ← منشور <strong>فلوريت/ملح صخري</strong> (يمرر IR وUV) ← طبقة سوداء على المزدوج تمتص أي طاقة وتحوّلها لسخونة <span class="ltr-num">ΔT</span> ← <strong>ظاهرة سيبك</strong> (تيار ضعيف) ← انحراف مؤشر الجلفانومتر <span class="ltr-num">θ</span>.
+          </div>
+        </section>
+      </div>
+
+      <!-- ==================== TAB 3: SUN & STARS (WIEN'S LAW) ==================== -->
+      <div id="ctrl-stars" class="hidden space-y-3">
+        <section class="ui-card p-3 rounded-2xl border space-y-2.5">
+          <h2 class="text-xs font-extrabold text-amber-400">🌌 اختر الجرم السماوي (رصد من خارج الغلاف الجوي)</h2>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-star="earth" class="star-btn ui-btn py-2 px-2 rounded-xl text-[11px] font-bold transition">🌍 الأرض (~300 K)</button>
+            <button data-star="red"   class="star-btn ui-btn py-2 px-2 rounded-xl text-[11px] font-bold transition">🔴 نجم أحمر (~3500 K)</button>
+            <button data-star="sun"   class="star-btn py-2 px-2 rounded-xl text-[11px] font-extrabold bg-blue-600 text-white shadow transition">☀️ الشمس (~5800 K)</button>
+            <button data-star="blue"  class="star-btn ui-btn py-2 px-2 rounded-xl text-[11px] font-bold transition">🔵 نجم أزرق (~12000 K)</button>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-xs font-bold">ضبط حرارة السطح (<span class="ltr-num">T</span>)</span>
+            <span id="star-temp-val" class="ltr-num px-2 py-0.5 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-xs">5800 K</span>
+          </div>
+          <input id="sl-star-temp" type="range" min="250" max="15000" step="50" value="5800"
+            class="w-full" style="background: linear-gradient(to left, #60a5fa, #e0f2fe, #ffffff, #fde047, #f97316, #b91c1c, #1e293b);" />
+
+          <div id="star-info-box" class="text-[11px] leading-relaxed p-2 rounded-xl bg-sky-500/10 border border-sky-500/30 opacity-95">
+            <strong>الشمس (~5800 K):</strong> قمة منحناها قرب <span class="ltr-num">500 nm</span> (الأخضر/السماوي)، ومع ذلك تبدو بيضاء من الفضاء لأنها تشع بقوة متقاربة عبر كل ألوان الطيف المرئي معاً.
+          </div>
+        </section>
+
+        <section class="ui-card p-3 rounded-2xl border space-y-2">
+          <h2 class="text-xs font-extrabold text-emerald-400">📐 استنتاج الحرارة بقانون فين (بدون فرن)</h2>
+          <div class="text-center py-1.5 rounded-xl bg-slate-950/30 border border-slate-500/20 font-extrabold text-xs ltr-num text-amber-400">
+            T = (2.898 × 10⁻³) / λm
+          </div>
+          <button id="btn-calc-wien" class="w-full py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition">
+            📍 احسب T من أقصى قراءة سجّلتها على المنحنى
+          </button>
+          <div id="wien-result-box" class="text-[11px] leading-relaxed p-2 rounded-xl bg-slate-950/25 border border-slate-500/15 opacity-90">
+            حرّك كاشف المطياف (أو اضغط «▶ مسح») ثم اضغط الزر أعلاه لتطبيق قانون فين على قمة إشعاع النجم.
+          </div>
+          <p class="text-[10.5px] opacity-80 leading-relaxed">
+            <strong>لماذا لا نصمم فرناً بحرارة 6000 K؟</strong> لا توجد مادة صلبة تتحمل هذه الحرارة؛ لذا يوجَّه المطياف مباشرة نحو الشمس أو النجم لقياس <span class="ltr-num">λm</span> وحساب <span class="ltr-num">T</span>.
+          </p>
+        </section>
+      </div>
+
+      <!-- ==================== SHARED SPECTROMETER CONTROLS (TABS 2 & 3) ==================== -->
+      <div id="ctrl-shared-spec" class="space-y-3">
+        <section class="ui-card p-3 rounded-2xl border space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-sky-400">📡 كاشف المزدوج الحراري</span>
+            <span id="val-det-lam" class="ltr-num px-2 py-0.5 rounded bg-sky-600 text-white text-xs font-extrabold">1.45 μm</span>
+          </div>
+
+          <input id="sl-det" type="range" min="0" max="100" step="0.5" value="62"
+            class="w-full" style="background: linear-gradient(to left, #7f1d1d 0%, #ef4444 45%, #facc15 62%, #22c55e 70%, #3b82f6 78%, #7e22ce 100%);" />
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-auto-scan" class="py-1.5 px-2 rounded-xl text-[11px] font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow transition">
+              ▶ مسح تلقائي
+            </button>
+            <button id="btn-clear-dots" class="ui-btn py-1.5 px-2 rounded-xl text-[11px] font-bold transition">
+              🧹 مسح النقط
+            </button>
+          </div>
+
+          <div class="p-2 rounded-xl bg-slate-950/25 border border-slate-500/15 flex items-center justify-between text-[11px] font-bold">
+            <span>قراءة الجلفانومتر:</span>
+            <span id="val-galv-panel" class="ltr-num text-emerald-400 font-extrabold">100%</span>
+          </div>
+        </section>
+
+        <section class="ui-card p-3 rounded-2xl border space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-extrabold">🛠️ طبقات العرض والمنحنى</h2>
             <div class="flex gap-1">
-              <button id="btn-pin-curve" class="ui-btn px-2 py-0.5 rounded-lg text-[10px] font-bold">📌 تثبيت منحنى</button>
+              <button id="btn-pin-curve" class="ui-btn px-2 py-0.5 rounded-lg text-[10px] font-bold">📌 تثبيت</button>
               <button id="btn-clear-pin" class="hidden px-2 py-0.5 rounded-lg text-[10px] bg-rose-600/30 text-rose-300 font-bold">مسح</button>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-1.5">
-            <button id="btn-cutaway" class="py-1.5 px-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white shadow transition">
-              🔪 مقطع الفرن: مفتوح
-            </button>
-            <button id="btn-laser" class="py-1.5 px-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition">
-              🔦 اختبار امتصاص الثقب
-            </button>
-          </div>
-
-          <label class="flex items-center justify-between cursor-pointer text-xs font-semibold pt-1">
-            <span>إظهار المنحنى النظري (لتجربة الاكتشاف أطفئه)</span>
+          <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+            <span>إظهار المنحنى النظري (أطفئه للاكتشاف اليدوي)</span>
             <input id="chk-theory-curve" type="checkbox" checked class="w-4 h-4 accent-emerald-500" />
           </label>
           <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
-            <span>إظهار الشحنات المهتزة في الجدار</span>
+            <span>تراكب منحنى الكلاسيكية (كارثة UV)</span>
+            <input id="chk-show-classical-line" type="checkbox" checked class="w-4 h-4 accent-rose-500" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
+            <span>الشحنات المهتزة داخل الفرن</span>
             <input id="chk-charges" type="checkbox" checked class="w-4 h-4 accent-amber-500" />
           </label>
           <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
-            <span>إظهار الموجات الكهرومغناطيسية 3D</span>
+            <span>الموجات الكهرومغناطيسية 3D</span>
             <input id="chk-waves" type="checkbox" checked class="w-4 h-4 accent-sky-500" />
           </label>
           <label class="flex items-center justify-between cursor-pointer text-xs font-semibold">
@@ -386,7 +446,7 @@
 
   <script>
     // =========================================================================
-    // 1. EXACT BLACKBODY PHYSICS ENGINE (PLANCK, RAYLEIGH-JEANS, WIEN, SPECTRUM)
+    // 1. BLACKBODY PHYSICS ENGINE (PLANCK, RAYLEIGH-JEANS, WIEN)
     // =========================================================================
     const H_P = 6.62607015e-34;
     const C_L = 2.99792458e8;
@@ -405,30 +465,44 @@
       return (2 * C_L * K_B * T) / Math.pow(lam, 4);
     }
 
-    // Smooth Spectrometer Arc Mapping: u in [0, 1] -> lambda in [150, 6500] nm
-    // u=0..0.20: UV (150..400 nm) | u=0.20..0.44: Visible (400..700 nm) | u=0.44..1.0: IR (700..6500 nm)
+    function getActiveTemp() {
+      return state.stage === 'stars' ? state.starT : state.T;
+    }
+
+    function isFurnaceClassical() {
+      return state.stage === 'furnace' && state.classicalMode;
+    }
+
     function uToLambda(u) {
       u = Math.max(0, Math.min(1, u));
-      if (u <= 0.20) return 150 + (u / 0.20) * 250;
-      if (u <= 0.44) return 400 + ((u - 0.20) / 0.24) * 300;
-      const t = (u - 0.44) / 0.56;
+      if (state.stage === 'stars') {
+        return 120 * Math.pow(14000 / 120, u);
+      }
+      if (u <= 0.22) return 150 + (u / 0.22) * 250;
+      if (u <= 0.46) return 400 + ((u - 0.22) / 0.24) * 300;
+      const t = (u - 0.46) / 0.54;
       return 700 + 5800 * Math.pow(t, 1.65);
     }
 
     function lambdaToU(lam) {
+      if (state.stage === 'stars') {
+        if (lam <= 120) return 0;
+        if (lam >= 14000) return 1;
+        return Math.log(lam / 120) / Math.log(14000 / 120);
+      }
       if (lam <= 150) return 0;
-      if (lam <= 400) return ((lam - 150) / 250) * 0.20;
-      if (lam <= 700) return 0.20 + ((lam - 400) / 300) * 0.24;
+      if (lam <= 400) return ((lam - 150) / 250) * 0.22;
+      if (lam <= 700) return 0.22 + ((lam - 400) / 300) * 0.24;
       if (lam >= 6500) return 1.0;
-      return 0.44 + Math.pow((lam - 700) / 5800, 1 / 1.65) * 0.56;
+      return 0.46 + Math.pow((lam - 700) / 5800, 1 / 1.65) * 0.54;
     }
 
     function tempToRGB(T) {
       if (T < 780) {
         const f = Math.max(0, (T - 450) / 330);
-        return { r: Math.round(95 * f), g: Math.round(12 * f), b: Math.round(8 * f), glow: f * 0.20 };
+        return { r: Math.round(95 * f), g: Math.round(14 * f), b: Math.round(10 * f), glow: f * 0.22 };
       }
-      const t = Math.max(1000, Math.min(12000, T)) / 100;
+      const t = Math.max(1000, Math.min(20000, T)) / 100;
       let r, g, b;
       if (t <= 66) {
         r = 255;
@@ -442,12 +516,12 @@
       r = Math.max(0, Math.min(255, r));
       g = Math.max(0, Math.min(255, g));
       b = Math.max(0, Math.min(255, b));
-      const onset = T < 1400 ? Math.pow((T - 780) / 620, 1.35) : 1.0;
+      const onset = T < 1400 ? Math.pow((T - 780) / 620, 1.32) : 1.0;
       return {
         r: Math.round(r * onset),
         g: Math.round(g * onset),
         b: Math.round(b * onset),
-        glow: onset * (0.28 + Math.min(1.85, Math.pow(T / 3000, 0.85)))
+        glow: onset * (0.30 + Math.min(1.85, Math.pow(T / 3200, 0.78)))
       };
     }
 
@@ -459,129 +533,172 @@
       if (lam < 595) return '#eab308';
       if (lam < 635) return '#f97316';
       if (lam <= 700) return '#ef4444';
-      return '#b91c1c';
+      return '#dc2626';
     }
 
-    // Normalized Galvanometer reading (0..1.0 in Planck, can exceed 1.0 up to 1.25 = "∞! OVERLOAD" in Classical!)
+    function formatLam(lam) {
+      if (lam >= 1000) return `${(lam / 1000).toFixed(2)} μm`;
+      return `${Math.round(lam)} nm`;
+    }
+
     function getDetectorSignal(lamNm, T, isClassical) {
+      if (state.stage === 'furnace' && !state.shutterOpen) return 0;
       const lamPeak = (B_WIEN / T) * 1e9;
       const peakVal = Math.max(1e-30, planckB(lamPeak, T));
       if (!isClassical) {
         return Math.min(1.0, planckB(lamNm, T) / peakVal);
-      } else {
-        // True Rayleigh-Jeans relative to the Planck peak -> diverges smoothly past 1.0 in UV!
-        const rjRel = classicalRJ(lamNm, T) / peakVal;
-        return Math.min(1.30, rjRel);
       }
+      return Math.min(1.30, classicalRJ(lamNm, T) / peakVal);
     }
 
-    // Wave / Oscillator Excitation inside cavity (ALIVE even at 500 K for long-IR!)
     function getWaveExcitation(lamNm, T, isClassical) {
       const lamPeak = (B_WIEN / T) * 1e9;
       const peakVal = Math.max(1e-30, planckB(lamPeak, T));
       if (!isClassical) {
         const rel = planckB(lamNm, T) / peakVal;
-        // Scale subtly with T so 500 K is gentle & clear, 6000 K is energetic
-        const tBoost = 0.48 + 0.52 * Math.min(1.0, (T - 400) / 5600);
+        const tBoost = 0.50 + 0.50 * Math.min(1.0, (T - 400) / 3100);
         return Math.min(1.0, rel * tBoost);
-      } else {
-        // Classical: scales smoothly with T, and short-wavelength UV modes explode relative to IR!
-        const tScale = 0.35 + 0.95 * ((T - 400) / 7600);
-        const freqFactor = Math.pow(650 / lamNm, 1.45);
-        return Math.min(1.65, Math.max(0.12, tScale * freqFactor * 0.55));
       }
+      const tScale = 0.42 + 0.90 * ((T - 400) / 3100);
+      const freqFactor = Math.pow(620 / lamNm, 1.45);
+      return Math.min(1.65, Math.max(0.14, tScale * freqFactor * 0.55));
     }
 
     // =========================================================================
-    // 2. APPLICATION STATE
+    // 2. APPLICATION STATE & CELESTIAL DATA
     // =========================================================================
+    const STAR_INFO = {
+      earth: {
+        T: 300,
+        desc: '<strong>كوكب الأرض (~300 K):</strong> لا يشع ضوءاً مرئياً ذاتياً (الضوء المرئي الذي نراه منه هو ضوء الشمس المنعكس)، أما إشعاعه الحراري فيقع في قلب تحت الحمراء البعيدة عند <span class="ltr-num">λm ≈ 9.7 μm</span>.'
+      },
+      red: {
+        T: 3500,
+        desc: '<strong>نجم أحمر عملاق — منكب الجوزاء (~3500 K):</strong> قمته عند حدود تحت الحمراء/الأحمر (<span class="ltr-num">λm ≈ 828 nm</span>)، لذا تغلب الأطوال الموجية الحمراء على ضوئه المرئي فيظهر مائلاً للأحمر.'
+      },
+      sun: {
+        T: 5800,
+        desc: '<strong>الشمس (~5800 K):</strong> قمة منحناها قرب <span class="ltr-num">500 nm</span> (الأخضر/السماوي)، ومع ذلك تبدو بيضاء من الفضاء لأنها تشع بقوة متقاربة عبر كل ألوان الطيف المرئي معاً.'
+      },
+      blue: {
+        T: 12000,
+        desc: '<strong>نجم أزرق ساخن — رِجل الجبار (~12000 K):</strong> قمته متزاحة بقوة ناحية فوق البنفسجية (<span class="ltr-num">λm ≈ 241 nm</span>)، وفي النطاق المرئي يطغى اللون الأزرق على الأحمر فيتألق بلون أزرق-أبيض.'
+      }
+    };
+
     const state = {
-      stage: 'furnace',        // 'ordinary' | 'furnace'
-      // Stage 1: Ordinary Object + Burner + Spotlight + Handheld Thermocouple
-      ordTemp: 1600,           // Center temperature over flame (300..2600 K)
-      ordSample: 'all3',       // 'all3' | 'iron' | 'coal' | 'silver'
+      stage: 'furnace',        // 'ordinary' | 'furnace' | 'stars'
+      ordTemp: 1600,
+      ordSample: 'all3',
       roomLampOn: true,
-      ordProbeNorm: 0.0,       // -1 (left edge) .. 0 (hot center) .. +1 (right edge)
-      // Stage 2: Blackbody Furnace + Spectrometer + Movable Thermocouple + Galvanometer
-      T: 3000,                 // Uniform cavity temperature (500..8000 K)
-      classicalMode: false,    // false = Planck (Quantum), true = Classical (UV Catastrophe)
-      cutaway: true,
-      detU: 0.52,              // Thermocouple position along spectrometer arc [0..1]
+      ordProbeNorm: 0.0,
+      T: 2000,                 // Practical lab furnace 500..3500 K
+      classicalMode: false,
+      doorOpen: true,          // Side-hinged door
+      shutterOpen: true,       // Pinhole guillotine shutter
+      laserActive: false,
+      laserProg: 0,
+      starKey: 'sun',
+      starT: 5800,
+      detU: 0.616,
       autoScan: false,
-      measuredDots: [],        // Array of { lam, val, classical }
+      measuredDots: [],
       pinnedT: null,
       showTheoryCurve: true,
+      showClassicalOverlay: true,
       showCharges: true,
       showWaves: true,
       showLabels: false,
       showFloatGraph: true,
-      laserActive: false,
-      laserProg: 0,
+      doorAngle: -2.52,
+      shutterY: 0.42,
       galvAngle: 0,
       galvVel: 0,
       isLightTheme: false
     };
 
     // =========================================================================
-    // 3. THREE.JS SCENE, RENDERER (HIGH-FPS OPTIMIZED FOR TABLETS!)
+    // 3. THREE.JS SCENE, CAMERA, RENDERER & LIGHTING
     // =========================================================================
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x090f1d);
+    scene.background = new THREE.Color(0x0b1220);
 
-    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 140);
-    camera.position.set(1.2, 4.4, 9.6);
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 180);
+    camera.position.set(1.2, 4.1, 9.8);
 
-    // Performance: disable expensive real-time shadow maps; use clean studio lighting + subtle contact mats!
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
     renderer.shadowMap.enabled = false;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.12;
     container.appendChild(renderer.domElement);
 
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.target.set(0.3, -0.1, 0.2);
-    controls.minDistance = 3.5;
-    controls.maxDistance = 20.0;
-    controls.maxPolarAngle = Math.PI / 2 + 0.10;
+    controls.target.set(0.25, -0.05, 0.25);
+    controls.minDistance = 3.2;
+    controls.maxDistance = 24.0;
+    controls.maxPolarAngle = Math.PI / 2 + 0.12;
 
-    // Clean Studio Lighting
-    const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 0.85);
+    const hemiLight = new THREE.HemisphereLight(0xf1f5f9, 0x334155, 0.95);
     scene.add(hemiLight);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 0.92);
-    keyLight.position.set(6, 12, 8);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
+    keyLight.position.set(6, 12, 10);
     scene.add(keyLight);
-    const fillLight = new THREE.DirectionalLight(0x94a3b8, 0.45);
-    fillLight.position.set(-7, 5, -5);
+    const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.62);
+    fillLight.position.set(-8, 6, 5);
     scene.add(fillLight);
 
-    // Lab Bench Table (Clean neutral dark slate)
-    const benchMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(15.2, 0.26, 9.0),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78, metalness: 0.12 })
-    );
-    benchMesh.position.set(0.3, -2.03, 0.3);
+    // Lab Bench Table (Sized wide enough to accommodate the open left-hinged door!)
+    const benchMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78, metalness: 0.08 });
+    const benchMesh = new THREE.Mesh(new THREE.BoxGeometry(16.6, 0.28, 9.2), benchMat);
+    benchMesh.position.set(0.0, -2.04, 0.35);
     scene.add(benchMesh);
 
-    const gridFloor = new THREE.GridHelper(15.0, 16, 0x334155, 0x1e293b);
-    gridFloor.position.set(0.3, -1.89, 0.3);
+    const gridFloor = new THREE.GridHelper(16.4, 18, 0x475569, 0x1e293b);
+    gridFloor.position.set(0.0, -1.89, 0.35);
     scene.add(gridFloor);
 
-    // Helper: Crisp 3D Scene Labels (OFF by default!)
+    // Starfield Dome (Tab 3 only)
+    const starfieldGroup = new THREE.Group();
+    starfieldGroup.visible = false;
+    scene.add(starfieldGroup);
+    {
+      const count = 600;
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const th = Math.random() * Math.PI * 2;
+        const ph = Math.acos(2 * Math.random() - 1);
+        const r = 42 + Math.random() * 25;
+        pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+        pos[i * 3 + 1] = r * Math.cos(ph);
+        pos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+      }
+      const sg = new THREE.BufferGeometry();
+      sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      starfieldGroup.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.32, transparent: true, opacity: 0.85 })));
+    }
+
+    // Calibrated Lab Materials (lower metalness so surfaces look bright & sculpted without envMap!)
+    const matFurnaceOuter = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.56, metalness: 0.24 });
+    const matFurnaceTrim  = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.48, metalness: 0.32 });
+    const matDarkIron     = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.52, metalness: 0.28 });
+    const matBrass        = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.30, metalness: 0.62 });
+    const matCopper       = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.32, metalness: 0.55 });
+    const matBrick        = new THREE.MeshStandardMaterial({ color: 0x262934, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.90, metalness: 0.04 });
+    const matHeaterCoil   = new THREE.MeshStandardMaterial({ color: 0x64748b, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.36, metalness: 0.45 });
+
     const sceneLabels = [];
-    function createLabel3D(text, color = '#fde047', w = 310, h = 70, sx = 1.55) {
-      const c = document.createElement('canvas');
-      c.width = w; c.height = h;
+    function createLabel3D(text, color = '#fde047', w = 310, h = 68, sx = 1.55) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
       const ctx = c.getContext('2d');
       ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
       ctx.beginPath(); ctx.roundRect(8, 8, w - 16, h - 16, 18); ctx.fill();
       ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)'; ctx.lineWidth = 3; ctx.stroke();
-      ctx.fillStyle = color;
-      ctx.font = '800 26px Cairo, sans-serif';
+      ctx.fillStyle = color; ctx.font = '800 25px Cairo, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(text, w / 2, h / 2 + 2);
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
@@ -591,101 +708,80 @@
       return sp;
     }
 
-    // Shared High-Quality Materials
-    const matSteel = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.36, metalness: 0.78 });
-    const matDarkIron = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.50, metalness: 0.65 });
-    const matBrass = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.24, metalness: 0.90 });
-    const matCopper = new THREE.MeshStandardMaterial({ color: 0xc86420, roughness: 0.28, metalness: 0.85 });
-    const matBrick = new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.94, metalness: 0.05 });
-    const matHeaterCoil = new THREE.MeshStandardMaterial({ color: 0x475569, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.32, metalness: 0.75 });
+    function createMiniTagSprite(txt, bg, fg, w = 150, h = 50, sx = 0.82) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(4, 4, w - 8, h - 8, 14); ctx.fill();
+      ctx.strokeStyle = fg; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = fg; ctx.font = '800 24px Cairo, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, w / 2, h / 2 + 1);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
+      sp.scale.set(sx, sx * (h / w), 1);
+      return sp;
+    }
 
     // =========================================================================
-    // 4. STAGE 1 SCENE: BUNSEN BURNER + IRON/COAL/SILVER + SPOTLIGHT + THERMOCOUPLE
+    // 4. TAB 1 SCENE: ORDINARY OBJECT (BUNSEN BURNER + 3 SAMPLES + SPOTLIGHT + THERMOCOUPLE)
     // =========================================================================
     const ordinaryGroup = new THREE.Group();
     scene.add(ordinaryGroup);
     ordinaryGroup.visible = false;
 
-    // 4.1 Real Bunsen Burner & Tripod Stand
     const burnerGroup = new THREE.Group();
     ordinaryGroup.add(burnerGroup);
-    const bBase = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.62, 0.16, 24), matDarkIron);
-    bBase.position.set(0, -1.82, 0);
-    const bTube = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.95, 18), matBrass);
-    bTube.position.set(0, -1.28, 0);
-    const bCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.18, 18), matSteel);
-    bCollar.position.set(0, -1.62, 0);
-    burnerGroup.add(bBase, bTube, bCollar);
+    const bBase = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.62, 0.16, 24), matDarkIron); bBase.position.set(0, -1.82, 0);
+    const bTube = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.95, 18), matBrass); bTube.position.set(0, -1.28, 0);
+    const bCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.18, 18), matFurnaceOuter); bCollar.position.set(0, -1.62, 0);
+    const wideBurnerBar = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.16, 0.32), matFurnaceTrim); wideBurnerBar.position.set(0, -0.84, 0);
+    burnerGroup.add(bBase, bTube, bCollar, wideBurnerBar);
 
-    // Wide multi-nozzle burner bar when comparing all 3 samples simultaneously
-    const wideBurnerBar = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.16, 0.32), matSteel);
-    wideBurnerBar.position.set(0, -0.84, 0);
-    burnerGroup.add(wideBurnerBar);
-
-    // Animated Bunsen Flames (3 nozzles: center always active, side 2 active in 'all3' mode!)
-    const flameMatOuter = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.78 });
-    const flameMatInner = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.90 });
+    const flameMatOuter = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.80 });
+    const flameMatInner = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92 });
     const flames = [];
     [-1.55, 0, 1.55].forEach((fx, idx) => {
-      const fg = new THREE.Group();
-      fg.position.set(fx, -0.76, 0);
-      const outer = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.62, 16), flameMatOuter);
-      outer.position.y = 0.28;
-      const inner = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.38, 14), flameMatInner);
-      inner.position.y = 0.18;
-      fg.add(outer, inner);
-      burnerGroup.add(fg);
+      const fg = new THREE.Group(); fg.position.set(fx, -0.76, 0);
+      const outer = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.62, 16), flameMatOuter); outer.position.y = 0.28;
+      const inner = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.38, 14), flameMatInner); inner.position.y = 0.18;
+      fg.add(outer, inner); burnerGroup.add(fg);
       flames.push({ group: fg, isSide: idx !== 1 });
     });
 
-    // Tripod Rack supporting samples at y = -0.18
-    const rackTop = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.08, 1.45), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.6, metalness: 0.7, wireframe: false }));
-    rackTop.position.set(0, -0.22, 0);
-    [[-2.0, -0.6], [2.0, -0.6], [-2.0, 0.6], [2.0, 0.6]].forEach(([rx, rz]) => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 1.68, 10), matDarkIron);
-      leg.position.set(rx, -1.06, rz);
-      ordinaryGroup.add(leg);
-    });
+    const rackTop = new THREE.Mesh(new THREE.BoxGeometry(4.45, 0.08, 1.48), matFurnaceOuter); rackTop.position.set(0, -0.22, 0);
     ordinaryGroup.add(rackTop);
+    [[-2.02, -0.62], [2.02, -0.62], [-2.02, 0.62], [2.02, 0.62]].forEach(([rx, rz]) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 1.68, 10), matDarkIron);
+      leg.position.set(rx, -1.06, rz); ordinaryGroup.add(leg);
+    });
 
-    // 4.2 Realistic Samples: Dynamic Thermal-Gradient Iron Plate, Jagged Coal Chunk, Polished Silver Plate!
     function createGradientSampleTexture(baseHex, eps) {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 128;
-      const tex = new THREE.CanvasTexture(c);
-      return { canvas: c, ctx: c.getContext('2d'), tex, baseHex, eps };
+      const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+      return { canvas: c, ctx: c.getContext('2d'), tex: new THREE.CanvasTexture(c), baseHex, eps };
     }
-    const ironTexObj = createGradientSampleTexture('#334155', 0.58);
+    const ironTexObj   = createGradientSampleTexture('#475569', 0.58);
     const silverTexObj = createGradientSampleTexture('#e2e8f0', 0.13);
-    const coalTexObj = createGradientSampleTexture('#14171f', 0.94);
+    const coalTexObj   = createGradientSampleTexture('#181c26', 0.94);
 
     function redrawSampleHeatTex(obj, centerT, isSingleWide) {
       const { ctx, tex, baseHex, eps } = obj;
-      ctx.fillStyle = baseHex;
-      ctx.fillRect(0, 0, 256, 128);
-      // Subtle surface grain
+      ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 256, 128);
       ctx.fillStyle = 'rgba(0,0,0,0.12)';
-      for (let i = 0; i < 160; i++) {
-        ctx.fillRect((i * 37) % 256, (i * 53) % 128, 3, 2);
-      }
-      // Thermal emission radial gradient: HOT center directly over flame, COOLER edges!
+      for (let i = 0; i < 140; i++) ctx.fillRect((i * 37) % 256, (i * 53) % 128, 3, 2);
       const rgbC = tempToRGB(centerT);
       const edgeT = Math.max(300, centerT * (isSingleWide ? 0.62 : 0.78));
       const rgbE = tempToRGB(edgeT);
-      const aC = Math.min(0.95, rgbC.glow * eps * 0.85);
-      const aE = Math.min(0.95, rgbE.glow * eps * 0.55);
+      const aC = Math.min(0.95, rgbC.glow * eps * 0.90);
+      const aE = Math.min(0.95, rgbE.glow * eps * 0.56);
       if (aC > 0.01) {
         const g = ctx.createRadialGradient(128, 64, 12, 128, 64, 125);
         g.addColorStop(0.0, `rgba(${rgbC.r},${rgbC.g},${rgbC.b},${aC.toFixed(2)})`);
         g.addColorStop(0.6, `rgba(${rgbE.r},${rgbE.g},${rgbE.b},${aE.toFixed(2)})`);
         g.addColorStop(1.0, `rgba(${rgbE.r},${rgbE.g},${rgbE.b},${(aE * 0.35).toFixed(2)})`);
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, 256, 128);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 128);
       }
       tex.needsUpdate = true;
     }
 
-    // Build jagged realistic charcoal geometry (displaced vertices!)
     function createCoalGeometry(sx, sy, sz) {
       const geo = new THREE.DodecahedronGeometry(0.62, 1);
       const pos = geo.attributes.position;
@@ -698,106 +794,76 @@
       return geo;
     }
 
-    const matIronSample = new THREE.MeshStandardMaterial({ map: ironTexObj.tex, emissiveMap: ironTexObj.tex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.52, metalness: 0.65 });
-    const matSilverSample = new THREE.MeshStandardMaterial({ map: silverTexObj.tex, emissiveMap: silverTexObj.tex, emissive: 0xffffff, emissiveIntensity: 0.14, roughness: 0.08, metalness: 0.96 });
-    const matCoalSample = new THREE.MeshStandardMaterial({ map: coalTexObj.tex, emissiveMap: coalTexObj.tex, emissive: 0xffffff, emissiveIntensity: 0.88, roughness: 0.95, metalness: 0.04 });
+    const matIronSample   = new THREE.MeshStandardMaterial({ map: ironTexObj.tex,   emissiveMap: ironTexObj.tex,   emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.48, metalness: 0.38 });
+    const matSilverSample = new THREE.MeshStandardMaterial({ map: silverTexObj.tex, emissiveMap: silverTexObj.tex, emissive: 0xffffff, emissiveIntensity: 0.14, roughness: 0.10, metalness: 0.72 });
+    const matCoalSample   = new THREE.MeshStandardMaterial({ map: coalTexObj.tex,   emissiveMap: coalTexObj.tex,   emissive: 0xffffff, emissiveIntensity: 0.90, roughness: 0.95, metalness: 0.04 });
 
-    const singleIronMesh = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.22, 1.15), matIronSample);
-    singleIronMesh.position.set(0, -0.06, 0);
-    const singleSilverMesh = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.20, 1.15), matSilverSample);
-    singleSilverMesh.position.set(0, -0.07, 0);
-    const singleCoalMesh = new THREE.Mesh(createCoalGeometry(1.75, 0.58, 1.15), matCoalSample);
-    singleCoalMesh.position.set(0, 0.05, 0);
+    const singleIronMesh   = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.22, 1.15), matIronSample); singleIronMesh.position.set(0, -0.06, 0);
+    const singleSilverMesh = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.20, 1.15), matSilverSample); singleSilverMesh.position.set(0, -0.07, 0);
+    const singleCoalMesh   = new THREE.Mesh(createCoalGeometry(1.75, 0.58, 1.15), matCoalSample); singleCoalMesh.position.set(0, 0.05, 0);
 
-    // Side-by-side comparison group (Silver left, Iron middle, Coal right!)
     const all3Group = new THREE.Group();
-    const s3Silver = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.20, 1.05), matSilverSample);
-    s3Silver.position.set(-1.55, -0.07, 0);
-    const s3Iron = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.22, 1.05), matIronSample);
-    s3Iron.position.set(0, -0.06, 0);
-    const s3Coal = new THREE.Mesh(createCoalGeometry(1.05, 0.52, 0.95), matCoalSample);
-    s3Coal.position.set(1.55, 0.04, 0);
+    const s3Silver = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.20, 1.05), matSilverSample); s3Silver.position.set(-1.55, -0.07, 0);
+    const s3Iron   = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.22, 1.05), matIronSample);   s3Iron.position.set(0, -0.06, 0);
+    const s3Coal   = new THREE.Mesh(createCoalGeometry(1.05, 0.52, 0.95), matCoalSample);    s3Coal.position.set(1.55, 0.04, 0);
 
-    // Small crisp base plaques right under the 3 samples on the rack front edge
-    function makeMiniTag(txt) {
+    function makePlaque(txt) {
       const c = document.createElement('canvas'); c.width = 160; c.height = 48;
       const ctx = c.getContext('2d');
       ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 160, 48);
       ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3; ctx.strokeRect(2, 2, 156, 44);
       ctx.fillStyle = '#f8fafc'; ctx.font = '800 22px Cairo, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, 80, 26);
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.28), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
-      return m;
+      return new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.29), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
     }
-    const tSil = makeMiniTag('فضة مصقولة'); tSil.position.set(-1.55, -0.22, 0.74);
-    const tIrn = makeMiniTag('حديد خام');   tIrn.position.set(0, -0.22, 0.74);
-    const tCol = makeMiniTag('فحم معتم');   tCol.position.set(1.55, -0.22, 0.74);
-    all3Group.add(s3Silver, s3Iron, s3Coal, tSil, tIrn, tCol);
+    const pSil = makePlaque('فضة مصقولة'); pSil.position.set(-1.55, -0.22, 0.76);
+    const pIrn = makePlaque('حديد خام');   pIrn.position.set(0, -0.22, 0.76);
+    const pCol = makePlaque('فحم معتم');   pCol.position.set(1.55, -0.22, 0.76);
+    all3Group.add(s3Silver, s3Iron, s3Coal, pSil, pIrn, pCol);
 
-    // Clickable invisible surface hitbox over sample area so tapping moves the handheld thermocouple probe!
     const sampleTapHitbox = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.7, 1.4), new THREE.MeshBasicMaterial({ visible: false }));
     sampleTapHitbox.position.set(0, 0.05, 0);
     ordinaryGroup.add(singleIronMesh, singleSilverMesh, singleCoalMesh, all3Group, sampleTapHitbox);
 
-    // 4.3 Real Articulated Side Lab Spotlight on Proper Floor Stand (Clickable in 3D!)
-    const spotlightStandGroup = new THREE.Group();
-    ordinaryGroup.add(spotlightStandGroup);
-    const spBase = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 0.14, 20), matDarkIron);
-    spBase.position.set(-3.35, -1.83, 1.65);
-    const spPole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 3.55, 14), matSteel);
-    spPole.position.set(-3.35, -0.05, 1.65);
-    const spArm = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.95, 12), matBrass);
-    spArm.rotation.z = Math.PI / 2.6;
-    spArm.position.set(-2.98, 1.78, 1.52);
+    // Side Lab Spotlight on sturdy floor stand
+    const spBase = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 0.14, 20), matDarkIron); spBase.position.set(-3.35, -1.83, 1.65);
+    const spPole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 3.55, 14), matFurnaceOuter); spPole.position.set(-3.35, -0.05, 1.65);
+    const spArm  = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.95, 12), matBrass);
+    spArm.rotation.z = Math.PI / 2.6; spArm.position.set(-2.98, 1.78, 1.52);
 
-    const spHead = new THREE.Group();
-    spHead.position.set(-2.58, 1.88, 1.38);
-    spHead.lookAt(0, -0.05, 0);
-    const spCan = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.18, 0.52, 20), matSteel);
-    spCan.rotation.x = Math.PI / 2;
+    const spHead = new THREE.Group(); spHead.position.set(-2.58, 1.88, 1.38); spHead.lookAt(0, -0.05, 0);
+    const spCan = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.18, 0.52, 20), matFurnaceOuter); spCan.rotation.x = Math.PI / 2;
     const spLensMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-    const spLens = new THREE.Mesh(new THREE.CircleGeometry(0.24, 20), spLensMat);
-    spLens.position.z = 0.27;
-    const spConeMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.11, depthWrite: false, side: THREE.DoubleSide });
-    const spCone = new THREE.Mesh(new THREE.ConeGeometry(1.55, 3.2, 24, 1, true), spConeMat);
-    spCone.rotation.x = -Math.PI / 2;
-    spCone.position.z = 1.85;
+    const spLens = new THREE.Mesh(new THREE.CircleGeometry(0.24, 20), spLensMat); spLens.position.z = 0.27;
+    const spCone = new THREE.Mesh(new THREE.ConeGeometry(1.55, 3.2, 24, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }));
+    spCone.rotation.x = -Math.PI / 2; spCone.position.z = 1.85;
     const spHitbox = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.2), new THREE.MeshBasicMaterial({ visible: false }));
     spHead.add(spCan, spLens, spCone, spHitbox);
+    const labSpotLight = new THREE.PointLight(0xfffbeb, 2.8, 12); labSpotLight.position.set(-2.1, 1.6, 1.2);
+    ordinaryGroup.add(spBase, spPole, spArm, spHead, labSpotLight);
 
-    const labSpotLight = new THREE.PointLight(0xfffbeb, 2.6, 11);
-    labSpotLight.position.set(-2.1, 1.6, 1.2);
-    spotlightStandGroup.add(spBase, spPole, spArm, spHead, labSpotLight);
-
-    // 4.4 Stage 1 Interactive Handheld Thermocouple Probe + 3D Digital Meter
+    // Handheld Thermocouple Probe + Digital Meter
     const ordMeterGroup = new THREE.Group();
-    ordMeterGroup.position.set(3.25, -1.62, 1.35);
-    ordMeterGroup.rotation.y = -0.35;
-    ordinaryGroup.add(ordMeterGroup);
-    const omBox = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.62, 0.68), matDarkIron);
+    ordMeterGroup.position.set(3.25, -1.58, 1.35); ordMeterGroup.rotation.y = -0.35;
+    const omBox = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.68, 0.68), matDarkIron);
     const omCanvas = document.createElement('canvas'); omCanvas.width = 256; omCanvas.height = 112;
-    const omCtx = omCanvas.getContext('2d');
-    const omTex = new THREE.CanvasTexture(omCanvas);
-    const omScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.48), new THREE.MeshBasicMaterial({ map: omTex }));
+    const omCtx = omCanvas.getContext('2d'); const omTex = new THREE.CanvasTexture(omCanvas);
+    const omScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.28, 0.54), new THREE.MeshBasicMaterial({ map: omTex }));
     omScreen.position.set(0, 0.02, 0.35);
-    ordMeterGroup.add(omBox, omScreen);
+    ordMeterGroup.add(omBox, omScreen); ordinaryGroup.add(ordMeterGroup);
 
     const ordProbeGroup = new THREE.Group();
-    ordinaryGroup.add(ordProbeGroup);
     const opHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.62, 14), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 }));
     opHandle.position.set(0, 0.92, 0);
-    const opTip = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.014, 0.68, 12), matBrass);
-    opTip.position.set(0, 0.34, 0);
-    const opBead = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
-    opBead.position.set(0, 0.01, 0);
-    ordProbeGroup.add(opHandle, opTip, opBead);
+    const opTip = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.014, 0.68, 12), matBrass); opTip.position.set(0, 0.34, 0);
+    const opBead = new THREE.Mesh(new THREE.SphereGeometry(0.044, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfbbf24 })); opBead.position.set(0, 0.01, 0);
+    ordProbeGroup.add(opHandle, opTip, opBead); ordinaryGroup.add(ordProbeGroup);
 
     let ordProbeCable = null;
     function updateOrdThermocouple() {
       const px = state.ordProbeNorm * 1.55;
-      ordProbeGroup.position.set(px, 0.06, 0.12);
-      ordProbeGroup.rotation.z = -0.18;
-
+      ordProbeGroup.position.set(px, 0.06, 0.12); ordProbeGroup.rotation.z = -0.18;
       if (ordProbeCable) { ordinaryGroup.remove(ordProbeCable); ordProbeCable.geometry.dispose(); }
       const cCurve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(px + 0.22, 1.28, 0.12),
@@ -805,22 +871,17 @@
         new THREE.Vector3(2.85, -1.25, 1.45),
         new THREE.Vector3(3.05, -1.52, 1.35)
       ]);
-      ordProbeCable = new THREE.Mesh(new THREE.TubeGeometry(cCurve, 24, 0.022, 6, false), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+      ordProbeCable = new THREE.Mesh(new THREE.TubeGeometry(cCurve, 22, 0.022, 6, false), matCopper);
       ordinaryGroup.add(ordProbeCable);
 
-      // Compute local non-uniform temperature!
-      const isSingle = state.ordSample !== 'all3';
       let localT;
-      if (isSingle) {
-        // Center directly over Bunsen flame = ordTemp; drops significantly toward outer edges!
+      if (state.ordSample !== 'all3') {
         const r = Math.abs(state.ordProbeNorm);
         localT = Math.round((300 + (state.ordTemp - 300) * (1 - 0.42 * r * r)) / 10) * 10;
       } else {
-        // Over 3 nozzles at x = -1.55, 0, +1.55 -> hotter directly over a nozzle, cooler between!
         const distNozzle = Math.min(Math.abs(px + 1.55), Math.abs(px), Math.abs(px - 1.55));
         localT = Math.round((300 + (state.ordTemp - 300) * Math.max(0.55, 1 - 0.48 * distNozzle)) / 10) * 10;
       }
-
       document.getElementById('ord-probe-val').textContent = `${localT} K`;
       omCtx.fillStyle = '#080e1a'; omCtx.fillRect(0, 0, 256, 112);
       omCtx.strokeStyle = '#38bdf8'; omCtx.lineWidth = 5; omCtx.strokeRect(3, 3, 250, 106);
@@ -833,74 +894,271 @@
     }
 
     // =========================================================================
-    // 5. STAGE 2 SCENE: BLACKBODY FURNACE + PRISM SPECTROMETER + THERMOCOUPLE + GALVANOMETER
+    // 5. SHARED SPECTROMETER (PRISM + DOUBLE-SIDED CURVED SPECTRUM + THERMOCOUPLE + BIG GALVANOMETER)
     // =========================================================================
-    const furnaceGroup = new THREE.Group();
-    scene.add(furnaceGroup);
+    const specGroup = new THREE.Group();
+    scene.add(specGroup);
 
-    const FX = -2.35, FY = 0.25;
-    const CAV_W = 2.75, CAV_H = 2.15, CAV_D = 2.15, WALL_T = 0.32;
+    const PRISM_X = 0.85, FY = 0.25;
     const PINHOLE_R = 0.20;
+    const FX = -2.35;
+    const CAV_W = 2.75, CAV_H = 2.15, CAV_D = 2.15, WALL_T = 0.32;
     const PINHOLE_X = FX + CAV_W / 2 + WALL_T; // -0.655
+    const ARC_R = 2.60;
+    const ARC_ANG_MIN = -0.68; // u = 0 (UV)
+    const ARC_ANG_MAX =  0.68; // u = 1 (IR)
 
-    const furnaceHousing = new THREE.Group();
-    furnaceHousing.position.set(FX, FY, 0);
-    furnaceGroup.add(furnaceHousing);
+    function uToArcPos(u, radius = ARC_R, y = FY) {
+      const ang = ARC_ANG_MIN + u * (ARC_ANG_MAX - ARC_ANG_MIN);
+      return new THREE.Vector3(PRISM_X + radius * Math.cos(ang), y, radius * Math.sin(ang));
+    }
 
-    // 4 Sturdy Feet resting flush on bench
-    [[-1.32, -0.92], [1.32, -0.92], [-1.32, 0.92], [1.32, 0.92]].forEach(([x, z]) => {
-      const f = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.78, 14), matDarkIron);
-      f.position.set(x, -(CAV_H / 2 + WALL_T + 0.39), z);
-      furnaceHousing.add(f);
+    // Collimator Slit Stand
+    const slitX = (PINHOLE_X + PRISM_X) * 0.5 - 0.05;
+    const slitStand = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.18, 1.55, 14), matDarkIron); slitStand.position.set(slitX, -1.12, 0);
+    const slitPlateL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.36), matFurnaceTrim); slitPlateL.position.set(slitX, FY, -0.32);
+    const slitPlateR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.36), matFurnaceTrim); slitPlateR.position.set(slitX, FY, 0.32);
+    const slitTop = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.22, 1.0), matFurnaceTrim); slitTop.position.set(slitX, FY + 0.42, 0);
+    const slitBot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.22, 1.0), matFurnaceTrim); slitBot.position.set(slitX, FY - 0.42, 0);
+    specGroup.add(slitStand, slitPlateL, slitPlateR, slitTop, slitBot);
+
+    // Fluorite/Rock-salt Prism (vivid cyan crystal + bright crisp wireframe edges!)
+    const prismStand = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.38, 1.54, 16), matDarkIron); prismStand.position.set(PRISM_X, -1.12, 0);
+    const prismTable = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.80, 0.13, 24), matBrass); prismTable.position.set(PRISM_X, FY - 0.56, 0);
+    const prismGeo = new THREE.CylinderGeometry(0.64, 0.64, 1.08, 3);
+    const prismMesh = new THREE.Mesh(prismGeo, new THREE.MeshPhongMaterial({
+      color: 0x7dd3fc, emissive: 0x0284c7, emissiveIntensity: 0.28, specular: 0xffffff, shininess: 140,
+      transparent: true, opacity: 0.56, side: THREE.DoubleSide
+    }));
+    prismMesh.position.set(PRISM_X, FY, 0); prismMesh.rotation.y = Math.PI / 6;
+    const prismEdges = new THREE.LineSegments(new THREE.EdgesGeometry(prismGeo), new THREE.LineBasicMaterial({ color: 0xe0f2fe }));
+    prismEdges.position.copy(prismMesh.position); prismEdges.rotation.copy(prismMesh.rotation);
+    specGroup.add(prismStand, prismTable, prismMesh, prismEdges);
+
+    // Bold Main Collimated Incoming Beam
+    const mainBeamMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.55, depthWrite: false });
+    const mainBeamMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, PRISM_X - PINHOLE_X, 16, 1, false), mainBeamMat);
+    mainBeamMesh.rotation.z = Math.PI / 2; mainBeamMesh.position.set((PINHOLE_X + PRISM_X) / 2, FY, 0);
+    specGroup.add(mainBeamMesh);
+
+    // Curved Brass Rail Track + Support Legs
+    const arcPts = [];
+    for (let i = 0; i <= 40; i++) arcPts.push(uToArcPos(i / 40, ARC_R, FY - 0.56));
+    specGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arcPts), 48, 0.068, 10, false), matBrass));
+    [0.05, 0.50, 0.95].forEach(u => {
+      const p = uToArcPos(u, ARC_R, FY - 0.56);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 1.56, 10), matDarkIron);
+      leg.position.set(p.x, -1.11, p.z); specGroup.add(leg);
     });
 
-    // Insulated Steel Shell + Refractory Inner Walls
-    const backO = new THREE.Mesh(new THREE.BoxGeometry(CAV_W + WALL_T * 2, CAV_H + WALL_T * 2, WALL_T), matSteel);
-    backO.position.set(0, 0, -(CAV_D / 2 + WALL_T / 2));
-    const backI = new THREE.Mesh(new THREE.BoxGeometry(CAV_W, CAV_H, 0.08), matBrick);
-    backI.position.set(0, 0, -CAV_D / 2 + 0.04);
+    // Curved Spectrum Projection Band — THREE.DoubleSide so vivid from BOTH front & back!
+    const arcSpan = ARC_ANG_MAX - ARC_ANG_MIN;
+    const arcScreenCanvas = document.createElement('canvas'); arcScreenCanvas.width = 512; arcScreenCanvas.height = 128;
+    const arcScreenCtx = arcScreenCanvas.getContext('2d'); const arcScreenTex = new THREE.CanvasTexture(arcScreenCanvas);
+    const arcCylGeo = new THREE.CylinderGeometry(ARC_R + 0.22, ARC_R + 0.22, 0.92, 44, 1, true, Math.PI / 2 - ARC_ANG_MAX, arcSpan);
+    const arcScreenMesh = new THREE.Mesh(arcCylGeo, new THREE.MeshBasicMaterial({ map: arcScreenTex, side: THREE.DoubleSide }));
+    arcScreenMesh.position.set(PRISM_X, FY, 0);
+    specGroup.add(arcScreenMesh);
 
-    const leftO = new THREE.Mesh(new THREE.BoxGeometry(WALL_T, CAV_H + WALL_T * 2, CAV_D + WALL_T * 2), matSteel);
-    leftO.position.set(-(CAV_W / 2 + WALL_T / 2), 0, 0);
-    const leftI = new THREE.Mesh(new THREE.BoxGeometry(0.08, CAV_H, CAV_D), matBrick);
-    leftI.position.set(-CAV_W / 2 + 0.04, 0, 0);
+    [FY + 0.48, FY - 0.48].forEach(by => {
+      const tPts = [];
+      for (let i = 0; i <= 32; i++) tPts.push(uToArcPos(i / 32, ARC_R + 0.22, by));
+      specGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tPts), 36, 0.032, 8, false), matBrass));
+    });
 
-    const topO = new THREE.Mesh(new THREE.BoxGeometry(CAV_W + WALL_T * 2, WALL_T, CAV_D + WALL_T * 2), matSteel);
-    topO.position.set(0, CAV_H / 2 + WALL_T / 2, 0);
-    const topI = new THREE.Mesh(new THREE.BoxGeometry(CAV_W, 0.08, CAV_D), matBrick);
-    topI.position.set(0, CAV_H / 2 - 0.04, 0);
+    // Non-mirrored floating region tags directly above the arc
+    const arcTagUV  = createMiniTagSprite('UV', 'rgba(88,28,135,0.92)', '#e9d5ff', 100, 46, 0.62);
+    const arcTagVis = createMiniTagSprite('مرئي', 'rgba(6,78,59,0.92)', '#6ee7b7', 110, 46, 0.68);
+    const arcTagIR  = createMiniTagSprite('IR (حراري)', 'rgba(127,29,29,0.92)', '#fca5a5', 165, 46, 0.95);
+    arcTagUV.position.copy(uToArcPos(0.11, ARC_R + 0.22, FY + 0.78));
+    arcTagVis.position.copy(uToArcPos(0.34, ARC_R + 0.22, FY + 0.78));
+    arcTagIR.position.copy(uToArcPos(0.75, ARC_R + 0.22, FY + 0.78));
+    specGroup.add(arcTagUV, arcTagVis, arcTagIR);
 
-    const botO = new THREE.Mesh(new THREE.BoxGeometry(CAV_W + WALL_T * 2, WALL_T, CAV_D + WALL_T * 2), matSteel);
-    botO.position.set(0, -(CAV_H / 2 + WALL_T / 2), 0);
-    const botI = new THREE.Mesh(new THREE.BoxGeometry(CAV_W, 0.08, CAV_D), matBrick);
-    botI.position.set(0, -(CAV_H / 2 - 0.04), 0);
+    function redrawArcSpectrum() {
+      const ctx = arcScreenCtx;
+      ctx.fillStyle = '#09101d'; ctx.fillRect(0, 0, 512, 128);
+      if (state.stage === 'furnace' && !state.shutterOpen) {
+        ctx.fillStyle = '#94a3b8'; ctx.font = '800 22px Cairo, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('المصراع مغلق — لا يوجد إشعاع', 256, 64);
+        arcScreenTex.needsUpdate = true;
+        return;
+      }
 
-    // Clean front cover wall (ONLY visible when cutaway is closed — ZERO floating sliding door!)
-    const frontCover = new THREE.Mesh(new THREE.BoxGeometry(CAV_W + WALL_T * 1.9, CAV_H + WALL_T * 1.9, WALL_T * 0.8), matSteel);
-    frontCover.position.set(0, 0, CAV_D / 2 + WALL_T * 0.45);
-    frontCover.visible = false;
-    furnaceHousing.add(backO, backI, leftO, leftI, topO, topI, botO, botI, frontCover);
+      const T = getActiveTemp();
+      const isCl = isFurnaceClassical();
+      const lamPeak = (B_WIEN / T) * 1e9;
+      const pk = Math.max(1e-30, planckB(lamPeak, T));
+      const visScale = Math.min(1.0, Math.max(0.18, tempToRGB(T).glow * 0.95));
 
-    // Right Wall (+X) with real extruded circular Pinhole
+      for (let x = 0; x < 512; x += 2) {
+        const u = 1.0 - (x / 512);
+        const lam = uToLambda(u);
+        if (lam >= 400 && lam <= 700) {
+          const rel = isCl ? 0.95 : Math.max(0.14, Math.min(1.0, (planckB(lam, T) / pk) * visScale));
+          let rr = 0, gg = 0, bb = 0;
+          if (lam >= 620) { rr = 255; gg = (700 - lam) / 80 * 95; }
+          else if (lam >= 580) { rr = 255; gg = 95 + (620 - lam) / 40 * 160; }
+          else if (lam >= 510) { rr = (lam - 510) / 70 * 255; gg = 255; }
+          else if (lam >= 470) { gg = 255; bb = (510 - lam) / 40 * 255; }
+          else { rr = (470 - lam) / 70 * 160; gg = (lam - 400) / 70 * 110; bb = 255; }
+          ctx.fillStyle = `rgb(${Math.round(rr * rel)},${Math.round(gg * rel)},${Math.round(bb * rel)})`;
+          ctx.fillRect(x, 10, 2, 108);
+        } else if (lam < 400) {
+          const a = isCl
+            ? Math.min(0.98, 0.55 + ((400 - lam) / 280) * 0.45)
+            : (0.10 + Math.min(1.0, planckB(lam, T) / pk) * 0.72);
+          ctx.fillStyle = isCl ? `rgba(217,70,239,${a.toFixed(2)})` : `rgba(168,85,247,${a.toFixed(2)})`;
+          ctx.fillRect(x, 10, 2, 108);
+        } else {
+          const a = 0.08 + Math.min(1.0, planckB(lam, T) / pk) * 0.58;
+          ctx.fillStyle = `rgba(220,38,38,${a.toFixed(2)})`;
+          ctx.fillRect(x, 10, 2, 108);
+        }
+      }
+      [400, 700].forEach(bLam => {
+        const bx = Math.round((1.0 - lambdaToU(bLam)) * 512);
+        ctx.fillStyle = 'rgba(255,255,255,0.80)'; ctx.fillRect(bx - 1, 6, 3, 116);
+      });
+      arcScreenTex.needsUpdate = true;
+    }
+
+    // 7 Bold Dispersed Fan Rays from Prism to Arc
+    const dispFans = [];
+    [0.08, 0.17, 0.27, 0.34, 0.41, 0.58, 0.82].forEach(u => {
+      const tgt = uToArcPos(u, ARC_R + 0.16, FY);
+      const c = new THREE.LineCurve3(new THREE.Vector3(PRISM_X + 0.22, FY, 0), tgt);
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false });
+      const m = new THREE.Mesh(new THREE.TubeGeometry(c, 6, 0.036, 7, false), mat);
+      specGroup.add(m); dispFans.push({ mesh: m, mat, u });
+    });
+
+    // Movable Blackened Thermocouple Carriage on Arc
+    const detectorCarriage = new THREE.Group(); specGroup.add(detectorCarriage);
+    const carBase = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.40), matFurnaceOuter); carBase.position.set(0, -0.56, 0);
+    const carStem = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.54, 12), matBrass); carStem.position.set(0, -0.26, 0);
+    const carBody = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.38, 18), matDarkIron); carBody.rotation.z = Math.PI / 2;
+    const carSensor = new THREE.Mesh(new THREE.ConeGeometry(0.145, 0.20, 16), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.92 }));
+    carSensor.rotation.z = -Math.PI / 2; carSensor.position.set(-0.22, 0, 0);
+    const carRim = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.022, 8, 20), matBrass); carRim.rotation.y = Math.PI / 2; carRim.position.set(-0.18, 0, 0);
+    const carKnob = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 14), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.28 })); carKnob.position.set(0, 0.32, 0);
+    const carHitbox = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.4, 1.2), new THREE.MeshBasicMaterial({ visible: false }));
+    detectorCarriage.add(carBase, carStem, carBody, carSensor, carRim, carKnob, carHitbox);
+
+    const arcHitboxGeo = new THREE.CylinderGeometry(ARC_R + 0.38, ARC_R + 0.38, 1.3, 24, 1, true, Math.PI / 2 - ARC_ANG_MAX, arcSpan);
+    const arcHitbox = new THREE.Mesh(arcHitboxGeo, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
+    arcHitbox.position.set(PRISM_X, FY - 0.12, 0); specGroup.add(arcHitbox);
+
+    // ENLARGED, CRISP 3D SENSITIVE GALVANOMETER
+    const GALV_X = 2.65, GALV_Y = -1.08, GALV_Z = 2.38;
+    const galvGroup = new THREE.Group();
+    galvGroup.position.set(GALV_X, GALV_Y, GALV_Z); galvGroup.rotation.y = -0.22;
+    specGroup.add(galvGroup);
+
+    const gCase  = new THREE.Mesh(new THREE.BoxGeometry(2.15, 1.42, 0.80), matDarkIron);
+    const gBezel = new THREE.Mesh(new THREE.BoxGeometry(2.00, 1.26, 0.08), matFurnaceOuter); gBezel.position.z = 0.39;
+    const gLedMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+    const gLed = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 12), gLedMat); gLed.position.set(0.82, 0.50, 0.44);
+
+    const gDialCanvas = document.createElement('canvas'); gDialCanvas.width = 512; gDialCanvas.height = 320;
+    const gDialCtx = gDialCanvas.getContext('2d');
+    function drawGalvDialFace() {
+      const ctx = gDialCtx;
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, 512, 320);
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, 502, 310);
+      const cx = 256, cy = 278, r = 198;
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI * 1.18, Math.PI * 1.82); ctx.stroke();
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 14;
+      ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI * 1.74, Math.PI * 1.85); ctx.stroke();
+      for (let i = 0; i <= 10; i++) {
+        const a = Math.PI * (1.18 + (i / 10) * 0.64);
+        ctx.strokeStyle = i >= 9 ? '#dc2626' : '#0f172a'; ctx.lineWidth = i % 2 === 0 ? 5 : 3;
+        ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (r - 22), cy + Math.sin(a) * (r - 22));
+        ctx.lineTo(cx + Math.cos(a) * (r + 8), cy + Math.sin(a) * (r + 8)); ctx.stroke();
+      }
+      ctx.fillStyle = '#0f172a'; ctx.font = '800 32px Cairo, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('جلفانومتر حساس (θ ∝ I)', 256, 44);
+      ctx.font = '800 28px Cairo, sans-serif';
+      ctx.fillText('0', 62, 206); ctx.fillText('50%', 256, 108);
+      ctx.fillStyle = '#dc2626'; ctx.fillText('∞!', 452, 202);
+      ctx.fillStyle = '#0284c7'; ctx.font = '800 24px Cairo, sans-serif';
+      ctx.fillText('تيار المزدوج الحراري (سيبك)', 256, 298);
+    }
+    drawGalvDialFace();
+    const gDialMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.88, 1.15), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gDialCanvas) }));
+    gDialMesh.position.z = 0.44;
+    const galvNeedlePivot = new THREE.Group(); galvNeedlePivot.position.set(0, -0.42, 0.48);
+    const gNeedle = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.88, 0.024), new THREE.MeshBasicMaterial({ color: 0xdc2626 })); gNeedle.position.y = 0.44;
+    const gCap = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 16), matBrass); gCap.rotation.x = Math.PI / 2;
+    galvNeedlePivot.add(gNeedle, gCap);
+    const gTermL = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.16, 12), matBrass); gTermL.position.set(-0.62, 0.76, 0);
+    const gTermR = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.16, 12), matBrass); gTermR.position.set(0.62, 0.76, 0);
+    galvGroup.add(gCase, gBezel, gLed, gDialMesh, galvNeedlePivot, gTermL, gTermR);
+
+    let detCableMesh = null;
+    function updateDetectorPositionAndWire() {
+      const pos = uToArcPos(state.detU, ARC_R, FY);
+      detectorCarriage.position.copy(pos);
+      detectorCarriage.rotation.y = -(ARC_ANG_MIN + state.detU * (ARC_ANG_MAX - ARC_ANG_MIN));
+      if (detCableMesh) { specGroup.remove(detCableMesh); detCableMesh.geometry.dispose(); }
+      const cCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(pos.x, pos.y - 0.62, pos.z),
+        new THREE.Vector3(pos.x + 0.30, -1.68, pos.z + 0.55),
+        new THREE.Vector3(GALV_X - 0.75, -1.35, GALV_Z - 0.62),
+        new THREE.Vector3(GALV_X - 0.58, GALV_Y + 0.74, GALV_Z)
+      ]);
+      detCableMesh = new THREE.Mesh(new THREE.TubeGeometry(cCurve, 24, 0.032, 7, false), matCopper);
+      specGroup.add(detCableMesh);
+    }
+
+    // =========================================================================
+    // 6. TAB 2 ONLY: BLACKBODY CAVITY FURNACE (SIDE-HINGED DOOR + PINHOLE SHUTTER + CHARGES & WAVES)
+    // =========================================================================
+    const furnaceOnlyGroup = new THREE.Group(); scene.add(furnaceOnlyGroup);
+    const furnaceHousing = new THREE.Group(); furnaceHousing.position.set(FX, FY, 0); furnaceOnlyGroup.add(furnaceHousing);
+
+    const OUT_W = CAV_W + WALL_T * 2; // 3.39
+    const OUT_H = CAV_H + WALL_T * 2; // 2.79
+    const OUT_D = CAV_D + WALL_T * 2; // 2.79
+
+    [[-1.34, -0.98], [1.34, -0.98], [-1.34, 0.98], [1.34, 0.98]].forEach(([x, z]) => {
+      const f = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.78, 16), matDarkIron);
+      f.position.set(x, -(OUT_H / 2 + 0.39), z); furnaceHousing.add(f);
+    });
+
+    const backO = new THREE.Mesh(new THREE.BoxGeometry(OUT_W, OUT_H, WALL_T), matFurnaceOuter); backO.position.set(0, 0, -(CAV_D / 2 + WALL_T / 2));
+    const backI = new THREE.Mesh(new THREE.BoxGeometry(CAV_W, CAV_H, 0.08), matBrick); backI.position.set(0, 0, -CAV_D / 2 + 0.04);
+    const leftO = new THREE.Mesh(new THREE.BoxGeometry(WALL_T, OUT_H, OUT_D), matFurnaceOuter); leftO.position.set(-(CAV_W / 2 + WALL_T / 2), 0, 0);
+    const leftI = new THREE.Mesh(new THREE.BoxGeometry(0.08, CAV_H, CAV_D), matBrick); leftI.position.set(-CAV_W / 2 + 0.04, 0, 0);
+    const topO  = new THREE.Mesh(new THREE.BoxGeometry(OUT_W, WALL_T, OUT_D), matFurnaceOuter); topO.position.set(0, CAV_H / 2 + WALL_T / 2, 0);
+    const topI  = new THREE.Mesh(new THREE.BoxGeometry(CAV_W, 0.08, CAV_D), matBrick); topI.position.set(0, CAV_H / 2 - 0.04, 0);
+    const botO  = new THREE.Mesh(new THREE.BoxGeometry(OUT_W, WALL_T, OUT_D), matFurnaceOuter); botO.position.set(0, -(CAV_H / 2 + WALL_T / 2), 0);
+    const botI  = new THREE.Mesh(new THREE.BoxGeometry(CAV_W, 0.08, CAV_D), matBrick); botI.position.set(0, -(CAV_H / 2 - 0.04), 0);
+    furnaceHousing.add(backO, backI, leftO, leftI, topO, topI, botO, botI);
+
+    // Front brass corner strips
+    [-(CAV_W / 2 + WALL_T * 0.5), +(CAV_W / 2 + WALL_T * 0.5)].forEach(tx => {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.08, OUT_H + 0.02, 0.05), matBrass);
+      strip.position.set(tx, 0, OUT_D / 2 - 0.14); furnaceHousing.add(strip);
+    });
+
+    // Right wall (+X) with real extruded circular pinhole
     const rShape = new THREE.Shape();
-    const rW = CAV_D + WALL_T * 2, rH = CAV_H + WALL_T * 2;
-    rShape.moveTo(-rW / 2, -rH / 2); rShape.lineTo(rW / 2, -rH / 2);
-    rShape.lineTo(rW / 2, rH / 2);   rShape.lineTo(-rW / 2, rH / 2);
-    rShape.closePath();
+    rShape.moveTo(-OUT_D / 2, -OUT_H / 2); rShape.lineTo(OUT_D / 2, -OUT_H / 2);
+    rShape.lineTo(OUT_D / 2, OUT_H / 2);   rShape.lineTo(-OUT_D / 2, OUT_H / 2); rShape.closePath();
     const pHole = new THREE.Path(); pHole.absarc(0, 0, PINHOLE_R, 0, Math.PI * 2, true);
     rShape.holes.push(pHole);
-    const rightWallMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(rShape, { depth: WALL_T, bevelEnabled: false, curveSegments: 28 }), matSteel);
-    rightWallMesh.rotation.y = Math.PI / 2;
-    rightWallMesh.position.set(CAV_W / 2, 0, 0);
+    const rightWallMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(rShape, { depth: WALL_T, bevelEnabled: false, curveSegments: 28 }), matFurnaceOuter);
+    rightWallMesh.rotation.y = Math.PI / 2; rightWallMesh.position.set(CAV_W / 2, 0, 0);
     furnaceHousing.add(rightWallMesh);
 
-    const nozzleRing = new THREE.Mesh(new THREE.TorusGeometry(PINHOLE_R + 0.035, 0.048, 12, 28), matBrass);
-    nozzleRing.rotation.y = Math.PI / 2;
-    nozzleRing.position.set(CAV_W / 2 + WALL_T + 0.02, 0, 0);
-    const pinholeGlowMat = new THREE.MeshBasicMaterial({ color: 0x05070c });
+    const nozzleRing = new THREE.Mesh(new THREE.TorusGeometry(PINHOLE_R + 0.04, 0.052, 12, 28), matBrass);
+    nozzleRing.rotation.y = Math.PI / 2; nozzleRing.position.set(OUT_W / 2 + 0.02, 0, 0);
+    const pinholeGlowMat = new THREE.MeshBasicMaterial({ color: 0x0a0d16 });
     const pinholeGlowDisk = new THREE.Mesh(new THREE.CircleGeometry(PINHOLE_R * 0.96, 24), pinholeGlowMat);
-    pinholeGlowDisk.rotation.y = Math.PI / 2;
-    pinholeGlowDisk.position.set(CAV_W / 2 + WALL_T - 0.01, 0, 0);
+    pinholeGlowDisk.rotation.y = Math.PI / 2; pinholeGlowDisk.position.set(OUT_W / 2 - 0.01, 0, 0);
     furnaceHousing.add(nozzleRing, pinholeGlowDisk);
 
     // Heating coils along top & bottom inside cavity
@@ -910,93 +1168,115 @@
         const u = i / 32;
         pts.push(new THREE.Vector3(-CAV_W * 0.42 + u * (CAV_W * 0.84), ySign * (CAV_H / 2 - 0.14), Math.sin(u * Math.PI * 8) * 0.36));
       }
-      furnaceHousing.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.042, 8, false), matHeaterCoil));
+      furnaceHousing.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.045, 8, false), matHeaterCoil));
     }
 
-    // Internal Cavity Thermocouple inserted cleanly through top wall (Proves uniform equilibrium T!)
-    const tcCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.22, 14), matBrass);
-    tcCollar.position.set(-0.75, CAV_H / 2 + WALL_T + 0.08, -0.2);
-    const tcRod = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.025, 1.05, 10), matBrass);
-    tcRod.position.set(-0.75, CAV_H / 2 - 0.18, -0.2);
-    const tcJunction = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
-    tcJunction.position.set(-0.75, CAV_H / 2 - 0.70, -0.2);
-    furnaceHousing.add(tcCollar, tcRod, tcJunction);
+    // SIDE-HINGED FURNACE DOOR on two real brass barrel hinges (front-left edge)
+    const hingeX = -OUT_W / 2;
+    const hingeZ = +OUT_D / 2;
+    [-0.85, +0.85].forEach(hy => {
+      const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.088, 0.36, 14), matBrass);
+      hinge.position.set(hingeX, hy, hingeZ + 0.04); furnaceHousing.add(hinge);
+    });
 
-    // Unobstructed Top-Front LED Temperature Screen (wired directly to internal thermocouple!)
-    const ledCanvas = document.createElement('canvas'); ledCanvas.width = 256; ledCanvas.height = 96;
-    const ledCtx = ledCanvas.getContext('2d');
-    const ledTex = new THREE.CanvasTexture(ledCanvas);
-    const ledFrame = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.48, 0.10), matDarkIron);
-    ledFrame.position.set(0, CAV_H / 2 + WALL_T * 0.52, CAV_D / 2 + WALL_T * 0.96);
-    const ledScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.20, 0.38), new THREE.MeshBasicMaterial({ map: ledTex }));
-    ledScreen.position.set(0, CAV_H / 2 + WALL_T * 0.52, CAV_D / 2 + WALL_T * 1.02);
-    furnaceHousing.add(ledFrame, ledScreen);
+    const doorPivot = new THREE.Group();
+    doorPivot.position.set(hingeX, 0, hingeZ + 0.02);
+    furnaceHousing.add(doorPivot);
 
-    // Subtle wire from internal thermocouple top to LED box
-    const tcWire = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.75, CAV_H / 2 + WALL_T + 0.18, -0.2),
-      new THREE.Vector3(-0.45, CAV_H / 2 + WALL_T + 0.34, 0.65),
-      new THREE.Vector3(-0.15, CAV_H / 2 + WALL_T * 0.75, CAV_D / 2 + WALL_T * 0.92)
+    const dShape = new THREE.Shape();
+    dShape.moveTo(0, -OUT_H / 2 + 0.04); dShape.lineTo(OUT_W - 0.04, -OUT_H / 2 + 0.04);
+    dShape.lineTo(OUT_W - 0.04, OUT_H / 2 - 0.04); dShape.lineTo(0, OUT_H / 2 - 0.04); dShape.closePath();
+    const wHole = new THREE.Path();
+    wHole.moveTo(1.05, -0.45); wHole.lineTo(2.35, -0.45); wHole.lineTo(2.35, 0.45); wHole.lineTo(1.05, 0.45); wHole.closePath();
+    dShape.holes.push(wHole);
+
+    const doorBody = new THREE.Mesh(new THREE.ExtrudeGeometry(dShape, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }), matFurnaceOuter);
+    const doorWinFrameT = new THREE.Mesh(new THREE.BoxGeometry(1.40, 0.08, 0.06), matBrass); doorWinFrameT.position.set(1.70, 0.46, 0.17);
+    const doorWinFrameB = new THREE.Mesh(new THREE.BoxGeometry(1.40, 0.08, 0.06), matBrass); doorWinFrameB.position.set(1.70, -0.46, 0.17);
+    const doorWinFrameL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.00, 0.06), matBrass); doorWinFrameL.position.set(1.04, 0, 0.17);
+    const doorWinFrameR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.00, 0.06), matBrass); doorWinFrameR.position.set(2.36, 0, 0.17);
+    const doorGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.26, 0.86),
+      new THREE.MeshBasicMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.18, side: THREE.DoubleSide }));
+    doorGlass.position.set(1.70, 0, 0.09);
+    const dHandleBar = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.72, 12), matCopper); dHandleBar.position.set(OUT_W - 0.32, 0, 0.32);
+    const dPostTop = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.16, 10), matBrass); dPostTop.rotation.x = Math.PI / 2; dPostTop.position.set(OUT_W - 0.32, 0.28, 0.24);
+    const dPostBot = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.16, 10), matBrass); dPostBot.rotation.x = Math.PI / 2; dPostBot.position.set(OUT_W - 0.32, -0.28, 0.24);
+    const doorHitbox = new THREE.Mesh(new THREE.BoxGeometry(OUT_W, OUT_H, 0.65), new THREE.MeshBasicMaterial({ visible: false }));
+    doorHitbox.position.set(OUT_W / 2, 0, 0.15);
+    doorPivot.add(doorBody, doorWinFrameT, doorWinFrameB, doorWinFrameL, doorWinFrameR, doorGlass, dHandleBar, dPostTop, dPostBot, doorHitbox);
+    doorPivot.rotation.y = state.doorAngle;
+
+    // INTERACTIVE GUILLOTINE PINHOLE SHUTTER
+    const shutterFrameX = OUT_W / 2 + 0.09;
+    const shutterGuideL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.88, 0.06), matBrass); shutterGuideL.position.set(shutterFrameX, 0.12, -0.30);
+    const shutterGuideR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.88, 0.06), matBrass); shutterGuideR.position.set(shutterFrameX, 0.12, 0.30);
+    const shutterBaseBar = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.68), matBrass); shutterBaseBar.position.set(shutterFrameX, -0.30, 0);
+    furnaceHousing.add(shutterGuideL, shutterGuideR, shutterBaseBar);
+
+    const shutterBladeGroup = new THREE.Group();
+    shutterBladeGroup.position.set(shutterFrameX, state.shutterY, 0);
+    const shutterPlate = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.52, 0.54), matDarkIron);
+    const shutterKnobStem = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.22, 10), matBrass); shutterKnobStem.position.y = 0.34;
+    const shutterKnob = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.32 })); shutterKnob.position.y = 0.48;
+    const shutterHitbox = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.35, 0.95), new THREE.MeshBasicMaterial({ visible: false })); shutterHitbox.position.y = 0.15;
+    shutterBladeGroup.add(shutterPlate, shutterKnobStem, shutterKnob, shutterHitbox);
+    furnaceHousing.add(shutterBladeGroup);
+
+    // Internal Thermocouple + NEAT Top-Front LED Console Box
+    const tcFlange = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.16, 14), matBrass); tcFlange.position.set(0.0, OUT_H / 2 + 0.06, 0.15);
+    const tcRod = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.025, 0.92, 10), matBrass); tcRod.position.set(0.0, OUT_H / 2 - 0.36, 0.15);
+    const tcTip = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfbbf24 })); tcTip.position.set(0.0, OUT_H / 2 - 0.80, 0.15);
+    const ledHousing = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.56, 0.36), matDarkIron); ledHousing.position.set(0.0, OUT_H / 2 + 0.28, OUT_D / 2 - 0.22);
+    const ledCanvas = document.createElement('canvas'); ledCanvas.width = 320; ledCanvas.height = 112;
+    const ledCtx = ledCanvas.getContext('2d'); const ledTex = new THREE.CanvasTexture(ledCanvas);
+    const ledScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.44), new THREE.MeshBasicMaterial({ map: ledTex }));
+    ledScreen.position.set(0.0, OUT_H / 2 + 0.28, OUT_D / 2 - 0.035);
+    const tcConduit = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.0, OUT_H / 2 + 0.14, 0.15),
+      new THREE.Vector3(0.0, OUT_H / 2 + 0.26, 0.55),
+      new THREE.Vector3(0.0, OUT_H / 2 + 0.28, OUT_D / 2 - 0.36)
     ]);
-    furnaceHousing.add(new THREE.Mesh(new THREE.TubeGeometry(tcWire, 20, 0.022, 6, false), new THREE.MeshStandardMaterial({ color: 0xf59e0b })));
+    furnaceHousing.add(tcFlange, tcRod, tcTip, ledHousing, ledScreen, new THREE.Mesh(new THREE.TubeGeometry(tcConduit, 16, 0.028, 8, false), matCopper));
 
-    // 5.1 Embedded Wall Charge Oscillators (Clean atomic dipole sockets — NO lollipops!)
-    const oscillatorsGroup = new THREE.Group();
-    furnaceHousing.add(oscillatorsGroup);
-
+    // Embedded Atomic Dipole Wall Charges (back wall)
+    const oscillatorsGroup = new THREE.Group(); furnaceHousing.add(oscillatorsGroup);
     const OSC_BANDS = [
-      { id: 'ir',  y: -0.58, lamNm: 3200, freq: 4.0,  col: 0xf43f5e },
+      { id: 'ir',  y: -0.60, lamNm: 3200, freq: 4.0,  col: 0xf43f5e },
       { id: 'vis', y:  0.00, lamNm:  550, freq: 8.5,  col: 0x10b981 },
-      { id: 'uv',  y:  0.58, lamNm:  250, freq: 16.0, col: 0xa855f7 }
+      { id: 'uv',  y:  0.60, lamNm:  250, freq: 16.0, col: 0xa855f7 }
     ];
     const wallOscillators = [];
-    const socketGeo = new THREE.TorusGeometry(0.15, 0.024, 8, 20);
-    const dipoleGeo = new THREE.SphereGeometry(0.088, 14, 14);
-    const haloGeo = new THREE.RingGeometry(0.10, 0.18, 20);
-
+    const sockGeo = new THREE.TorusGeometry(0.15, 0.028, 8, 20);
+    const dipGeo = new THREE.SphereGeometry(0.10, 14, 14);
+    const halGeo = new THREE.RingGeometry(0.11, 0.21, 20);
     OSC_BANDS.forEach(band => {
       for (let c = 0; c < 4; c++) {
-        const bx = -0.96 + c * 0.64;
-        const bz = -CAV_D / 2 + 0.12;
-        const sock = new THREE.Mesh(socketGeo, matDarkIron);
-        sock.position.set(bx, band.y, bz);
-        oscillatorsGroup.add(sock);
-
+        const bx = -1.00 + c * 0.66, bz = -CAV_D / 2 + 0.13;
+        const sock = new THREE.Mesh(sockGeo, matFurnaceTrim); sock.position.set(bx, band.y, bz);
         const dMat = new THREE.MeshBasicMaterial({ color: band.col });
-        const dipole = new THREE.Mesh(dipoleGeo, dMat);
-        dipole.position.set(bx, band.y, bz + 0.06);
-
+        const dipole = new THREE.Mesh(dipGeo, dMat); dipole.position.set(bx, band.y, bz + 0.07);
         const hMat = new THREE.MeshBasicMaterial({ color: band.col, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
-        const halo = new THREE.Mesh(haloGeo, hMat);
-        halo.position.set(bx, band.y, bz + 0.02);
-        oscillatorsGroup.add(dipole, halo);
-
-        wallOscillators.push({ band, bx, by: band.y, bz: bz + 0.06, phase: c * 1.4 + band.y * 2.3, dipole, halo, dMat, hMat });
+        const halo = new THREE.Mesh(halGeo, hMat); halo.position.set(bx, band.y, bz + 0.02);
+        oscillatorsGroup.add(sock, dipole, halo);
+        wallOscillators.push({ band, bx, by: band.y, bz: bz + 0.07, phase: c * 1.4 + band.y * 2.3, dipole, halo, dMat, hMat });
       }
     });
 
-    // 5.2 THICK 3D SINUSOIDAL WAVE RIBBONS (Crisp on mobile/tablet GPUs — ZERO 1px thin lines!)
-    const wavesGroup = new THREE.Group();
-    furnaceGroup.add(wavesGroup);
-
-    const PRISM_X = 0.85;
+    // Source Emitter Dipoles on LEFT inner wall coupled directly to Thick 3D Wave Ribbons!
     const WAVE_SPECS = [
-      // Long-wavelength IR (ALWAYS alive even at 500 K!)
-      { lamNm: 5200, cycles: 1.8, col: 0x991b1b, yOff: -0.60, zOff: -0.18, band: 'ir'  },
-      { lamNm: 2600, cycles: 2.6, col: 0xdc2626, yOff: -0.44, zOff:  0.16, band: 'ir'  },
-      { lamNm: 1300, cycles: 3.6, col: 0xef4444, yOff: -0.28, zOff: -0.05, band: 'ir'  },
-      // Visible spectrum
+      { lamNm: 5200, cycles: 1.8, col: 0xef4444, yOff: -0.62, zOff: -0.18, band: 'ir'  },
+      { lamNm: 2600, cycles: 2.6, col: 0xf43f5e, yOff: -0.45, zOff:  0.16, band: 'ir'  },
+      { lamNm: 1300, cycles: 3.6, col: 0xfb7185, yOff: -0.28, zOff: -0.05, band: 'ir'  },
       { lamNm:  660, cycles: 4.8, col: 0xf97316, yOff: -0.12, zOff:  0.18, band: 'vis' },
       { lamNm:  550, cycles: 6.0, col: 0x22c55e, yOff:  0.04, zOff: -0.14, band: 'vis' },
       { lamNm:  450, cycles: 7.4, col: 0x38bdf8, yOff:  0.18, zOff:  0.12, band: 'vis' },
-      // Short-wavelength UV (Frozen in Planck at moderate T; explodes in Classical!)
       { lamNm:  320, cycles: 10.0, col: 0x818cf8, yOff: 0.36, zOff: -0.14, band: 'uv'  },
       { lamNm:  240, cycles: 13.0, col: 0xa855f7, yOff: 0.52, zOff:  0.12, band: 'uv'  },
       { lamNm:  195, cycles: 16.0, col: 0xe879f9, yOff: 0.66, zOff: -0.04, band: 'uv'  },
-      // Extra UV Catastrophe swarm ribbons (ONLY active in Classical Mode!)
       { lamNm:  215, cycles: 14.5, col: 0xd946ef, yOff: 0.28, zOff:  0.22, band: 'uv', classicalOnly: true },
       { lamNm:  180, cycles: 18.0, col: 0xf0abfc, yOff: 0.48, zOff: -0.22, band: 'uv', classicalOnly: true }
     ];
+    const wavesGroup = new THREE.Group(); furnaceOnlyGroup.add(wavesGroup);
 
     function createRibbonWave(numPts, colorHex) {
       const geo = new THREE.BufferGeometry();
@@ -1008,302 +1288,60 @@
       }
       geo.setIndex(indices);
       geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.frustumCulled = false;
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.90, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false;
       return { mesh, geo, mat, positions, numPts };
     }
 
     const waveObjects = [];
     WAVE_SPECS.forEach((spec, idx) => {
-      const rIn = createRibbonWave(44, spec.col);
+      const rIn  = createRibbonWave(44, spec.col);
       const rOut = createRibbonWave(32, spec.col);
-      wavesGroup.add(rIn.mesh, rOut.mesh);
-
-      // Discrete photon packet E = hν (visible in Planck mode)
-      const pRad = spec.band === 'uv' ? 0.072 : (spec.band === 'vis' ? 0.058 : 0.046);
+      const pRad = spec.band === 'uv' ? 0.075 : (spec.band === 'vis' ? 0.062 : 0.050);
       const packet = new THREE.Mesh(new THREE.SphereGeometry(pRad, 10, 10), new THREE.MeshBasicMaterial({ color: spec.col }));
-      wavesGroup.add(packet);
-
-      waveObjects.push({ spec, idx, rIn, rOut, packet, uP: (idx * 0.19) % 1 });
+      const em = new THREE.Mesh(new THREE.SphereGeometry(0.088, 12, 12), new THREE.MeshBasicMaterial({ color: spec.col }));
+      em.position.set(FX - CAV_W / 2 + 0.12, FY + spec.yOff, spec.zOff);
+      wavesGroup.add(rIn.mesh, rOut.mesh, packet, em);
+      waveObjects.push({ spec, idx, rIn, rOut, packet, em, uP: (idx * 0.19) % 1 });
     });
 
-    // 5.3 3D GLASS/ROCK-SALT PRISM SPECTROMETER + CALIBRATED CURVED ARC!
-    const prismGroup = new THREE.Group();
-    furnaceGroup.add(prismGroup);
-
-    const prismStand = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.36, 1.55, 16), matDarkIron);
-    prismStand.position.set(PRISM_X, -1.12, 0);
-    const prismTable = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.78, 0.12, 24), matBrass);
-    prismTable.position.set(PRISM_X, FY - 0.56, 0);
-    const prismMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.62, 0.62, 1.02, 3),
-      new THREE.MeshPhysicalMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.44, roughness: 0.05, metalness: 0.08, transmission: 0.5 })
-    );
-    prismMesh.position.set(PRISM_X, FY, 0);
-    prismMesh.rotation.y = Math.PI / 6;
-    prismGroup.add(prismStand, prismTable, prismMesh);
-
-    // Curved Spectrometer Rail Arc centered at (PRISM_X, FY, 0) with radius ARC_R = 2.55!
-    // Angle theta(u) sweeps smoothly from +38° (UV, front-right) to -38° (Far IR, back-right):
-    // Wait: let's put IR at the BACK (-Z) and UV at the FRONT (+Z) or vice versa?
-    // Even more intuitive from default front-3D camera:
-    // Let's map theta(u) from -38° (back-right, u=0 UV) to +38° (front-right, u=1 IR)? No, let's check visual order!
-    // Looking from front (+Z) toward prism at x=0.85, arc curves to the right (x > 0.85):
-    // Top/back of arc (-Z) = UV (short λ, bent more) | Middle (z ≈ 0) = Visible Rainbow | Front/bottom of arc (+Z) = IR (long λ, bent least)!
-    // That matches REAL prism refraction (Violet/UV bends MORE than Red/IR!) AND puts the dark IR zone right in front near the student!
-    const ARC_R = 2.55;
-    const ARC_ANG_MIN = -0.68; // u = 0 (UV, 150 nm, bent most upward/-Z)
-    const ARC_ANG_MAX =  0.68; // u = 1 (IR, 6500 nm, bent least downward/+Z)
-    function uToArcPos(u, radius = ARC_R, y = FY) {
-      const ang = ARC_ANG_MIN + u * (ARC_ANG_MAX - ARC_ANG_MIN);
-      return new THREE.Vector3(PRISM_X + radius * Math.cos(ang), y, radius * Math.sin(ang));
-    }
-
-    // Curved metallic spectrometer track rail + support posts
-    const arcPts = [];
-    for (let i = 0; i <= 40; i++) arcPts.push(uToArcPos(i / 40, ARC_R, FY - 0.56));
-    const arcRail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arcPts), 48, 0.065, 10, false), matBrass);
-    prismGroup.add(arcRail);
-    [0.05, 0.5, 0.95].forEach(u => {
-      const p = uToArcPos(u, ARC_R, FY - 0.56);
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.56, 10), matDarkIron);
-      leg.position.set(p.x, -1.11, p.z);
-      prismGroup.add(leg);
-    });
-
-    // Curved Spectrum Projection Band just behind the rail (shows visible rainbow + subtle UV/IR labels!)
-    const arcScreenCanvas = document.createElement('canvas');
-    arcScreenCanvas.width = 512; arcScreenCanvas.height = 128;
-    const arcScreenCtx = arcScreenCanvas.getContext('2d');
-    const arcScreenTex = new THREE.CanvasTexture(arcScreenCanvas);
-
-    // Cylinder segment curved along ARC_R + 0.16 facing inward toward prism!
-    const arcSpan = ARC_ANG_MAX - ARC_ANG_MIN;
-    const arcCylGeo = new THREE.CylinderGeometry(ARC_R + 0.16, ARC_R + 0.16, 0.85, 40, 1, true, Math.PI / 2 - ARC_ANG_MAX, arcSpan);
-    const arcScreenMesh = new THREE.Mesh(arcCylGeo, new THREE.MeshBasicMaterial({ map: arcScreenTex, side: THREE.BackSide }));
-    arcScreenMesh.position.set(PRISM_X, FY, 0);
-    prismGroup.add(arcScreenMesh);
-
-    function redrawArcSpectrum() {
-      const ctx = arcScreenCtx;
-      ctx.fillStyle = '#070b14';
-      ctx.fillRect(0, 0, 512, 128);
-
-      const lamPeak = (B_WIEN / state.T) * 1e9;
-      const pk = Math.max(1e-30, planckB(lamPeak, state.T));
-      const visGlow = tempToRGB(state.T).glow;
-      const visScale = Math.min(1.0, visGlow * 0.92);
-
-      // Note: Cylinder BackSide maps canvas X=0..512 from theta = ARC_ANG_MAX (IR, u=1) to theta = ARC_ANG_MIN (UV, u=0)
-      for (let x = 0; x < 512; x += 2) {
-        const u = 1.0 - (x / 512);
-        const lam = uToLambda(u);
-        if (lam >= 400 && lam <= 700) {
-          const rel = state.classicalMode ? 0.85 : Math.min(1.0, (planckB(lam, state.T) / pk) * visScale);
-          let rr = 0, gg = 0, bb = 0;
-          if (lam >= 620) { rr = 255; gg = (700 - lam) / 80 * 95; }
-          else if (lam >= 580) { rr = 255; gg = 95 + (620 - lam) / 40 * 160; }
-          else if (lam >= 510) { rr = (lam - 510) / 70 * 255; gg = 255; }
-          else if (lam >= 470) { gg = 255; bb = (510 - lam) / 40 * 255; }
-          else { rr = (470 - lam) / 70 * 160; gg = (lam - 400) / 70 * 110; bb = 255; }
-          ctx.fillStyle = `rgb(${Math.round(rr * rel)}, ${Math.round(gg * rel)}, ${Math.round(bb * rel)})`;
-          ctx.fillRect(x, 22, 2, 74);
-        } else if (lam < 400 && state.classicalMode) {
-          // Classical UV catastrophe blinding purple-white overload on UV side!
-          const a = Math.min(0.95, 0.4 + ((400 - lam) / 250) * 0.6);
-          ctx.fillStyle = `rgba(217, 70, 239, ${a.toFixed(2)})`;
-          ctx.fillRect(x, 22, 2, 74);
-        }
-      }
-
-      // Clean engraved zone labels along bottom of curved screen
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '800 18px Cairo, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('IR (تحت حمراء غير مرئية)', 140, 114);
-      ctx.fillStyle = '#6ee7b7';
-      ctx.fillText('مرئي', 345, 114);
-      ctx.fillStyle = state.classicalMode ? '#f43f5e' : '#c084fc';
-      ctx.fillText(state.classicalMode ? 'UV (∞!)' : 'UV', 462, 114);
-      arcScreenTex.needsUpdate = true;
-    }
-
-    // Subtle dispersed light fan beams from Prism to Arc
-    const dispFans = [];
-    [0.10, 0.24, 0.31, 0.38, 0.43, 0.62, 0.84].forEach(u => {
-      const lam = uToLambda(u);
-      const tgt = uToArcPos(u, ARC_R + 0.08, FY);
-      const c = new THREE.LineCurve3(new THREE.Vector3(PRISM_X + 0.25, FY, 0), tgt);
-      const col = new THREE.Color(lambdaToColorHex(lam));
-      const m = new THREE.Mesh(new THREE.TubeGeometry(c, 6, 0.024, 6, false), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.35 }));
-      prismGroup.add(m);
-      dispFans.push({ mesh: m, lam });
-    });
-
-    // 5.4 INTERACTIVE 3D MOVABLE THERMOCOUPLE DETECTOR CARRIAGE ON SPECTROMETER ARC!
-    const detectorCarriage = new THREE.Group();
-    furnaceGroup.add(detectorCarriage);
-
-    const carBase = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.36), matSteel);
-    carBase.position.set(0, -0.56, 0);
-    const carStem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.52, 12), matBrass);
-    carStem.position.set(0, -0.26, 0);
-    const carBody = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.34, 18), matDarkIron);
-    carBody.rotation.z = Math.PI / 2;
-    // Blackened thermocouple sensing cone facing the prism (-X in local frame)
-    const carSensor = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.18, 16), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
-    carSensor.rotation.z = -Math.PI / 2;
-    carSensor.position.set(-0.20, 0, 0);
-    // High-visibility amber drag handle on top of carriage
-    const carKnob = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 14), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.28 }));
-    carKnob.position.set(0, 0.30, 0);
-    const carHitbox = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.3, 1.1), new THREE.MeshBasicMaterial({ visible: false }));
-    detectorCarriage.add(carBase, carStem, carBody, carSensor, carKnob, carHitbox);
-
-    // Full arc invisible hitbox so tapping/dragging anywhere on the spectrometer rail moves the detector!
-    const arcHitboxGeo = new THREE.CylinderGeometry(ARC_R + 0.35, ARC_R + 0.35, 1.2, 24, 1, true, Math.PI / 2 - ARC_ANG_MAX, arcSpan);
-    const arcHitbox = new THREE.Mesh(arcHitboxGeo, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
-    arcHitbox.position.set(PRISM_X, FY - 0.15, 0);
-    prismGroup.add(arcHitbox);
-
-    // 5.5 3D SENSITIVE GALVANOMETER ON BENCH (Connected by Real Wire to Movable Thermocouple!)
-    const GALV_X = 3.25, GALV_Z = 2.45;
-    const galvGroup = new THREE.Group();
-    galvGroup.position.set(GALV_X, -1.35, GALV_Z);
-    galvGroup.rotation.y = -0.35;
-    furnaceGroup.add(galvGroup);
-
-    const gCase = new THREE.Mesh(new THREE.BoxGeometry(1.65, 1.10, 0.72), matDarkIron);
-    const gBezel = new THREE.Mesh(new THREE.BoxGeometry(1.50, 0.94, 0.08), matSteel);
-    gBezel.position.z = 0.35;
-
-    // Galvanometer Dial Face
-    const gDialCanvas = document.createElement('canvas'); gDialCanvas.width = 320; gDialCanvas.height = 200;
-    const gDialCtx = gDialCanvas.getContext('2d');
-    function drawGalvDialFace() {
-      const ctx = gDialCtx;
-      ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, 320, 200);
-      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 6; ctx.strokeRect(3, 3, 314, 194);
-      // Scale Arc
-      const cx = 160, cy = 172, r = 122;
-      ctx.strokeStyle = '#334155'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI * 1.18, Math.PI * 1.82); ctx.stroke();
-      // Red UV Catastrophe overload zone at far right!
-      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 8;
-      ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI * 1.74, Math.PI * 1.85); ctx.stroke();
-
-      // Tick marks & numbers
-      for (let i = 0; i <= 10; i++) {
-        const a = Math.PI * (1.18 + (i / 10) * 0.64);
-        const x1 = cx + Math.cos(a) * (r - 12), y1 = cy + Math.sin(a) * (r - 12);
-        const x2 = cx + Math.cos(a) * (r + 4),  y2 = cy + Math.sin(a) * (r + 4);
-        ctx.strokeStyle = i >= 9 ? '#dc2626' : '#0f172a'; ctx.lineWidth = i % 2 === 0 ? 3 : 2;
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-      }
-      ctx.fillStyle = '#0f172a'; ctx.font = '800 22px Cairo, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('جلفانومتر حساس (I)', 160, 32);
-      ctx.font = '800 18px Cairo, sans-serif';
-      ctx.fillText('0', 46, 130);
-      ctx.fillStyle = '#dc2626';
-      ctx.fillText('∞!', 278, 126);
-      ctx.fillStyle = '#0284c7'; ctx.font = '700 16px Cairo, sans-serif';
-      ctx.fillText('كاشف المزدوج الحراري', 160, 186);
-    }
-    drawGalvDialFace();
-    const gDialMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.88), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gDialCanvas) }));
-    gDialMesh.position.z = 0.40;
-
-    // Real Pivoting 3D Red Galvanometer Needle!
-    const galvNeedlePivot = new THREE.Group();
-    galvNeedlePivot.position.set(0, -0.32, 0.43);
-    const gNeedle = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.62, 0.02), new THREE.MeshBasicMaterial({ color: 0xdc2626 }));
-    gNeedle.position.y = 0.31;
-    const gCap = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.04, 14), matBrass);
-    gCap.rotation.x = Math.PI / 2;
-    galvNeedlePivot.add(gNeedle, gCap);
-
-    // Two brass terminals on top of Galvanometer
-    const gTerm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.14, 12), matBrass);
-    gTerm1.position.set(-0.45, 0.60, 0);
-    const gTerm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.14, 12), matBrass);
-    gTerm2.position.set(0.45, 0.60, 0);
-    galvGroup.add(gCase, gBezel, gDialMesh, galvNeedlePivot, gTerm1, gTerm2);
-
-    // Dynamic flexible lead wire from Movable Thermocouple Carriage -> Galvanometer!
-    let detCableMesh = null;
-    function updateDetectorPositionAndWire() {
-      const pos = uToArcPos(state.detU, ARC_R, FY);
-      detectorCarriage.position.copy(pos);
-      const ang = ARC_ANG_MIN + state.detU * (ARC_ANG_MAX - ARC_ANG_MIN);
-      detectorCarriage.rotation.y = -ang;
-
-      if (detCableMesh) { furnaceGroup.remove(detCableMesh); detCableMesh.geometry.dispose(); }
-      const cCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(pos.x, pos.y - 0.60, pos.z),
-        new THREE.Vector3(pos.x + 0.35, -1.65, pos.z + 0.55),
-        new THREE.Vector3(GALV_X - 0.25, -1.55, GALV_Z - 0.55),
-        new THREE.Vector3(GALV_X - 0.38, -0.78, GALV_Z)
-      ]);
-      detCableMesh = new THREE.Mesh(new THREE.TubeGeometry(cCurve, 24, 0.028, 6, false), matCopper);
-      furnaceGroup.add(detCableMesh);
-    }
-
-    // 5.6 3D BENCH CONTROLS: HEATER SLIDER + CLASSICAL/PLANCK LEVER SWITCH
-    const SLIDE_X = -2.35, SLIDE_Z = 2.45, SLIDE_HALF = 1.08;
-    const heaterSliderGroup = new THREE.Group();
-    heaterSliderGroup.position.set(SLIDE_X, -1.84, SLIDE_Z);
-    furnaceGroup.add(heaterSliderGroup);
-
+    // Interactive 3D Heater Slider (500..3500 K)
+    const SLIDE_X = -2.35, SLIDE_Z = 2.50, SLIDE_HALF = 1.08;
+    const heaterSliderGroup = new THREE.Group(); heaterSliderGroup.position.set(SLIDE_X, -1.84, SLIDE_Z); furnaceOnlyGroup.add(heaterSliderGroup);
     const hBase = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.16, 0.68), matDarkIron);
-    const hRail = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 2.35, 12), matBrass);
-    hRail.rotation.z = Math.PI / 2; hRail.position.set(0, 0.22, 0);
-
-    const gCan = document.createElement('canvas'); gCan.width = 256; gCan.height = 32;
-    const gC = gCan.getContext('2d');
+    const hRail = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 2.35, 12), matBrass); hRail.rotation.z = Math.PI / 2; hRail.position.set(0, 0.22, 0);
+    const gCan = document.createElement('canvas'); gCan.width = 256; gCan.height = 32; const gC = gCan.getContext('2d');
     const grd = gC.createLinearGradient(0, 0, 256, 0);
-    grd.addColorStop(0.0, '#334155'); grd.addColorStop(0.25, '#dc2626');
-    grd.addColorStop(0.55, '#f97316'); grd.addColorStop(0.80, '#fde047'); grd.addColorStop(1.0, '#93c5fd');
+    grd.addColorStop(0.0, '#334155'); grd.addColorStop(0.30, '#dc2626'); grd.addColorStop(0.68, '#f97316'); grd.addColorStop(1.0, '#fde047');
     gC.fillStyle = grd; gC.fillRect(0, 0, 256, 32);
     const hGrad = new THREE.Mesh(new THREE.PlaneGeometry(2.22, 0.16), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gCan) }));
     hGrad.rotation.x = -Math.PI / 2; hGrad.position.set(0, 0.086, 0.15);
-
     const hKnobPivot = new THREE.Group();
-    const hKnob = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.26, 0.38), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 }));
-    hKnob.position.set(0, 0.24, 0);
-    const hKnobHitbox = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.05, 1.05), new THREE.MeshBasicMaterial({ visible: false }));
-    hKnobHitbox.position.set(0, 0.26, 0);
+    const hKnob = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.28, 0.40), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 })); hKnob.position.set(0, 0.24, 0);
+    const hKnobHitbox = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.05, 1.05), new THREE.MeshBasicMaterial({ visible: false })); hKnobHitbox.position.set(0, 0.26, 0);
     hKnobPivot.add(hKnob, hKnobHitbox);
-    const hTrackHitbox = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.8, 0.95), new THREE.MeshBasicMaterial({ visible: false }));
-    hTrackHitbox.position.set(0, 0.22, 0);
+    const hTrackHitbox = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.8, 0.95), new THREE.MeshBasicMaterial({ visible: false })); hTrackHitbox.position.set(0, 0.22, 0);
     heaterSliderGroup.add(hBase, hRail, hGrad, hKnobPivot, hTrackHitbox);
 
-    // Physical 3D Classical <-> Planck Switch on Bench
-    const SW_X = 0.55, SW_Z = 2.45;
-    const modeSwitchGroup = new THREE.Group();
-    modeSwitchGroup.position.set(SW_X, -1.84, SW_Z);
-    furnaceGroup.add(modeSwitchGroup);
-    const msBox = new THREE.Mesh(new THREE.BoxGeometry(1.60, 0.22, 0.72), matDarkIron);
-    const msLeverPivot = new THREE.Group();
-    msLeverPivot.position.set(0, 0.12, -0.08);
-    const msRod = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.40, 10), matBrass);
-    msRod.position.y = 0.20;
+    // 3D Mode Switch (Classical <-> Planck)
+    const SW_X = 0.25, SW_Z = 2.50;
+    const modeSwitchGroup = new THREE.Group(); modeSwitchGroup.position.set(SW_X, -1.84, SW_Z); furnaceOnlyGroup.add(modeSwitchGroup);
+    const msBox = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.22, 0.72), matDarkIron);
+    const msLeverPivot = new THREE.Group(); msLeverPivot.position.set(0, 0.12, -0.08);
+    const msRod = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.42, 10), matBrass); msRod.position.y = 0.21;
     const msTipMat = new THREE.MeshStandardMaterial({ color: 0x10b981 });
-    const msTip = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 12), msTipMat);
-    msTip.position.y = 0.42;
+    const msTip = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 12), msTipMat); msTip.position.y = 0.44;
     msLeverPivot.add(msRod, msTip);
     const msFaceCanvas = document.createElement('canvas'); msFaceCanvas.width = 256; msFaceCanvas.height = 96;
-    const msFaceCtx = msFaceCanvas.getContext('2d');
-    const msFaceTex = new THREE.CanvasTexture(msFaceCanvas);
-    const msFace = new THREE.Mesh(new THREE.PlaneGeometry(1.50, 0.62), new THREE.MeshBasicMaterial({ map: msFaceTex }));
+    const msFaceCtx = msFaceCanvas.getContext('2d'); const msFaceTex = new THREE.CanvasTexture(msFaceCanvas);
+    const msFace = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 0.62), new THREE.MeshBasicMaterial({ map: msFaceTex }));
     msFace.rotation.x = -Math.PI / 2; msFace.position.set(0, 0.116, 0.02);
-    const msHitbox = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.1, 1.1), new THREE.MeshBasicMaterial({ visible: false }));
-    msHitbox.position.set(0, 0.30, 0);
+    const msHitbox = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.1, 1.1), new THREE.MeshBasicMaterial({ visible: false })); msHitbox.position.set(0, 0.30, 0);
     modeSwitchGroup.add(msBox, msLeverPivot, msFace, msHitbox);
 
-    // Light-Trap Laser Absorption Test Path
+    // Light-trap Laser Absorption Path
     const trapPts = [
-      new THREE.Vector3(PINHOLE_X + 0.90, FY - 0.50, 0.65),
+      new THREE.Vector3(PINHOLE_X + 0.90, FY - 0.46, 0.60),
       new THREE.Vector3(PINHOLE_X + 0.02, FY, 0.0),
       new THREE.Vector3(FX - 1.20, FY + 0.58, -0.35),
       new THREE.Vector3(FX + 0.55, FY - 0.92, -0.45),
@@ -1315,341 +1353,438 @@
     for (let i = 0; i < trapPts.length - 1; i++) {
       const att = Math.pow(0.65, i);
       const m = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.LineCurve3(trapPts[i], trapPts[i + 1]), 8, 0.030 * Math.max(0.35, att), 8, false),
-        new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: Math.max(0.22, att) })
+        new THREE.TubeGeometry(new THREE.LineCurve3(trapPts[i], trapPts[i + 1]), 8, 0.032 * Math.max(0.35, att), 8, false),
+        new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: Math.max(0.25, att) })
       );
-      m.visible = false;
-      trapSegs.push(m);
-      furnaceGroup.add(m);
+      m.visible = false; trapSegs.push(m); furnaceOnlyGroup.add(m);
     }
-    const trapDot = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), new THREE.MeshBasicMaterial({ color: 0x6ee7b7 }));
-    trapDot.visible = false;
-    furnaceGroup.add(trapDot);
+    const trapDot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), new THREE.MeshBasicMaterial({ color: 0x6ee7b7 }));
+    trapDot.visible = false; furnaceOnlyGroup.add(trapDot);
 
-    // Optional 3D Scene Labels (OFF by default!)
-    const lblF = createLabel3D('فرن التجويف (شحنات مهتزة)', '#fde047', 330, 68, 1.75);
-    lblF.position.set(FX, FY + CAV_H / 2 + WALL_T + 0.72, 0);
-    const lblH = createLabel3D('ثقب صغير (الجسم الأسود)', '#38bdf8', 300, 68, 1.55);
-    lblH.position.set(PINHOLE_X + 0.25, FY + 0.82, 0.2);
-    const lblP = createLabel3D('منشور المطياف', '#93c5fd', 240, 64, 1.30);
-    lblP.position.set(PRISM_X, FY + 1.05, 0);
-    const lblG = createLabel3D('جلفانومتر + مزدوج حراري', '#6ee7b7', 310, 66, 1.60);
-    lblG.position.set(GALV_X, -0.35, GALV_Z);
-    furnaceGroup.add(lblF, lblH, lblP, lblG);
+    const lblF = createLabel3D('فرن التجويف (باب مفصلي)', '#fde047', 310, 66, 1.65); lblF.position.set(FX, FY + OUT_H / 2 + 1.05, 0);
+    const lblH = createLabel3D('ثقب صغير + مصراع', '#38bdf8', 270, 64, 1.42); lblH.position.set(PINHOLE_X + 0.25, FY + 0.95, 0.2);
+    const lblP = createLabel3D('منشور فلوريت / ملح صخري', '#93c5fd', 320, 64, 1.68); lblP.position.set(PRISM_X, FY + 1.08, 0);
+    const lblG = createLabel3D('إشعاع ← سيبك ← جلفانومتر', '#6ee7b7', 330, 64, 1.75); lblG.position.set(GALV_X, GALV_Y + 1.18, GALV_Z);
+    furnaceOnlyGroup.add(lblF, lblH); specGroup.add(lblP, lblG);
 
     // =========================================================================
-    // 6. REAL-TIME PLANCK vs CLASSICAL + MEASURED DOTS PLOTTER
+    // 7. TAB 3 ONLY: SUN, EARTH & STARS + SPACE TELESCOPE COLLECTOR
+    // =========================================================================
+    const starsOnlyGroup = new THREE.Group(); scene.add(starsOnlyGroup); starsOnlyGroup.visible = false;
+    const STAR_X = -2.65, STAR_Y = 0.25;
+    const starCanvas = document.createElement('canvas'); starCanvas.width = 512; starCanvas.height = 256;
+    const starCtx = starCanvas.getContext('2d'); const starTex = new THREE.CanvasTexture(starCanvas);
+    const starMesh = new THREE.Mesh(new THREE.SphereGeometry(1.42, 42, 32), new THREE.MeshBasicMaterial({ map: starTex }));
+    starMesh.position.set(STAR_X, STAR_Y, 0); starsOnlyGroup.add(starMesh);
+
+    const glowCanvas = document.createElement('canvas'); glowCanvas.width = 256; glowCanvas.height = 256;
+    const glC = glowCanvas.getContext('2d');
+    const gg = glC.createRadialGradient(128, 128, 42, 128, 128, 124);
+    gg.addColorStop(0.0, 'rgba(255,255,255,0.85)'); gg.addColorStop(0.45, 'rgba(255,255,255,0.28)'); gg.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+    glC.fillStyle = gg; glC.fillRect(0, 0, 256, 256);
+    const starGlowMat = new THREE.SpriteMaterial({
+      map: new THREE.CanvasTexture(glowCanvas), color: 0xfff5d6, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const starGlowSprite = new THREE.Sprite(starGlowMat);
+    starGlowSprite.position.set(STAR_X, STAR_Y, -0.05); starGlowSprite.scale.set(4.5, 4.5, 1); starsOnlyGroup.add(starGlowSprite);
+
+    const teleTube = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.22, 1.05, 22), matFurnaceOuter);
+    teleTube.rotation.z = Math.PI / 2; teleTube.position.set(PINHOLE_X - 0.12, FY, 0);
+    const teleRingF = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.045, 10, 24), matBrass);
+    teleRingF.rotation.y = Math.PI / 2; teleRingF.position.set(PINHOLE_X - 0.64, FY, 0);
+    const teleLens = new THREE.Mesh(new THREE.CircleGeometry(0.30, 24),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
+    teleLens.rotation.y = Math.PI / 2; teleLens.position.set(PINHOLE_X - 0.62, FY, 0);
+    const teleStand = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.26, 1.85, 14), matDarkIron);
+    teleStand.position.set(PINHOLE_X - 0.10, -0.98, 0);
+    starsOnlyGroup.add(teleTube, teleRingF, teleLens, teleStand);
+
+    const starTagCanvas = document.createElement('canvas'); starTagCanvas.width = 420; starTagCanvas.height = 72;
+    const starTagCtx = starTagCanvas.getContext('2d'); const starTagTex = new THREE.CanvasTexture(starTagCanvas);
+    const starTagSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTagTex, transparent: true, depthTest: false }));
+    starTagSprite.position.set(STAR_X, STAR_Y - 1.78, 0); starTagSprite.scale.set(2.45, 0.42, 1); starsOnlyGroup.add(starTagSprite);
+
+    function redrawStarAppearance(T) {
+      const ctx = starCtx;
+      if (T < 520) {
+        ctx.fillStyle = '#0c4a6e'; ctx.fillRect(0, 0, 512, 256);
+        ctx.fillStyle = '#0284c7';
+        for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.ellipse(80 + i * 75, 128 + Math.sin(i) * 40, 55, 32, 0.3, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = '#15803d';
+        [[110, 95, 58, 34], [250, 115, 48, 42], [355, 92, 68, 35], [160, 175, 28, 38], [415, 175, 32, 20]].forEach(([x, y, rx, ry]) => {
+          ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0.25, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        for (let i = 0; i < 16; i++) {
+          ctx.beginPath(); ctx.ellipse((i * 41) % 512, 26 + (i * 37) % 200, 38 + (i % 3) * 14, 10, 0.1, 0, Math.PI * 2); ctx.fill();
+        }
+        starGlowMat.color.setHex(0x38bdf8); starGlowMat.opacity = 0.28;
+      } else {
+        const rgb = tempToRGB(T);
+        const rB = Math.max(90, rgb.r), gB = Math.max(55, rgb.g), bB = Math.max(30, rgb.b);
+        ctx.fillStyle = `rgb(${rB},${gB},${bB})`; ctx.fillRect(0, 0, 512, 256);
+        for (let i = 0; i < 140; i++) {
+          const x = (i * 73) % 512, y = (i * 47) % 256, rad = 10 + (i % 5) * 6;
+          ctx.fillStyle = (i % 2 === 0)
+            ? `rgba(255,255,255,${(0.14 + (i % 3) * 0.05).toFixed(2)})`
+            : `rgba(${Math.round(rB * 0.65)},${Math.round(gB * 0.55)},${Math.round(bB * 0.45)},0.25)`;
+          ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+        }
+        if (T < 7500) {
+          ctx.fillStyle = 'rgba(30,15,10,0.45)';
+          [[140, 118, 8], [154, 124, 5], [340, 142, 7]].forEach(([sx, sy, sr]) => { ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill(); });
+        }
+        starGlowMat.color.setRGB(rB / 255, gB / 255, bB / 255); starGlowMat.opacity = 0.78;
+      }
+      starTex.needsUpdate = true;
+
+      const sctx = starTagCtx; sctx.clearRect(0, 0, 420, 72);
+      sctx.fillStyle = 'rgba(15,23,42,0.92)'; sctx.beginPath(); sctx.roundRect(6, 6, 408, 60, 18); sctx.fill();
+      sctx.strokeStyle = '#38bdf8'; sctx.lineWidth = 3; sctx.stroke();
+      sctx.textAlign = 'center'; sctx.textBaseline = 'middle';
+      sctx.fillStyle = '#fde047'; sctx.font = '800 24px Cairo, sans-serif';
+      const label = T < 520 ? `الأرض • ${T} K` : (T < 4200 ? `نجم أحمر • ${T} K` : (T < 7600 ? `الشمس • ${T} K` : `نجم أزرق • ${T} K`));
+      sctx.fillText(label, 210, 38);
+      starTagTex.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // 8. LIVE PLANCK vs CLASSICAL GRAPH (LINEAR TAB 2 | LOG TAB 3)
     // =========================================================================
     const floatCanvas = document.getElementById('planck-canvas-float');
 
     function drawPlanckGraph(canvas) {
       const ctx = canvas.getContext('2d');
-      const W = canvas.width, H = canvas.height;
-      const light = state.isLightTheme;
-
+      const W = canvas.width, H = canvas.height, light = state.isLightTheme;
       ctx.clearRect(0, 0, W, H);
       ctx.fillStyle = light ? '#f8fafc' : '#080e1a';
       ctx.beginPath(); ctx.roundRect(0, 0, W, H, 12); ctx.fill();
-      ctx.strokeStyle = light ? 'rgba(15,23,42,0.16)' : 'rgba(148,163,184,0.25)';
-      ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.strokeStyle = light ? 'rgba(15,23,42,0.16)' : 'rgba(148,163,184,0.25)'; ctx.lineWidth = 1.5; ctx.stroke();
 
-      const padL = 26, padR = 10, padT = 18, padB = 24;
+      const padL = 24, padR = 10, padT = 18, padB = 24;
       const plotW = W - padL - padR, plotH = H - padT - padB;
-      // Dynamically adjust wavelength axis so the peak is ALWAYS visible (even at 500 K where λm = 5800 nm!)
-      const lamMax = state.T < 1200 ? 6800 : (state.T < 2200 ? 3800 : 2800);
-      const xOf = lam => padL + (lam / lamMax) * plotW;
+      const T = getActiveTemp(), isCl = isFurnaceClassical(), isLog = state.stage === 'stars';
+      const lamMax = T < 1000 ? 6800 : (T < 1800 ? 4200 : 2800);
+      const xOf = lam => isLog ? padL + lambdaToU(lam) * plotW : padL + (lam / lamMax) * plotW;
+      const lamOfPx = px => isLog ? uToLambda(px / plotW) : Math.max(40, (px / plotW) * lamMax);
 
-      // Visible rainbow band (400..700 nm)
       const x400 = xOf(400), x700 = xOf(700);
       const vg = ctx.createLinearGradient(x400, 0, x700, 0);
-      vg.addColorStop(0.0, 'rgba(139,92,246,0.38)');
-      vg.addColorStop(0.3, 'rgba(59,130,246,0.38)');
-      vg.addColorStop(0.55, 'rgba(34,197,94,0.38)');
-      vg.addColorStop(0.78, 'rgba(250,204,21,0.40)');
-      vg.addColorStop(1.0, 'rgba(239,68,68,0.38)');
-      ctx.fillStyle = vg;
-      ctx.fillRect(x400, padT, Math.max(3, x700 - x400), plotH);
+      vg.addColorStop(0.0, 'rgba(139,92,246,0.40)'); vg.addColorStop(0.3, 'rgba(59,130,246,0.40)');
+      vg.addColorStop(0.55, 'rgba(34,197,94,0.40)'); vg.addColorStop(0.78, 'rgba(250,204,21,0.42)');
+      vg.addColorStop(1.0, 'rgba(239,68,68,0.40)');
+      ctx.fillStyle = vg; ctx.fillRect(x400, padT, Math.max(4, x700 - x400), plotH);
 
-      // Axes
-      ctx.strokeStyle = light ? 'rgba(51,65,85,0.45)' : 'rgba(148,163,184,0.42)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH);
-      ctx.stroke();
+      ctx.strokeStyle = light ? 'rgba(51,65,85,0.45)' : 'rgba(148,163,184,0.42)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH); ctx.stroke();
 
-      const lamPeak = (B_WIEN / state.T) * 1e9;
-      const pkCur = Math.max(1e-30, planckB(lamPeak, state.T));
+      const lamPeak = (B_WIEN / T) * 1e9;
+      const pkCur = Math.max(1e-30, planckB(lamPeak, T));
       let yMax = pkCur;
       if (state.pinnedT) {
-        yMax = Math.max(yMax, planckB((B_WIEN / state.pinnedT) * 1e9, state.pinnedT));
+        const pkPin = planckB((B_WIEN / state.pinnedT) * 1e9, state.pinnedT);
+        if (Math.max(pkCur, pkPin) / Math.max(1e-30, Math.min(pkCur, pkPin)) < 35) yMax = Math.max(yMax, pkPin);
       }
-      yMax *= 1.15;
+      yMax *= 1.16;
 
-      // Pinned comparison curve
       if (state.pinnedT) {
+        const pkPin = Math.max(1e-30, planckB((B_WIEN / state.pinnedT) * 1e9, state.pinnedT));
+        const pinScale = (Math.max(pkCur, pkPin) / Math.min(pkCur, pkPin) < 35) ? (1 / yMax) : (0.85 / pkPin);
         ctx.beginPath();
         for (let px = 0; px <= plotW; px += 2) {
-          const lam = Math.max(40, (px / plotW) * lamMax);
-          const y = padT + plotH - Math.min(1, planckB(lam, state.pinnedT) / yMax) * plotH;
+          const y = padT + plotH - Math.min(1, planckB(lamOfPx(px), state.pinnedT) * pinScale) * plotH;
           if (px === 0) ctx.moveTo(padL + px, y); else ctx.lineTo(padL + px, y);
         }
-        ctx.strokeStyle = light ? 'rgba(100,116,139,0.7)' : 'rgba(148,163,184,0.68)';
+        ctx.strokeStyle = light ? 'rgba(100,116,139,0.75)' : 'rgba(148,163,184,0.70)';
         ctx.setLineDash([4, 4]); ctx.lineWidth = 1.8; ctx.stroke(); ctx.setLineDash([]);
       }
 
       if (state.showTheoryCurve) {
-        // Classical Rayleigh-Jeans Curve (Red dashed normally, BOLD solid glowing red in Classical Mode!)
-        ctx.beginPath();
-        let started = false;
-        for (let px = 2; px <= plotW; px += 2) {
-          const lam = Math.max(40, (px / plotW) * lamMax);
-          const norm = classicalRJ(lam, state.T) / yMax;
-          if (norm > 1.05) { started = false; continue; }
-          const y = padT + plotH - norm * plotH;
-          if (!started) { ctx.moveTo(padL + px, y); started = true; } else ctx.lineTo(padL + px, y);
+        if (isCl || state.showClassicalOverlay) {
+          ctx.beginPath(); let started = false;
+          for (let px = 2; px <= plotW; px += 2) {
+            const norm = classicalRJ(lamOfPx(px), T) / yMax;
+            if (norm > 1.05) { started = false; continue; }
+            const y = padT + plotH - norm * plotH;
+            if (!started) { ctx.moveTo(padL + px, y); started = true; } else ctx.lineTo(padL + px, y);
+          }
+          ctx.strokeStyle = isCl ? '#f43f5e' : 'rgba(244,63,94,0.52)';
+          ctx.setLineDash(isCl ? [] : [5, 3]); ctx.lineWidth = isCl ? 2.8 : 1.5; ctx.stroke(); ctx.setLineDash([]);
         }
-        ctx.strokeStyle = state.classicalMode ? '#f43f5e' : 'rgba(244,63,94,0.52)';
-        ctx.setLineDash(state.classicalMode ? [] : [5, 3]);
-        ctx.lineWidth = state.classicalMode ? 2.8 : 1.5;
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Planck Quantum Curve
-        const rgb = tempToRGB(state.T);
-        const pCol = state.T < 850 ? '#fb923c' : `rgb(${Math.max(130, rgb.r)},${Math.max(120, rgb.g)},${Math.max(95, rgb.b)})`;
+        const rgb = tempToRGB(T);
+        const pCol = T < 850 ? '#fb7185' : `rgb(${Math.max(120, rgb.r)},${Math.max(120, rgb.g)},${Math.max(100, rgb.b)})`;
         ctx.beginPath();
         for (let px = 0; px <= plotW; px += 2) {
-          const lam = Math.max(40, (px / plotW) * lamMax);
-          const y = padT + plotH - Math.min(1, planckB(lam, state.T) / yMax) * plotH;
+          const y = padT + plotH - Math.min(1, planckB(lamOfPx(px), T) / yMax) * plotH;
           if (px === 0) ctx.moveTo(padL + px, y); else ctx.lineTo(padL + px, y);
         }
-        ctx.strokeStyle = state.classicalMode ? 'rgba(16,185,129,0.55)' : pCol;
-        ctx.setLineDash(state.classicalMode ? [4, 3] : []);
-        ctx.lineWidth = state.classicalMode ? 1.8 : 2.6;
-        ctx.stroke();
-        ctx.setLineDash([]);
+        ctx.strokeStyle = isCl ? 'rgba(16,185,129,0.58)' : pCol;
+        ctx.setLineDash(isCl ? [4, 3] : []); ctx.lineWidth = isCl ? 1.8 : 2.6; ctx.stroke(); ctx.setLineDash([]);
       }
 
-      // Student's Measured Thermocouple Data Dots!
       for (let i = 0; i < state.measuredDots.length; i++) {
         const d = state.measuredDots[i];
-        if (d.lam > lamMax) continue;
-        const dx = xOf(d.lam);
-        const dy = padT + plotH - Math.min(1.0, d.val * (pkCur / yMax)) * plotH;
+        if (!isLog && d.lam > lamMax) continue;
+        const dx = xOf(d.lam), dy = padT + plotH - Math.min(1.0, d.val * (pkCur / yMax)) * plotH;
         ctx.fillStyle = d.classical ? '#f43f5e' : '#38bdf8';
         ctx.beginPath(); ctx.arc(dx, dy, 3.0, 0, Math.PI * 2); ctx.fill();
       }
 
-      // Live Vertical Scanner Line at current Thermocouple Detector position!
       const detLam = uToLambda(state.detU);
-      if (detLam <= lamMax) {
-        const sx = xOf(detLam);
-        const sig = getDetectorSignal(detLam, state.T, state.classicalMode);
+      if (isLog || detLam <= lamMax) {
+        const sx = xOf(detLam), sig = getDetectorSignal(detLam, T, isCl);
         const sy = padT + plotH - Math.min(1.0, sig * (pkCur / yMax)) * plotH;
         ctx.strokeStyle = '#38bdf8'; ctx.setLineDash([3, 2]); ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.moveTo(sx, padT); ctx.lineTo(sx, padT + plotH); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = state.classicalMode && sig > 1.0 ? '#f43f5e' : '#fbbf24';
-        ctx.beginPath(); ctx.arc(sx, sy, 5.0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(sx, padT); ctx.lineTo(sx, padT + plotH); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = isCl && sig > 1.0 ? '#f43f5e' : '#fbbf24';
+        ctx.beginPath(); ctx.arc(sx, sy, 4.8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.stroke();
       }
 
-      // Axis labels
       ctx.fillStyle = light ? '#334155' : '#94a3b8';
       ctx.font = '700 9.5px Cairo, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(state.classicalMode ? '⚠️ كارثة UV' : 'UV', Math.max(padL + 26, x400 * 0.6), padT + 10);
-      ctx.fillText('IR (حرارية)', Math.min(padL + plotW - 30, x700 + (padL + plotW - x700) * 0.5), padT + 10);
-      ctx.fillText(`λ (حتى ${lamMax} nm)`, padL + plotW * 0.5, H - 5);
+      ctx.fillText(isCl ? '⚠️ UV→∞' : 'UV', Math.max(padL + 20, x400 * 0.62), padT + 10);
+      ctx.fillText('IR', Math.min(padL + plotW - 14, x700 + (padL + plotW - x700) * 0.5), padT + 10);
+      ctx.fillText(isLog ? 'مقياس لوغاريتمي: λ (120 nm → 14 μm)' : `λ (حتى ${lamMax} nm)`, padL + plotW * 0.5, H - 5);
     }
 
     function recordMeasuredDot() {
-      const lam = uToLambda(state.detU);
-      const val = getDetectorSignal(lam, state.T, state.classicalMode);
-      // Avoid crowding dots too close together
-      const dup = state.measuredDots.some(d => d.classical === state.classicalMode && Math.abs(d.lam - lam) < (lam < 1000 ? 45 : 160));
-      if (!dup) {
-        state.measuredDots.push({ lam, val, classical: state.classicalMode });
+      if (state.stage === 'furnace' && !state.shutterOpen) return;
+      const T = getActiveTemp(), isCl = isFurnaceClassical(), lam = uToLambda(state.detU);
+      const val = getDetectorSignal(lam, T, isCl);
+      const tol = state.stage === 'stars' ? lam * 0.08 : (lam < 1000 ? 45 : 160);
+      if (!state.measuredDots.some(d => d.classical === isCl && Math.abs(d.lam - lam) < tol)) {
+        state.measuredDots.push({ lam, val, classical: isCl });
         if (state.measuredDots.length > 90) state.measuredDots.shift();
       }
     }
 
     // =========================================================================
-    // 7. MASTER STATE SYNCHRONIZATION
+    // 9. MASTER SYNC (WITH CANVAS CACHING FOR BUTTER-SMOOTH 60 FPS AUTO-SCAN!)
     // =========================================================================
+    const cacheKeys = { ord: '', led: '', mode: '', star: -1, arc: '' };
+
     function syncAll() {
-      const isFurnace = state.stage === 'furnace';
-      furnaceGroup.visible = isFurnace;
-      ordinaryGroup.visible = !isFurnace;
-      document.getElementById('ctrl-furnace').classList.toggle('hidden', !isFurnace);
-      document.getElementById('ctrl-ordinary').classList.toggle('hidden', isFurnace);
-      document.getElementById('floating-graph-card').classList.toggle('hidden', !isFurnace || !state.showFloatGraph);
+      const st = state.stage;
+      const isOrd = st === 'ordinary', isFur = st === 'furnace', isStr = st === 'stars';
 
-      // Update Top Stage Tabs
-      document.querySelectorAll('.stage-tab').forEach(b => {
-        const active = b.dataset.stage === state.stage;
-        b.className = active
-          ? 'stage-tab px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-blue-600 text-white shadow'
-          : 'stage-tab px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition opacity-80 hover:opacity-100';
-      });
+      ordinaryGroup.visible = isOrd;
+      furnaceOnlyGroup.visible = isFur;
+      starsOnlyGroup.visible = isStr;
+      specGroup.visible = !isOrd;
+      starfieldGroup.visible = isStr;
 
-      document.getElementById('hint-pill').innerHTML = isFurnace
-        ? '<span>🧭</span><span>اسحب كاشف المزدوج على قوس المطياف • اسحب ذراع الحرارة • اضغط مفتاح (بلانك ⇄ كلاسيكي)</span>'
-        : '<span>🔥</span><span>اضغط على كشاف المعمل لإطفائه/إضاءته • اضغط على العينة لتحريك المزدوج الحراري وقياس التدرج</span>';
-
-      // --- STAGE 1 SYNC ---
-      document.getElementById('ord-temp-val').textContent = `${state.ordTemp} K`;
-      document.getElementById('sl-ord-temp').value = state.ordTemp;
-
-      const s = state.ordSample;
-      all3Group.visible = s === 'all3';
-      singleIronMesh.visible = s === 'iron';
-      singleSilverMesh.visible = s === 'silver';
-      singleCoalMesh.visible = s === 'coal';
-      wideBurnerBar.visible = s === 'all3';
-
-      const singleMode = s !== 'all3';
-      redrawSampleHeatTex(ironTexObj, state.ordTemp, singleMode);
-      redrawSampleHeatTex(silverTexObj, state.ordTemp, singleMode);
-      redrawSampleHeatTex(coalTexObj, state.ordTemp, singleMode);
-
-      // Room Spotlight ON vs OFF (Dark Lab reveals true thermal emission!)
-      spCone.visible = state.roomLampOn;
-      spLensMat.color.setHex(state.roomLampOn ? 0xfef08a : 0x334155);
-      labSpotLight.intensity = state.roomLampOn ? 2.6 : 0.0;
-      keyLight.intensity = (!isFurnace && !state.roomLampOn) ? 0.22 : 0.92;
-      hemiLight.intensity = (!isFurnace && !state.roomLampOn) ? 0.24 : 0.85;
-
-      const lBadge = document.getElementById('lamp-badge');
-      const lBtn = document.getElementById('btn-room-lamp');
-      lBadge.textContent = state.roomLampOn ? 'مضاء (ضوء منعكس)' : 'مطفأ (إظلام المعمل)';
-      lBadge.className = state.roomLampOn ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-slate-950' : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-600 text-white';
-      lBtn.textContent = state.roomLampOn ? '🌑 إطفاء كشاف المعمل (شاهد التوهج الحقيقي)' : '💡 تشغيل كشاف المعمل (شاهد الانعكاس)';
-      updateOrdThermocouple();
-
-      // --- STAGE 2 SYNC (FURNACE + SPECTROMETER) ---
-      const T = state.T;
-      const rgb = tempToRGB(T);
-      const glowCol = new THREE.Color(rgb.r / 255, rgb.g / 255, rgb.b / 255);
-
-      frontCover.visible = !state.cutaway;
-      oscillatorsGroup.visible = state.showCharges && state.cutaway;
-      wavesGroup.visible = state.showWaves;
-
-      // CAPPED inner back wall brightness (<= 0.42!) so charges & waves ALWAYS stay crisp even at 8000 K!
-      const wallCol = state.classicalMode ? new THREE.Color(0.55, 0.22, 0.85) : glowCol;
-      matBrick.emissive.copy(wallCol);
-      matBrick.emissiveIntensity = state.classicalMode ? 0.36 : Math.min(0.40, rgb.glow * 0.28);
-      matHeaterCoil.emissive.copy(glowCol);
-      matHeaterCoil.emissiveIntensity = Math.min(2.0, 0.25 + rgb.glow * 1.1);
-
-      if (T < 780 && !state.classicalMode) {
-        pinholeGlowMat.color.setHex(0x06080f); // Dark to human eye (pure invisible IR!)
+      if (isStr) {
+        scene.background = new THREE.Color(0x040711);
+        benchMesh.visible = false; gridFloor.visible = false;
       } else {
-        pinholeGlowMat.color.copy(state.classicalMode ? new THREE.Color(0.82, 0.45, 1.0) : glowCol).multiplyScalar(1.25);
+        scene.background = new THREE.Color(state.isLightTheme ? 0xf8fafc : 0x0b1220);
+        benchMesh.visible = true; gridFloor.visible = true;
+        benchMat.color.setHex(state.isLightTheme ? 0xe2e8f0 : 0x1e293b);
       }
 
-      // Heater knob position
-      const uT = (T - 500) / (8000 - 500);
-      hKnobPivot.position.x = -SLIDE_HALF + uT * (2 * SLIDE_HALF);
+      document.getElementById('ctrl-ordinary').classList.toggle('hidden', !isOrd);
+      document.getElementById('ctrl-furnace').classList.toggle('hidden', !isFur);
+      document.getElementById('ctrl-stars').classList.toggle('hidden', !isStr);
+      document.getElementById('ctrl-shared-spec').classList.toggle('hidden', isOrd);
+      document.getElementById('floating-graph-card').classList.toggle('hidden', isOrd || !state.showFloatGraph);
 
-      // Update Top Unobstructed LED Display
-      ledCtx.fillStyle = '#070b14'; ledCtx.fillRect(0, 0, 256, 96);
-      ledCtx.strokeStyle = state.classicalMode ? '#f43f5e' : '#38bdf8';
-      ledCtx.lineWidth = 6; ledCtx.strokeRect(3, 3, 250, 90);
-      ledCtx.fillStyle = state.classicalMode ? '#e879f9' : (T < 850 ? '#fb7185' : `rgb(${Math.max(190, rgb.r)},${Math.max(150, rgb.g)},${Math.max(115, rgb.b)})`);
-      ledCtx.font = '800 44px Cairo, monospace'; ledCtx.textAlign = 'center'; ledCtx.textBaseline = 'middle';
-      ledCtx.fillText(`${T} K`, 128, 52);
-      ledTex.needsUpdate = true;
+      document.querySelectorAll('.stage-tab').forEach(b => {
+        const active = b.dataset.stage === st;
+        b.className = active
+          ? 'stage-tab whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition bg-blue-600 text-white shadow'
+          : 'stage-tab whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition opacity-80 hover:opacity-100';
+      });
 
-      // Update 3D Mode Switch Faceplate
-      msFaceCtx.fillStyle = '#0f172a'; msFaceCtx.fillRect(0, 0, 256, 96);
-      msFaceCtx.strokeStyle = state.classicalMode ? '#f43f5e' : '#10b981';
-      msFaceCtx.lineWidth = 6; msFaceCtx.strokeRect(4, 4, 248, 88);
-      msFaceCtx.textAlign = 'center'; msFaceCtx.textBaseline = 'middle';
-      msFaceCtx.font = '800 26px Cairo, sans-serif';
-      msFaceCtx.fillStyle = state.classicalMode ? '#fda4af' : '#6ee7b7';
-      msFaceCtx.fillText(state.classicalMode ? '⚠️ كلاسيكي (اضغط)' : '✅ بلانك (اضغط)', 128, 72);
-      msFaceTex.needsUpdate = true;
-      msTipMat.color.setHex(state.classicalMode ? 0xf43f5e : 0x10b981);
+      document.getElementById('hint-pill').innerHTML = isOrd
+        ? '<span>🔥</span><span>اضغط كشاف المعمل لإطفائه/إضاءته • اضغط العينة لتحريك المزدوج الحراري</span>'
+        : (isFur
+          ? '<span>🧭</span><span>اضغط باب الفرن أو مصراع الثقب • اسحب كاشف المطياف • اسحب ذراع الحرارة • اضغط مفتاح (بلانك ⇄ كلاسيكي)</span>'
+          : '<span>🌌</span><span>اسحب كاشف المطياف لإيجاد قمة النجم λm • ثم افتح اللوحة لحساب حرارة السطح بقانون فين</span>');
 
-      // Update Panel & HUD Model Badges
-      const btnP = document.getElementById('btn-mode-planck');
-      const btnC = document.getElementById('btn-mode-classical');
-      const mBadge = document.getElementById('model-badge');
-      const hudPill = document.getElementById('hud-mode-pill');
+      // Tab 1 (guarded so Tabs 2 & 3 never waste GPU redraws!)
+      keyLight.intensity = (isOrd && !state.roomLampOn) ? 0.22 : 1.05;
+      hemiLight.intensity = (isOrd && !state.roomLampOn) ? 0.24 : 0.95;
+      if (isOrd) {
+        document.getElementById('ord-temp-val').textContent = `${state.ordTemp} K`;
+        document.getElementById('sl-ord-temp').value = state.ordTemp;
+        all3Group.visible = state.ordSample === 'all3';
+        singleIronMesh.visible = state.ordSample === 'iron';
+        singleSilverMesh.visible = state.ordSample === 'silver';
+        singleCoalMesh.visible = state.ordSample === 'coal';
+        wideBurnerBar.visible = state.ordSample === 'all3';
+        const sw = state.ordSample !== 'all3';
+        const ordKey = `${state.ordTemp}_${sw}`;
+        if (cacheKeys.ord !== ordKey) {
+          redrawSampleHeatTex(ironTexObj, state.ordTemp, sw);
+          redrawSampleHeatTex(silverTexObj, state.ordTemp, sw);
+          redrawSampleHeatTex(coalTexObj, state.ordTemp, sw);
+          cacheKeys.ord = ordKey;
+        }
+        spCone.visible = state.roomLampOn;
+        spLensMat.color.setHex(state.roomLampOn ? 0xfef08a : 0x334155);
+        labSpotLight.intensity = state.roomLampOn ? 2.8 : 0.0;
+
+        const lBadge = document.getElementById('lamp-badge'), lBtn = document.getElementById('btn-room-lamp');
+        lBadge.textContent = state.roomLampOn ? 'مضاء' : 'مطفأ (إظلام)';
+        lBadge.className = state.roomLampOn ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-slate-950' : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-600 text-white';
+        lBtn.textContent = state.roomLampOn ? '🌑 إطفاء الكشاف (شاهد التوهج الحقيقي)' : '💡 تشغيل الكشاف (شاهد الانعكاس)';
+        updateOrdThermocouple();
+      }
+
+      // Tabs 2 & 3
+      const T = getActiveTemp(), isCl = isFurnaceClassical(), rgb = tempToRGB(T);
+      const glowCol = new THREE.Color(rgb.r / 255, rgb.g / 255, rgb.b / 255);
+
+      oscillatorsGroup.visible = state.showCharges;
+      wavesGroup.visible = state.showWaves;
+      matBrick.emissive.copy(isCl ? new THREE.Color(0.55, 0.22, 0.85) : glowCol);
+      matBrick.emissiveIntensity = isCl ? 0.34 : Math.min(0.36, rgb.glow * 0.28);
+      matHeaterCoil.emissive.copy(glowCol);
+      matHeaterCoil.emissiveIntensity = Math.min(2.0, 0.22 + rgb.glow * 1.15);
+
+      if (state.T < 780 && !state.classicalMode) pinholeGlowMat.color.setHex(0x0a0d16);
+      else pinholeGlowMat.color.copy(state.classicalMode ? new THREE.Color(0.82, 0.45, 1.0) : glowCol).multiplyScalar(1.25);
+
+      hKnobPivot.position.x = -SLIDE_HALF + ((state.T - 500) / (3500 - 500)) * (2 * SLIDE_HALF);
+
+      const ledKey = `${state.T}_${state.classicalMode}`;
+      if (cacheKeys.led !== ledKey) {
+        ledCtx.fillStyle = '#070b14'; ledCtx.fillRect(0, 0, 320, 112);
+        ledCtx.strokeStyle = state.classicalMode ? '#f43f5e' : '#38bdf8'; ledCtx.lineWidth = 7; ledCtx.strokeRect(4, 4, 312, 104);
+        ledCtx.textAlign = 'center'; ledCtx.textBaseline = 'middle';
+        ledCtx.fillStyle = '#94a3b8'; ledCtx.font = '700 20px Cairo, sans-serif';
+        ledCtx.fillText('المزدوج الداخلي (T متجانسة)', 160, 26);
+        ledCtx.fillStyle = state.classicalMode ? '#e879f9' : (state.T < 850 ? '#fb7185' : `rgb(${Math.max(195, rgb.r)},${Math.max(155, rgb.g)},${Math.max(115, rgb.b)})`);
+        ledCtx.font = '800 46px Cairo, monospace'; ledCtx.fillText(`${state.T} K`, 160, 72);
+        ledTex.needsUpdate = true;
+        cacheKeys.led = ledKey;
+      }
+
+      const modeKey = `${state.classicalMode}`;
+      if (cacheKeys.mode !== modeKey) {
+        msFaceCtx.fillStyle = '#0f172a'; msFaceCtx.fillRect(0, 0, 256, 96);
+        msFaceCtx.strokeStyle = state.classicalMode ? '#f43f5e' : '#10b981'; msFaceCtx.lineWidth = 6; msFaceCtx.strokeRect(4, 4, 248, 88);
+        msFaceCtx.textAlign = 'center'; msFaceCtx.textBaseline = 'middle';
+        msFaceCtx.font = '800 26px Cairo, sans-serif';
+        msFaceCtx.fillStyle = state.classicalMode ? '#fda4af' : '#6ee7b7';
+        msFaceCtx.fillText(state.classicalMode ? '⚠️ كلاسيكي (اضغط)' : '✅ بلانك (اضغط)', 128, 72);
+        msFaceTex.needsUpdate = true;
+        msTipMat.color.setHex(state.classicalMode ? 0xf43f5e : 0x10b981);
+        cacheKeys.mode = modeKey;
+      }
+
+      const btnDoor = document.getElementById('btn-door');
+      btnDoor.textContent = state.doorOpen ? '🚪 الباب المفصلي: مفتوح' : '🔒 الباب المفصلي: مغلق';
+      btnDoor.className = state.doorOpen ? 'py-2 px-2 rounded-xl text-[11px] font-extrabold bg-blue-600 text-white shadow transition' : 'py-2 px-2 rounded-xl text-[11px] font-extrabold ui-btn shadow transition';
+
+      const btnSh = document.getElementById('btn-shutter');
+      btnSh.textContent = state.shutterOpen ? '🛡️ مصراع الثقب: مفتوح' : '⛔ مصراع الثقب: مغلق';
+      btnSh.className = state.shutterOpen ? 'py-2 px-2 rounded-xl text-[11px] font-extrabold bg-emerald-600 text-white shadow transition' : 'py-2 px-2 rounded-xl text-[11px] font-extrabold bg-rose-600 text-white shadow transition';
+
+      if (isStr) {
+        if (cacheKeys.star !== state.starT) {
+          redrawStarAppearance(state.starT);
+          cacheKeys.star = state.starT;
+        }
+        document.getElementById('star-temp-val').textContent = `${state.starT} K`;
+        document.getElementById('sl-star-temp').value = state.starT;
+      }
+
+      const beamActive = isStr || state.shutterOpen;
+      mainBeamMesh.visible = beamActive;
+      if (beamActive) {
+        if (T < 520 && !isCl) { mainBeamMat.color.setHex(0xdc2626); mainBeamMat.opacity = 0.25; }
+        else if (isCl) { mainBeamMat.color.setHex(0xd946ef); mainBeamMat.opacity = 0.65; }
+        else { mainBeamMat.color.copy(glowCol); mainBeamMat.opacity = Math.min(0.72, 0.28 + rgb.glow * 0.35); }
+      }
+
+      const lamWien = (B_WIEN / T) * 1e9, pk = Math.max(1e-30, planckB(lamWien, T));
+      dispFans.forEach(df => {
+        if (!beamActive) { df.mesh.visible = false; return; }
+        const lam = uToLambda(df.u); df.mat.color.set(lambdaToColorHex(lam));
+        const sig = isCl ? classicalRJ(lam, T) / pk : planckB(lam, T) / pk;
+        const op = isCl ? Math.min(0.80, 0.20 + sig * 0.48) : Math.min(0.72, 0.08 + sig * 0.64);
+        df.mat.opacity = op; df.mesh.visible = op > 0.06;
+      });
+
+      const btnP = document.getElementById('btn-mode-planck'), btnC = document.getElementById('btn-mode-classical');
+      const mBadge = document.getElementById('model-badge'), hudPill = document.getElementById('hud-mode-pill');
       const mExp = document.getElementById('model-explain');
-      if (state.classicalMode) {
+      document.getElementById('hud-graph-title').textContent = isStr ? '📈 مطياف النجم (فين)' : '📈 منحنى المطياف';
+      if (isCl) {
         btnC.className = 'py-2 px-2 rounded-lg text-xs font-extrabold transition bg-rose-600 text-white shadow';
         btnP.className = 'py-2 px-2 rounded-lg text-xs font-extrabold transition opacity-80 hover:opacity-100';
-        mBadge.textContent = 'كلاسيكي (كارثة UV!)';
-        mBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600 text-white';
-        hudPill.textContent = 'كلاسيكي ⚠️'; hudPill.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-rose-600 text-white';
+        mBadge.textContent = 'كلاسيكي (UV→∞)'; mBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600 text-white';
+        hudPill.textContent = 'كلاسيكي ⚠️'; hudPill.className = 'px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold bg-rose-600 text-white';
         mExp.className = 'text-[11px] leading-relaxed opacity-95 p-2 rounded-xl bg-rose-500/15 border border-rose-500/40';
-        mExp.innerHTML = '<strong>كارثة الكلاسيكية (<span class="ltr-num">I ∝ T/λ⁴</span>):</strong> عند <strong>أي حرارة</strong> فوق الصفر، أول ما تحرّك كاشف المزدوج ناحية UV تنفجر الشدة ويخبط الجلفانومتر في المصدّ (<span class="ltr-num">∞!</span>)!';
+        mExp.innerHTML = '<strong>كارثة الكلاسيكية (<span class="ltr-num">I ∝ T/λ⁴</span>):</strong> عند أي حرارة فوق الصفر، تتوقع الفيزياء الكلاسيكية تضاعف شدة UV بلا حدود؛ اسحب كاشف المطياف لـ UV لترى المؤشر يخبط في <span class="ltr-num">∞!</span>.';
       } else {
         btnP.className = 'py-2 px-2 rounded-lg text-xs font-extrabold transition bg-emerald-600 text-white shadow';
         btnC.className = 'py-2 px-2 rounded-lg text-xs font-extrabold transition opacity-80 hover:opacity-100';
-        mBadge.textContent = 'بلانك (الواقع)';
-        mBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white';
-        hudPill.textContent = 'بلانك ✅'; hudPill.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-600 text-white';
+        mBadge.textContent = 'بلانك (الواقع)'; mBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white';
+        hudPill.textContent = isStr ? 'قانون فين' : 'بلانك ✅';
+        hudPill.className = isStr ? 'px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold bg-sky-600 text-white' : 'px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold bg-emerald-600 text-white';
         mExp.className = 'text-[11px] leading-relaxed opacity-90 p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30';
-        mExp.innerHTML = '<strong>بلانك (<span class="ltr-num">E = n·h·ν</span>):</strong> حتى عند <span class="ltr-num">500 K</span> تهتز شحنات الـ IR وتخرج موجات حرارية يقيسها المزدوج الحراري، بينما شحنات UV مجمدة لأن كمّها <span class="ltr-num">hν</span> أكبر من طاقة الحرارة!';
+        mExp.innerHTML = '<strong>تفسير بلانك (<span class="ltr-num">E = n·h·ν</span>):</strong> حتى عند <span class="ltr-num">500 K</span> تهتز شحنات الـ IR وتخرج موجات حرارية يقيسها المزدوج الحراري، بينما شحنات UV ضعيفة أو خامدة لأن كمّها <span class="ltr-num">hν</span> أكبر من طاقة الحرارة المتاحة.';
       }
+      document.getElementById('uv-banner').classList.toggle('hidden', !isCl);
 
-      // Detector & Galvanometer Readouts
-      const detLam = uToLambda(state.detU);
-      const detSig = getDetectorSignal(detLam, T, state.classicalMode);
-      const lamWien = (B_WIEN / T) * 1e9;
-      const lamStr = detLam >= 1000 ? `${(detLam / 1000).toFixed(2)} μm` : `${Math.round(detLam)} nm`;
-      const wienStr = lamWien >= 1000 ? `${(lamWien / 1000).toFixed(2)} μm` : `${Math.round(lamWien)} nm`;
-
-      document.getElementById('val-temp').textContent = `${T} K`;
-      document.getElementById('sl-temp').value = T;
+      const detLam = uToLambda(state.detU), detSig = getDetectorSignal(detLam, T, isCl);
+      const galvTxt = (!beamActive) ? '0% (مغلق)' : ((isCl && detSig > 1.05) ? '∞! (انفجار)' : `${Math.round(Math.min(100, detSig * 100))}%`);
+      document.getElementById('val-temp').textContent = `${state.T} K`;
+      document.getElementById('sl-temp').value = state.T;
       document.getElementById('sl-det').value = (state.detU * 100).toFixed(1);
-      document.getElementById('val-det-lam').textContent = lamStr;
-      document.getElementById('hud-det-lam').textContent = lamStr;
-      document.getElementById('hud-wien-lam').textContent = wienStr;
-
-      const galvTxt = (state.classicalMode && detSig > 1.05) ? '∞! (انفجار)' : `${Math.round(Math.min(100, detSig * 100))}%`;
+      document.getElementById('val-det-lam').textContent = formatLam(detLam);
+      document.getElementById('hud-det-lam').textContent = formatLam(detLam);
+      document.getElementById('hud-wien-lam').textContent = formatLam(lamWien);
       document.getElementById('hud-galv-val').textContent = galvTxt;
-      document.getElementById('hud-galv-val').className = (state.classicalMode && detSig > 1.05) ? 'ltr-num text-rose-400 font-extrabold' : 'ltr-num text-emerald-400 font-extrabold';
-      document.getElementById('val-galv-panel').textContent = (state.classicalMode && detSig > 1.05)
-        ? '∞! (خبط في المصدّ — كارثة UV)'
-        : `${Math.round(Math.min(100, detSig * 100))}% ${detLam > 700 && detSig > 0.12 ? '(إشعاع حراري IR غير مرئي!)' : ''}`;
+      document.getElementById('hud-galv-val').className = (isCl && detSig > 1.05) ? 'ltr-num text-rose-400 font-extrabold' : 'ltr-num text-emerald-400 font-extrabold';
+      document.getElementById('val-galv-panel').textContent = (!beamActive) ? '0% — المصراع مغلق' : ((isCl && detSig > 1.05) ? '∞! (تجاوز المقياس — كارثة UV)' : `${Math.round(Math.min(100, detSig * 100))}%`);
+      gLedMat.color.setHex(!beamActive ? 0x475569 : (isCl && detSig > 1.05 ? 0xef4444 : 0x10b981));
 
-      document.getElementById('uv-banner').classList.toggle('hidden', !isFurnace || !state.classicalMode);
-
-      // Update dispersed fan ray visibilities
-      const pk = Math.max(1e-30, planckB(lamWien, T));
-      dispFans.forEach(df => {
-        const sig = getDetectorSignal(df.lam, T, state.classicalMode);
-        const isIR = df.lam > 700;
-        const visOp = state.classicalMode ? Math.min(0.65, 0.15 + sig * 0.45) : Math.min(0.60, (planckB(df.lam, T) / pk) * (isIR ? 0.25 : 0.65));
-        df.mesh.material.opacity = visOp;
-        df.mesh.visible = visOp > 0.03;
-      });
-
-      redrawArcSpectrum();
-      updateDetectorPositionAndWire();
-      drawPlanckGraph(floatCanvas);
+      const arcKey = `${st}_${T}_${isCl}_${state.shutterOpen}`;
+      if (cacheKeys.arc !== arcKey) {
+        redrawArcSpectrum();
+        cacheKeys.arc = arcKey;
+      }
+      if (!isOrd) {
+        updateDetectorPositionAndWire();
+        drawPlanckGraph(floatCanvas);
+      }
     }
 
     // =========================================================================
-    // 8. EVENT LISTENERS (UI + DIRECT 3D INTERACTION!)
+    // 10. EVENT LISTENERS
     // =========================================================================
-    function switchStage(st) {
-      state.stage = st;
+    const camPresets = {
+      iso:    { pos: new THREE.Vector3(1.2, 4.1, 9.8),   target: new THREE.Vector3(0.25, -0.05, 0.25) },
+      source: { pos: new THREE.Vector3(-2.1, 0.75, 5.2), target: new THREE.Vector3(-2.35, 0.22, -0.1) },
+      spec:   { pos: new THREE.Vector3(3.1, 2.5, 6.2),   target: new THREE.Vector3(2.1, -0.25, 0.85) },
+      reset:  { pos: new THREE.Vector3(1.2, 4.1, 9.8),   target: new THREE.Vector3(0.25, -0.05, 0.25) }
+    };
+    let camAnim = null;
+    function moveCamera(pos, target) {
+      camAnim = { sp: camera.position.clone(), ep: pos.clone(), st: controls.target.clone(), et: target.clone(), t: 0 };
+    }
+    function stopAutoScanUI() {
       state.autoScan = false;
-      const p = st === 'ordinary'
-        ? { pos: new THREE.Vector3(0.4, 2.2, 6.8), target: new THREE.Vector3(0, -0.35, 0) }
-        : { pos: new THREE.Vector3(1.2, 4.4, 9.6), target: new THREE.Vector3(0.3, -0.1, 0.2) };
-      camAnim = { sp: camera.position.clone(), ep: p.pos, st: controls.target.clone(), et: p.target, t: 0 };
+      document.getElementById('btn-auto-scan').textContent = '▶ مسح تلقائي';
+      document.getElementById('btn-hud-scan').textContent = '▶ مسح';
+    }
+
+    function switchStage(st) {
+      state.stage = st; stopAutoScanUI(); state.measuredDots = [];
+      if (st === 'ordinary') moveCamera(new THREE.Vector3(0.4, 2.1, 6.8), new THREE.Vector3(0, -0.35, 0));
+      else if (st === 'furnace') { state.detU = lambdaToU((B_WIEN / state.T) * 1e9); recordMeasuredDot(); moveCamera(camPresets.iso.pos, camPresets.iso.target); }
+      else { state.detU = lambdaToU((B_WIEN / state.starT) * 1e9); recordMeasuredDot(); moveCamera(new THREE.Vector3(0.8, 3.6, 10.2), new THREE.Vector3(0.15, 0.0, 0.2)); }
       syncAll();
     }
+
     document.querySelectorAll('.stage-tab').forEach(b => b.addEventListener('click', () => switchStage(b.dataset.stage)));
     document.getElementById('btn-go-furnace').addEventListener('click', () => switchStage('furnace'));
+    document.getElementById('btn-jump-stars').addEventListener('click', () => switchStage('stars'));
 
-    // Stage 1 UI
     document.getElementById('sl-ord-temp').addEventListener('input', e => { state.ordTemp = parseInt(e.target.value, 10); syncAll(); });
     document.getElementById('sl-ord-probe').addEventListener('input', e => { state.ordProbeNorm = parseFloat(e.target.value) / 100; updateOrdThermocouple(); });
     document.querySelectorAll('.sample-btn').forEach(b => b.addEventListener('click', () => {
@@ -1663,98 +1798,125 @@
     function toggleRoomLamp() { state.roomLampOn = !state.roomLampOn; syncAll(); }
     document.getElementById('btn-room-lamp').addEventListener('click', toggleRoomLamp);
 
-    // Stage 2 UI
-    function setClassicalMode(isCl) {
-      state.classicalMode = isCl;
-      state.measuredDots = [];
-      recordMeasuredDot();
-      syncAll();
-    }
+    function setClassicalMode(isCl) { state.classicalMode = isCl; state.measuredDots = []; recordMeasuredDot(); syncAll(); }
     document.getElementById('btn-mode-planck').addEventListener('click', () => setClassicalMode(false));
     document.getElementById('btn-mode-classical').addEventListener('click', () => setClassicalMode(true));
 
-    document.getElementById('sl-temp').addEventListener('input', e => {
-      state.T = parseInt(e.target.value, 10);
-      state.measuredDots = [];
-      recordMeasuredDot();
-      syncAll();
-    });
+    document.getElementById('sl-temp').addEventListener('input', e => { state.T = parseInt(e.target.value, 10); state.measuredDots = []; recordMeasuredDot(); syncAll(); });
     document.querySelectorAll('.t-preset').forEach(b => b.addEventListener('click', () => {
-      state.T = parseInt(b.dataset.t, 10);
-      state.measuredDots = [];
-      // Automatically position detector near the new Wien peak so student immediately sees response!
-      state.detU = Math.max(0.08, Math.min(0.95, lambdaToU((B_WIEN / state.T) * 1e9)));
-      recordMeasuredDot();
-      syncAll();
+      state.T = parseInt(b.dataset.t, 10); state.measuredDots = [];
+      state.detU = lambdaToU((B_WIEN / state.T) * 1e9); recordMeasuredDot(); syncAll();
     }));
-
-    document.getElementById('sl-det').addEventListener('input', e => {
-      state.autoScan = false;
-      state.detU = parseFloat(e.target.value) / 100;
-      recordMeasuredDot();
-      syncAll();
+    function toggleDoor() { state.doorOpen = !state.doorOpen; syncAll(); }
+    function toggleShutter() { state.shutterOpen = !state.shutterOpen; syncAll(); }
+    document.getElementById('btn-door').addEventListener('click', toggleDoor);
+    document.getElementById('btn-shutter').addEventListener('click', toggleShutter);
+    document.getElementById('btn-laser').addEventListener('click', () => {
+      state.doorOpen = true; state.shutterOpen = true; state.laserActive = true; state.laserProg = 0;
+      trapSegs.forEach(m => { m.visible = false; }); trapDot.visible = true; syncAll();
     });
 
-    function toggleAutoScan() {
-      state.autoScan = !state.autoScan;
-      if (state.autoScan) {
-        state.detU = 0.98; // Start sweeping from Far IR -> Visible -> UV!
-        state.measuredDots = [];
+    document.querySelectorAll('.star-btn').forEach(b => b.addEventListener('click', () => {
+      state.starKey = b.dataset.star; const info = STAR_INFO[state.starKey];
+      state.starT = info.T; state.measuredDots = []; state.detU = lambdaToU((B_WIEN / state.starT) * 1e9);
+      document.getElementById('star-info-box').innerHTML = info.desc;
+      document.getElementById('wien-result-box').innerHTML = 'حرّك كاشف المطياف (أو اضغط «▶ مسح») ثم اضغط الزر أعلاه لتطبيق قانون فين على قمة الإشعاع.';
+      document.querySelectorAll('.star-btn').forEach(x => {
+        const a = x.dataset.star === state.starKey;
+        x.classList.toggle('bg-blue-600', a); x.classList.toggle('text-white', a); x.classList.toggle('ui-btn', !a);
+      });
+      recordMeasuredDot(); syncAll();
+    }));
+    document.getElementById('sl-star-temp').addEventListener('input', e => {
+      state.starT = parseInt(e.target.value, 10); state.measuredDots = []; recordMeasuredDot();
+      const lamM = (B_WIEN / state.starT) * 1e9;
+      document.getElementById('star-info-box').innerHTML = `<strong>جرم سماوي عند <span class="ltr-num">${state.starT} K</span>:</strong> قمة منحنى بلانك عند <span class="ltr-num">${formatLam(lamM)}</span>.`;
+      syncAll();
+    });
+    document.getElementById('btn-calc-wien').addEventListener('click', () => {
+      let peakLam;
+      if (state.measuredDots.length >= 2) {
+        let best = state.measuredDots[0];
+        state.measuredDots.forEach(d => { if (!d.classical && d.val > best.val) best = d; });
+        peakLam = best.lam;
+      } else {
+        peakLam = uToLambda(state.detU);
       }
-      document.getElementById('btn-auto-scan').textContent = state.autoScan ? '⏸ إيقاف المسح' : '▶ مسح تلقائي ورسم النقط';
+      const deducedT = Math.round(B_WIEN / (peakLam * 1e-9));
+      const err = Math.abs(deducedT - state.starT);
+      document.getElementById('wien-result-box').innerHTML =
+        `القمة المسجّلة: <strong class="ltr-num text-amber-400">${formatLam(peakLam)}</strong><br/>` +
+        `درجة الحرارة المحسوبة بقانون فين: <strong class="ltr-num text-emerald-400">${deducedT} K</strong><br/>` +
+        `الحرارة الحقيقية للسطح: <strong class="ltr-num">${state.starT} K</strong> ${err < 400 ? '✅ (قراءة دقيقة)' : '💡 (اعمل مسحاً كاملاً للوصول لأدق قمة)'}`;
+    });
+
+    document.getElementById('sl-det').addEventListener('input', e => { stopAutoScanUI(); state.detU = parseFloat(e.target.value) / 100; recordMeasuredDot(); syncAll(); });
+    function toggleAutoScan() {
+      if (state.stage === 'furnace' && !state.shutterOpen) state.shutterOpen = true;
+      state.autoScan = !state.autoScan;
+      if (state.autoScan) { state.detU = 0.99; state.measuredDots = []; }
+      document.getElementById('btn-auto-scan').textContent = state.autoScan ? '⏸ إيقاف المسح' : '▶ مسح تلقائي';
       document.getElementById('btn-hud-scan').textContent = state.autoScan ? '⏸ إيقاف' : '▶ مسح';
+      syncAll();
     }
     document.getElementById('btn-auto-scan').addEventListener('click', toggleAutoScan);
     document.getElementById('btn-hud-scan').addEventListener('click', toggleAutoScan);
-
     document.getElementById('btn-clear-dots').addEventListener('click', () => { state.measuredDots = []; syncAll(); });
-    document.getElementById('btn-pin-curve').addEventListener('click', () => {
-      state.pinnedT = state.T;
-      document.getElementById('btn-clear-pin').classList.remove('hidden');
-      syncAll();
-    });
-    document.getElementById('btn-clear-pin').addEventListener('click', () => {
-      state.pinnedT = null;
-      document.getElementById('btn-clear-pin').classList.add('hidden');
-      syncAll();
-    });
 
-    const btnCut = document.getElementById('btn-cutaway');
-    btnCut.addEventListener('click', () => {
-      state.cutaway = !state.cutaway;
-      btnCut.textContent = state.cutaway ? '🔪 مقطع الفرن: مفتوح' : '🧱 مقطع الفرن: مغلق';
-      btnCut.className = state.cutaway ? 'py-1.5 px-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white shadow transition' : 'py-1.5 px-2 rounded-xl text-xs font-extrabold ui-btn shadow transition';
-      syncAll();
-    });
-
-    document.getElementById('btn-laser').addEventListener('click', () => {
-      if (!state.cutaway) { state.cutaway = true; btnCut.textContent = '🔪 مقطع الفرن: مفتوح'; }
-      state.laserActive = true; state.laserProg = 0;
-      trapSegs.forEach(m => { m.visible = false; }); trapDot.visible = true;
-      syncAll();
-    });
+    document.getElementById('btn-pin-curve').addEventListener('click', () => { state.pinnedT = getActiveTemp(); document.getElementById('btn-clear-pin').classList.remove('hidden'); syncAll(); });
+    document.getElementById('btn-clear-pin').addEventListener('click', () => { state.pinnedT = null; document.getElementById('btn-clear-pin').classList.add('hidden'); syncAll(); });
 
     document.getElementById('chk-theory-curve').addEventListener('change', e => { state.showTheoryCurve = e.target.checked; syncAll(); });
+    document.getElementById('chk-show-classical-line').addEventListener('change', e => { state.showClassicalOverlay = e.target.checked; syncAll(); });
     document.getElementById('chk-charges').addEventListener('change', e => { state.showCharges = e.target.checked; syncAll(); });
     document.getElementById('chk-waves').addEventListener('change', e => { state.showWaves = e.target.checked; syncAll(); });
-    document.getElementById('chk-labels').addEventListener('change', e => {
-      state.showLabels = e.target.checked;
-      sceneLabels.forEach(sp => { sp.visible = state.showLabels; });
-    });
+    document.getElementById('chk-labels').addEventListener('change', e => { state.showLabels = e.target.checked; sceneLabels.forEach(s => { s.visible = state.showLabels; }); });
 
-    // Floating Graph Toggle
     document.getElementById('btn-float-graph').addEventListener('click', () => { state.showFloatGraph = !state.showFloatGraph; syncAll(); });
     document.getElementById('btn-close-float-graph').addEventListener('click', () => { state.showFloatGraph = false; syncAll(); });
 
-    // Direct 3D Raycasting:
-    // Stage 2: Drag Thermocouple Carriage on Spectrometer Arc + Drag Heater Slider + Tap Mode Switch!
-    // Stage 1: Tap Spotlight to toggle ON/OFF + Tap/Drag Sample to move Handheld Thermocouple Probe!
-    const raycaster = new THREE.Raycaster();
-    const pNDC = new THREE.Vector2();
-    const dragPlane = new THREE.Plane();
-    const hitPt = new THREE.Vector3();
-    let dragTarget = null; // 'heater' | 'detector' | 'ordProbe'
-    let downX = 0, downY = 0;
+    let panelOpen = false;
+    const panel = document.getElementById('control-panel');
+    function setPanel(open) {
+      panelOpen = open;
+      panel.style.transform = open ? 'translateX(0)' : 'translateX(105%)';
+      document.getElementById('toggle-panel-text').textContent = open ? 'إخفاء' : 'اللوحة';
+    }
+    document.getElementById('btn-toggle-panel').addEventListener('click', () => setPanel(!panelOpen));
+    document.getElementById('btn-close-panel').addEventListener('click', () => setPanel(false));
+
+    const btnTheme = document.getElementById('btn-theme');
+    btnTheme.addEventListener('click', () => {
+      state.isLightTheme = !state.isLightTheme;
+      document.body.classList.toggle('theme-light', state.isLightTheme);
+      document.body.classList.toggle('theme-dark', !state.isLightTheme);
+      btnTheme.textContent = state.isLightTheme ? '🌙 داكن' : '☀️ المذكرة';
+      syncAll();
+    });
+
+    const toast = document.getElementById('toast');
+    document.getElementById('btn-screenshot').addEventListener('click', () => {
+      renderer.render(scene, camera);
+      const a = document.createElement('a'); a.download = `blackbody_3d_${state.stage}_${getActiveTemp()}K.png`;
+      a.href = renderer.domElement.toDataURL('image/png');
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      toast.classList.remove('opacity-0'); setTimeout(() => toast.classList.add('opacity-0'), 2200);
+    });
+
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = camPresets[btn.dataset.cam]; if (!p) return;
+        moveCamera(p.pos, p.target);
+        document.querySelectorAll('.cam-btn').forEach(b => {
+          const a = b.dataset.cam === btn.dataset.cam && btn.dataset.cam !== 'reset';
+          b.classList.toggle('bg-blue-600', a); b.classList.toggle('text-white', a);
+        });
+      });
+    });
+
+    // Direct 3D Raycasting
+    const raycaster = new THREE.Raycaster(), pNDC = new THREE.Vector2(), dragPlane = new THREE.Plane(), hitPt = new THREE.Vector3();
+    let dragTarget = null, downX = 0, downY = 0;
 
     function setRay(e) {
       const r = renderer.domElement.getBoundingClientRect();
@@ -1770,21 +1932,15 @@
         dragPlane.setFromNormalAndCoplanarPoint(n.normalize(), new THREE.Vector3(SLIDE_X, -1.6, SLIDE_Z));
         if (raycaster.ray.intersectPlane(dragPlane, hitPt)) {
           const u = (Math.max(-SLIDE_HALF, Math.min(SLIDE_HALF, hitPt.x - SLIDE_X)) + SLIDE_HALF) / (2 * SLIDE_HALF);
-          state.T = Math.round((500 + u * 7500) / 50) * 50;
-          state.measuredDots = [];
-          recordMeasuredDot();
-          syncAll();
+          state.T = Math.round((500 + u * 3000) / 50) * 50;
+          state.measuredDots = []; recordMeasuredDot(); syncAll();
         }
       } else if (dragTarget === 'detector') {
-        // Intersect horizontal plane at y = FY to read angle around prism!
         dragPlane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), new THREE.Vector3(PRISM_X, FY, 0));
         if (raycaster.ray.intersectPlane(dragPlane, hitPt)) {
           const ang = Math.atan2(hitPt.z, hitPt.x - PRISM_X);
-          const u = (ang - ARC_ANG_MIN) / (ARC_ANG_MAX - ARC_ANG_MIN);
-          state.detU = Math.max(0, Math.min(1, u));
-          state.autoScan = false;
-          recordMeasuredDot();
-          syncAll();
+          state.detU = Math.max(0, Math.min(1, (ang - ARC_ANG_MIN) / (ARC_ANG_MAX - ARC_ANG_MIN)));
+          stopAutoScanUI(); recordMeasuredDot(); syncAll();
         }
       } else if (dragTarget === 'ordProbe') {
         dragPlane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0.05, 0));
@@ -1797,22 +1953,13 @@
     }
 
     renderer.domElement.addEventListener('pointerdown', e => {
-      downX = e.clientX; downY = e.clientY;
-      setRay(e);
-      if (state.stage === 'furnace') {
-        if (raycaster.intersectObjects([carHitbox, arcHitbox], false).length > 0) {
-          dragTarget = 'detector';
-        } else if (raycaster.intersectObjects([hKnobHitbox, hTrackHitbox], false).length > 0) {
-          dragTarget = 'heater';
-        }
-      } else {
-        if (raycaster.intersectObject(sampleTapHitbox, false).length > 0) {
-          dragTarget = 'ordProbe';
-        }
-      }
+      downX = e.clientX; downY = e.clientY; setRay(e);
+      if (state.stage !== 'ordinary') {
+        if (raycaster.intersectObjects([carHitbox, arcHitbox], false).length > 0) dragTarget = 'detector';
+        else if (state.stage === 'furnace' && raycaster.intersectObjects([hKnobHitbox, hTrackHitbox], false).length > 0) dragTarget = 'heater';
+      } else if (raycaster.intersectObject(sampleTapHitbox, false).length > 0) { dragTarget = 'ordProbe'; }
       if (dragTarget) {
-        controls.enabled = false;
-        renderer.domElement.style.cursor = 'ew-resize';
+        controls.enabled = false; renderer.domElement.style.cursor = 'ew-resize';
         if (renderer.domElement.setPointerCapture) { try { renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {} }
         applyDrag();
       }
@@ -1820,21 +1967,20 @@
 
     function finishDrag(e) {
       if (!dragTarget) return;
-      dragTarget = null;
-      controls.enabled = true;
-      renderer.domElement.style.cursor = 'grab';
+      dragTarget = null; controls.enabled = true; renderer.domElement.style.cursor = 'grab';
       if (e && renderer.domElement.releasePointerCapture) { try { renderer.domElement.releasePointerCapture(e.pointerId); } catch (_) {} }
     }
 
     renderer.domElement.addEventListener('pointermove', e => {
       setRay(e);
       if (dragTarget) { applyDrag(); return; }
-      if (state.stage === 'furnace') {
-        if (raycaster.intersectObjects([carHitbox, arcHitbox, hKnobHitbox, hTrackHitbox], false).length > 0) { renderer.domElement.style.cursor = 'ew-resize'; return; }
-        if (raycaster.intersectObject(msHitbox, false).length > 0) { renderer.domElement.style.cursor = 'pointer'; return; }
-      } else {
-        if (raycaster.intersectObjects([spHitbox, sampleTapHitbox], false).length > 0) { renderer.domElement.style.cursor = 'pointer'; return; }
-      }
+      if (state.stage !== 'ordinary') {
+        if (raycaster.intersectObjects([carHitbox, arcHitbox], false).length > 0) { renderer.domElement.style.cursor = 'ew-resize'; return; }
+        if (state.stage === 'furnace') {
+          if (raycaster.intersectObjects([hKnobHitbox, hTrackHitbox], false).length > 0) { renderer.domElement.style.cursor = 'ew-resize'; return; }
+          if (raycaster.intersectObjects([msHitbox, doorHitbox, shutterHitbox], false).length > 0) { renderer.domElement.style.cursor = 'pointer'; return; }
+        }
+      } else if (raycaster.intersectObjects([spHitbox, sampleTapHitbox], false).length > 0) { renderer.domElement.style.cursor = 'pointer'; return; }
       renderer.domElement.style.cursor = 'grab';
     });
 
@@ -1843,61 +1989,14 @@
       if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10) return;
       setRay(e);
       if (state.stage === 'furnace') {
-        if (raycaster.intersectObject(msHitbox, false).length > 0) setClassicalMode(!state.classicalMode);
-      } else {
-        if (raycaster.intersectObject(spHitbox, false).length > 0) toggleRoomLamp();
+        if (raycaster.intersectObject(shutterHitbox, false).length > 0) { toggleShutter(); return; }
+        if (raycaster.intersectObject(msHitbox, false).length > 0) { setClassicalMode(!state.classicalMode); return; }
+        if (raycaster.intersectObject(doorHitbox, false).length > 0) { toggleDoor(); return; }
+      } else if (state.stage === 'ordinary' && raycaster.intersectObject(spHitbox, false).length > 0) {
+        toggleRoomLamp();
       }
     });
     renderer.domElement.addEventListener('pointercancel', finishDrag);
-
-    // Panel Toggle, Theme, PNG, Camera Presets
-    let panelOpen = false;
-    const panel = document.getElementById('control-panel');
-    const toggleText = document.getElementById('toggle-panel-text');
-    document.getElementById('btn-toggle-panel').addEventListener('click', () => {
-      panelOpen = !panelOpen;
-      panel.style.transform = panelOpen ? 'translateX(0)' : 'translateX(105%)';
-      toggleText.textContent = panelOpen ? 'إخفاء اللوحة' : 'إظهار اللوحة';
-    });
-
-    const btnTheme = document.getElementById('btn-theme');
-    btnTheme.addEventListener('click', () => {
-      state.isLightTheme = !state.isLightTheme;
-      document.body.classList.toggle('theme-light', state.isLightTheme);
-      document.body.classList.toggle('theme-dark', !state.isLightTheme);
-      scene.background = new THREE.Color(state.isLightTheme ? 0xf8fafc : 0x090f1d);
-      btnTheme.textContent = state.isLightTheme ? '🌙 الوضع الداكن' : '☀️ وضع المذكرة';
-      syncAll();
-    });
-
-    const toast = document.getElementById('toast');
-    document.getElementById('btn-screenshot').addEventListener('click', () => {
-      renderer.render(scene, camera);
-      const a = document.createElement('a');
-      a.download = `blackbody_lab_3d_${state.T}K.png`;
-      a.href = renderer.domElement.toDataURL('image/png');
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      toast.classList.remove('opacity-0');
-      setTimeout(() => toast.classList.add('opacity-0'), 2200);
-    });
-
-    const camPresets = {
-      iso:    { pos: new THREE.Vector3(1.2, 4.4, 9.6),   target: new THREE.Vector3(0.3, -0.1, 0.2) },
-      inside: { pos: new THREE.Vector3(-2.2, 0.7, 4.8),  target: new THREE.Vector3(-2.35, 0.22, -0.2) },
-      spec:   { pos: new THREE.Vector3(3.4, 3.6, 5.8),   target: new THREE.Vector3(2.2, -0.35, 0.8) },
-      reset:  { pos: new THREE.Vector3(1.2, 4.4, 9.6),   target: new THREE.Vector3(0.3, -0.1, 0.2) }
-    };
-    let camAnim = null;
-    document.querySelectorAll('.cam-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const p = camPresets[btn.dataset.cam]; if (!p) return;
-        camAnim = { sp: camera.position.clone(), ep: p.pos.clone(), st: controls.target.clone(), et: p.target.clone(), t: 0 };
-        document.querySelectorAll('.cam-btn').forEach(b => {
-          const a = b.dataset.cam === btn.dataset.cam && btn.dataset.cam !== 'reset';
-          b.classList.toggle('bg-blue-600', a); b.classList.toggle('text-white', a);
-        });
-      });
-    });
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -1906,7 +2005,7 @@
     });
 
     // =========================================================================
-    // 9. SILKY-SMOOTH 60 FPS ANIMATION LOOP (ZERO ALLOCATIONS!)
+    // 11. 60 FPS ANIMATION LOOP (ZERO ALLOCATIONS)
     // =========================================================================
     let lastTime = performance.now();
     function animate(now) {
@@ -1916,7 +2015,6 @@
       const tSec = now * 0.001;
 
       if (state.stage === 'ordinary') {
-        // Animate Bunsen Burner Flames smoothly based on ordTemp
         const fScale = Math.max(0.0, (state.ordTemp - 300) / 2300);
         const showSide = state.ordSample === 'all3';
         for (let i = 0; i < flames.length; i++) {
@@ -1928,125 +2026,102 @@
           }
         }
       } else {
-        // Auto-scan thermocouple across spectrometer arc!
+        if (state.stage === 'stars') starMesh.rotation.y += dt * 0.16;
+
         if (state.autoScan) {
-          state.detU -= dt * 0.16;
+          state.detU -= dt * 0.15;
           if (state.detU <= 0.01) {
-            state.detU = 0.01;
-            state.autoScan = false;
-            document.getElementById('btn-auto-scan').textContent = '▶ مسح تلقائي ورسم النقط';
-            document.getElementById('btn-hud-scan').textContent = '▶ مسح';
+            state.detU = 0.01; stopAutoScanUI();
           }
-          recordMeasuredDot();
-          syncAll();
+          recordMeasuredDot(); syncAll();
         }
 
-        // Smooth Mode Switch Lever
-        const tgtLev = state.classicalMode ? -0.45 : 0.45;
-        msLeverPivot.rotation.z += (tgtLev - msLeverPivot.rotation.z) * Math.min(1, dt * 14);
-
-        // Spring-damped 3D Galvanometer Needle Physics!
-        const detLam = uToLambda(state.detU);
-        const sig = getDetectorSignal(detLam, state.T, state.classicalMode);
-        // Scale spans +1.0 rad (left 0) to -1.0 rad (right 100%) and -1.16 rad (slam stop pin ∞!)
+        const T = getActiveTemp(), isCl = isFurnaceClassical();
+        const detLam = uToLambda(state.detU), sig = getDetectorSignal(detLam, T, isCl);
         let targetAngle = 1.0 - Math.min(1.12, sig) * 2.0;
-        if (state.classicalMode && sig > 1.05) {
-          targetAngle = -1.14 + Math.sin(tSec * 45) * 0.04; // Trembling violently against stop pin!
-        }
+        if (isCl && sig > 1.05) targetAngle = -1.14 + Math.sin(tSec * 46) * 0.04;
         const gAcc = (targetAngle - state.galvAngle) * 58 - state.galvVel * 9.5;
-        state.galvVel += gAcc * dt;
-        state.galvAngle += state.galvVel * dt;
+        state.galvVel += gAcc * dt; state.galvAngle += state.galvVel * dt;
         galvNeedlePivot.rotation.z = state.galvAngle;
 
-        // Vibrating Wall Charges inside Furnace (IR alive even at 500 K!)
-        if (state.showCharges && state.cutaway) {
-          for (let i = 0; i < wallOscillators.length; i++) {
-            const o = wallOscillators[i];
-            const exc = getWaveExcitation(o.band.lamNm, state.T, state.classicalMode);
-            const amp = Math.min(0.18, exc * 0.14);
-            const freq = o.band.freq * (0.75 + (state.T / 8000) * 0.55);
-            const dy = Math.sin(tSec * freq + o.phase) * amp;
-            o.dipole.position.set(o.bx, o.by + dy, o.bz);
-            const s = 0.78 + exc * 0.42;
-            o.dipole.scale.set(s, s, s);
-            o.halo.scale.set(0.75 + exc * 0.65, 0.75 + exc * 0.65, 1);
-            o.hMat.opacity = Math.min(0.85, 0.08 + exc * 0.55);
-          }
-        }
+        if (state.stage === 'furnace') {
+          state.doorAngle += ((state.doorOpen ? -2.52 : 0.0) - state.doorAngle) * Math.min(1, dt * 7.5);
+          doorPivot.rotation.y = state.doorAngle;
 
-        // Thick 3D Sinusoidal Electromagnetic Wave Ribbons (Zero allocations!)
-        if (state.showWaves) {
-          const xIn0 = FX - CAV_W * 0.45, xIn1 = FX + CAV_W * 0.48;
-          const xOut0 = PINHOLE_X + 0.02, xOut1 = PRISM_X - 0.16;
+          state.shutterY += ((state.shutterOpen ? 0.42 : 0.0) - state.shutterY) * Math.min(1, dt * 11.0);
+          shutterBladeGroup.position.y = state.shutterY;
 
-          for (let w = 0; w < waveObjects.length; w++) {
-            const obj = waveObjects[w];
-            const sp = obj.spec;
-            if (sp.classicalOnly && !state.classicalMode) {
-              obj.rIn.mesh.visible = false; obj.rOut.mesh.visible = false; obj.packet.visible = false;
-              continue;
+          msLeverPivot.rotation.z += ((state.classicalMode ? -0.45 : 0.45) - msLeverPivot.rotation.z) * Math.min(1, dt * 14);
+
+          if (state.showCharges) {
+            for (let i = 0; i < wallOscillators.length; i++) {
+              const o = wallOscillators[i];
+              const exc = getWaveExcitation(o.band.lamNm, state.T, state.classicalMode);
+              const dy = Math.sin(tSec * o.band.freq * (0.78 + (state.T / 3500) * 0.50) + o.phase) * Math.min(0.18, exc * 0.14);
+              o.dipole.position.set(o.bx, o.by + dy, o.bz);
+              o.dipole.scale.setScalar(0.80 + exc * 0.45);
+              o.halo.scale.set(0.75 + exc * 0.65, 0.75 + exc * 0.65, 1);
+              o.hMat.opacity = Math.min(0.88, 0.10 + exc * 0.58);
             }
-            const exc = getWaveExcitation(sp.lamNm, state.T, state.classicalMode);
-            const active = exc > 0.04;
-            obj.rIn.mesh.visible = active && state.cutaway;
-            obj.rOut.mesh.visible = active;
-            obj.packet.visible = active && !state.classicalMode;
-            if (!active) continue;
+          }
 
-            const ampIn = Math.min(0.24, 0.035 + exc * 0.15);
-            const ampOut = Math.min(0.14, 0.022 + exc * 0.09);
-            const omega = 4.2 + sp.cycles * 0.72;
-            const op = Math.min(0.95, 0.25 + exc * 0.70);
-            const halfW = 0.018 + exc * 0.014; // Bold visible ribbon thickness!
+          if (state.showWaves) {
+            const xIn0 = FX - CAV_W / 2 + 0.12, xIn1 = FX + CAV_W / 2 + 0.06;
+            const xOut0 = PINHOLE_X + 0.04, xOut1 = PRISM_X - 0.18;
+            for (let w = 0; w < waveObjects.length; w++) {
+              const obj = waveObjects[w], sp = obj.spec;
+              if (sp.classicalOnly && !state.classicalMode) {
+                obj.rIn.mesh.visible = false; obj.rOut.mesh.visible = false; obj.packet.visible = false; obj.em.visible = false;
+                continue;
+              }
+              const exc = getWaveExcitation(sp.lamNm, state.T, state.classicalMode), active = exc > 0.04;
+              obj.rIn.mesh.visible = active;
+              obj.em.visible = active && state.showCharges;
+              obj.rOut.mesh.visible = active && state.shutterOpen;
+              obj.packet.visible = active && state.shutterOpen && !state.classicalMode;
+              if (!active) continue;
 
-            if (obj.rIn.mesh.visible) {
+              const ampIn = Math.min(0.24, 0.04 + exc * 0.15), ampOut = Math.min(0.14, 0.025 + exc * 0.09);
+              const omega = 4.2 + sp.cycles * 0.70, op = Math.min(0.95, 0.30 + exc * 0.65), halfW = 0.022 + exc * 0.015;
+              obj.em.position.set(xIn0, FY + sp.yOff + Math.sin(-tSec * omega + obj.idx) * ampIn * 0.85, sp.zOff);
+              obj.em.scale.setScalar(0.8 + exc * 0.45);
+
               obj.rIn.mat.opacity = op;
               const p = obj.rIn.positions, N = obj.rIn.numPts;
               for (let i = 0; i < N; i++) {
-                const u = i / (N - 1);
-                const env = 0.35 + 0.65 * Math.sin(u * Math.PI);
-                const x = xIn0 + u * (xIn1 - xIn0);
+                const u = i / (N - 1), x = xIn0 + u * (xIn1 - xIn0), env = 1.0 - u * 0.35;
                 const y = FY + sp.yOff + Math.sin(u * sp.cycles * Math.PI * 2 - tSec * omega + obj.idx) * ampIn * env;
-                const z = sp.zOff;
-                const k = i * 6;
-                p[k] = x; p[k + 1] = y - halfW; p[k + 2] = z;
-                p[k + 3] = x; p[k + 4] = y + halfW; p[k + 5] = z;
+                const k = i * 6; p[k] = x; p[k + 1] = y - halfW; p[k + 2] = sp.zOff; p[k + 3] = x; p[k + 4] = y + halfW; p[k + 5] = sp.zOff;
               }
               obj.rIn.geo.attributes.position.needsUpdate = true;
-            }
 
-            obj.rOut.mat.opacity = op;
-            const pO = obj.rOut.positions, NO = obj.rOut.numPts;
-            for (let i = 0; i < NO; i++) {
-              const u = i / (NO - 1);
-              const x = xOut0 + u * (xOut1 - xOut0);
-              const y = FY + sp.yOff * 0.16 * u + Math.sin(u * sp.cycles * Math.PI * 1.4 - tSec * omega + obj.idx) * ampOut * Math.min(1, u * 3.5);
-              const z = sp.zOff * 0.18 * u;
-              const k = i * 6;
-              pO[k] = x; pO[k + 1] = y - halfW * 0.85; pO[k + 2] = z;
-              pO[k + 3] = x; pO[k + 4] = y + halfW * 0.85; pO[k + 5] = z;
-            }
-            obj.rOut.geo.attributes.position.needsUpdate = true;
-
-            if (obj.packet.visible) {
-              obj.uP = (obj.uP + dt * (0.48 + 0.25 * exc)) % 1;
-              obj.packet.position.set(xOut0 + obj.uP * (xOut1 - xOut0), FY + sp.yOff * 0.16 * obj.uP, sp.zOff * 0.18 * obj.uP);
+              if (state.shutterOpen) {
+                obj.rOut.mat.opacity = op;
+                const pO = obj.rOut.positions, NO = obj.rOut.numPts;
+                for (let i = 0; i < NO; i++) {
+                  const u = i / (NO - 1), x = xOut0 + u * (xOut1 - xOut0);
+                  const y = FY + sp.yOff * 0.14 * u + Math.sin(u * sp.cycles * Math.PI * 1.4 - tSec * omega + obj.idx) * ampOut * Math.min(1, u * 3.0);
+                  const z = sp.zOff * 0.14 * u;
+                  const k = i * 6; pO[k] = x; pO[k + 1] = y - halfW * 0.85; pO[k + 2] = z; pO[k + 3] = x; pO[k + 4] = y + halfW * 0.85; pO[k + 5] = z;
+                }
+                obj.rOut.geo.attributes.position.needsUpdate = true;
+                if (obj.packet.visible) {
+                  obj.uP = (obj.uP + dt * (0.48 + 0.25 * exc)) % 1;
+                  obj.packet.position.set(xOut0 + obj.uP * (xOut1 - xOut0), FY + sp.yOff * 0.14 * obj.uP, sp.zOff * 0.14 * obj.uP);
+                }
+              }
             }
           }
-        }
 
-        // Light-Trap Laser Absorption Animation
-        if (state.laserActive) {
-          state.laserProg += dt * 1.8;
-          const total = trapSegs.length;
-          const idx = Math.min(total - 1, Math.floor(state.laserProg));
-          for (let i = 0; i < total; i++) trapSegs[i].visible = i <= idx;
-          if (state.laserProg < total) {
-            trapDot.position.lerpVectors(trapPts[idx], trapPts[idx + 1], state.laserProg - idx);
-            trapDot.visible = true;
-          } else {
-            trapDot.visible = false;
-            if (state.laserProg > total + 3.0) state.laserActive = false;
+          if (state.laserActive) {
+            state.laserProg += dt * 1.8;
+            const total = trapSegs.length, idx = Math.min(total - 1, Math.floor(state.laserProg));
+            for (let i = 0; i < total; i++) trapSegs[i].visible = i <= idx;
+            if (state.laserProg < total) {
+              trapDot.position.lerpVectors(trapPts[idx], trapPts[idx + 1], state.laserProg - idx); trapDot.visible = true;
+            } else {
+              trapDot.visible = false; if (state.laserProg > total + 3.0) state.laserActive = false;
+            }
           }
         }
       }
@@ -2063,6 +2138,7 @@
       renderer.render(scene, camera);
     }
 
+    // Boot cleanly
     recordMeasuredDot();
     syncAll();
     animate(performance.now());
